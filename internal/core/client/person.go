@@ -87,6 +87,7 @@ type greeting struct {
 	control *link.Control
 	welcome *protocol.Welcome
 	person  person
+	view    view
 }
 
 // greet opens the control stream of a login and reads the state the server starts with.
@@ -105,6 +106,7 @@ func greet(session *mux.Session, own protocol.PublicKey) (greeting, error) {
 		return g, fmt.Errorf("%w: expected welcome", protocol.ErrMalformed)
 	}
 	g.person = person{own: own, id: g.welcome.Member, machines: map[protocol.MachineID]personMachine{}}
+	g.view = newView(own.Machine(), g.welcome.Member)
 	for {
 		m, err := g.control.Read()
 		if err != nil {
@@ -114,14 +116,18 @@ func greet(session *mux.Session, own protocol.PublicKey) (greeting, error) {
 			return g, nil
 		}
 		g.person.take(m)
+		g.view.take(m)
 	}
 }
 
-// connection is that of a client that is logged in. The client guards person.
+// connection is that of a client that is logged in. The client guards person, view and told.
 type connection struct {
 	session *mux.Session
 	control *link.Control
 	person  person
+	view    view
+	told    chan struct{} // closed and replaced with every news of the server
+	changed chan struct{} // holds an entry while followRights has to look again
 
 	mu   sync.Mutex
 	last uint32
@@ -196,8 +202,7 @@ func (c *Client) waiting(code string) (*connection, protocol.MemberID, protocol.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.conn == nil {
-		return nil, protocol.MemberID{}, protocol.PublicKey{}, &core.Error{Code: output.CodeUnreachable,
-			Message: "this machine is not connected to its relay", NextStep: "See why with: qrelay status"}
+		return nil, protocol.MemberID{}, protocol.PublicKey{}, errOffline
 	}
 	for _, m := range c.conn.person.machines {
 		if m.Waiting && plainCode(m.Code) == plainCode(code) {

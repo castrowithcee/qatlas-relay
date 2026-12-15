@@ -23,6 +23,8 @@ const dialTimeout = 10 * time.Second
 type Host struct {
 	Store *state.Store
 	Local e2e.Local
+	// Proof shows whose machine this one is at the moment; nil leaves the proof of Local.
+	Proof func() protocol.MemberProof
 	// Allow says whether a machine may reach a service. Without it nobody may.
 	Allow func(ctx context.Context, peer e2e.Peer, service string) (bool, error)
 }
@@ -51,7 +53,11 @@ func (h *Host) handle(ctx context.Context, st *mux.Stream) {
 		return
 	}
 	var service *net.TCPConn
-	conn, err := e2e.Accept(st, h.Local, st.Kind(), request.Service, request.From, func(peer e2e.Peer) (code protocol.Code) {
+	local := h.Local
+	if h.Proof != nil {
+		local.Proof = h.Proof()
+	}
+	conn, err := e2e.Accept(st, local, st.Kind(), request.Service, request.From, func(peer e2e.Peer) (code protocol.Code) {
 		service, code = h.connect(ctx, peer, request.Service)
 		return code
 	})

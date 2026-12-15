@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+  (Members)  Invitations   Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Who may reach which service of whom. Only the owner of a machine gives a      
+  right, you can end each.                                                      
+                                                                                
+    PERSON  MACHINE  SERVICE  OF   ON                                           
+    ─────────────────────────────────────                                       
+  > Bob     tower    ssh      Ada  laptop                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+d take back  esc Members  R reload  l switch language  ? help  q quit           

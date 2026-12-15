@@ -58,8 +58,8 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[kit.TextID] {
 	return i18n.Catalogs[kit.TextID]{
-		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares(), englishMembers(), englishJoin(), englishUserClient(), englishSwitch()),
-		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares(), germanMembers(), germanJoin(), germanUserClient(), germanSwitch()),
+		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares(), englishMembers(), englishJoin(), englishRights(), englishUserClient(), englishSwitch()),
+		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares(), germanMembers(), germanJoin(), germanRights(), germanUserClient(), germanSwitch()),
 	}
 }
 
@@ -93,8 +93,8 @@ func english() map[kit.TextID]string {
 			"Most machines are clients: join a relay with {relay.join} once you have an invitation. A relay needs one server.",
 		textClientStatus:      "Here you will see whether this machine is connected to its relay.",
 		textClientShares:      "Services of this machine that others can reach once you give them the right.",
-		textClientRights:      "Here you will see who may reach which service of this machine, and what you may reach on others.",
-		textServerMembers:     "The members of this relay and their machines. People compare the codes to be sure whom they deal with.",
+		textClientRights:      "Who may reach which service of this machine, and what this machine may reach on others.",
+		textServerMembers:     "The members of this relay and their machines. People compare the codes to be sure whom they deal with. See who may reach what with {enter}.",
 		textServerGroups:      "Here you will sort members into groups.",
 		textServerConnections: "Here you will see who is connected to whom at the moment, never the content.",
 		textServerOperation:   "Here you will see how this server is reached: behind a reverse proxy or directly on port 443.",
@@ -144,8 +144,8 @@ func german() map[kit.TextID]string {
 			"Die meisten Rechner sind Clients: Tritt mit {relay.join} einem Relay bei, sobald du eine Einladung hast. Ein Relay braucht einen Server.",
 		textClientStatus:      "Hier siehst du künftig, ob dieser Rechner mit seinem Relay verbunden ist.",
 		textClientShares:      "Dienste dieses Rechners, die andere erreichen, sobald du ihnen das Recht gibst.",
-		textClientRights:      "Hier siehst du künftig, wer welchen Dienst dieses Rechners erreichen darf und was du bei anderen erreichst.",
-		textServerMembers:     "Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen sicher, mit wem sie es zu tun haben.",
+		textClientRights:      "Wer welchen Dienst dieses Rechners erreichen darf und was dieser Rechner bei anderen erreicht.",
+		textServerMembers:     "Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen sicher, mit wem sie es zu tun haben. Wer was erreichen darf, siehst du mit {enter}.",
 		textServerGroups:      "Hier ordnest du Mitglieder künftig in Gruppen.",
 		textServerConnections: "Hier siehst du künftig, wer gerade mit wem verbunden ist, nie die Inhalte.",
 		textServerOperation:   "Hier siehst du künftig, wie dieser Server erreichbar ist: hinter einem Reverse Proxy oder direkt auf Port 443.",

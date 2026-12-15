@@ -369,3 +369,20 @@ func FuzzParseFrame(f *testing.F) {
 		}
 	})
 }
+
+func TestContact(t *testing.T) {
+	key := testKey(t, 1).Public()
+	c := Contact{Member: key.Member(), Machine: key.Machine()}
+	text := c.Encode()
+	if strings.Trim(strings.TrimPrefix(text, contactPrefix), "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
+		t.Errorf("a shell could read something else: %s", text)
+	}
+	if got, err := ParseContact(" " + text + "\n"); err != nil || got != c {
+		t.Errorf("got %+v, err %v", got, err)
+	}
+	for _, bad := range []string{"", text[:len(text)-1], text[:20] + "x" + text[21:], strings.TrimPrefix(text, contactPrefix), contactPrefix} {
+		if _, err := ParseContact(bad); !errors.Is(err, ErrMalformed) {
+			t.Errorf("%q: got %v", bad, err)
+		}
+	}
+}

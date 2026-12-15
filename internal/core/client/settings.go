@@ -13,6 +13,8 @@ import (
 type Relay struct {
 	Address   string
 	ServerKey protocol.PublicKey
+	// Member is the person this machine belongs to, or empty as long as that is not proven.
+	Member protocol.MemberID
 }
 
 // MachineKey returns the key of this machine. The first call makes it.
@@ -40,8 +42,9 @@ func MachineKey(ctx context.Context, store *state.Store) (protocol.PrivateKey, e
 // LoadRelay returns the relay in store, or false when this machine belongs to none yet.
 func LoadRelay(ctx context.Context, store *state.Store) (Relay, bool, error) {
 	var r Relay
-	var key []byte
-	err := store.SQL().QueryRowContext(ctx, "SELECT address, server_key FROM relay").Scan(&r.Address, &key)
+	var key, member []byte
+	err := store.SQL().QueryRowContext(ctx, "SELECT address, server_key, member FROM relay").Scan(&r.Address, &key, &member)
+	copy(r.Member[:], member)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, false, nil
 	}
@@ -56,10 +59,14 @@ func SaveRelay(ctx context.Context, store *state.Store, r Relay) error {
 	if err := protocol.CheckAddress(r.Address); err != nil {
 		return err
 	}
+	var member []byte
+	if r.Member != (protocol.MemberID{}) {
+		member = r.Member[:]
+	}
 	return store.Write(ctx, func(tx state.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO relay (id, address, server_key) VALUES (1, ?, ?)
-			ON CONFLICT (id) DO UPDATE SET address = excluded.address, server_key = excluded.server_key`,
-			r.Address, r.ServerKey.Encode())
+		_, err := tx.ExecContext(ctx, `INSERT INTO relay (id, address, server_key, member) VALUES (1, ?, ?, ?)
+			ON CONFLICT (id) DO UPDATE SET address = excluded.address, server_key = excluded.server_key, member = excluded.member`,
+			r.Address, r.ServerKey.Encode(), member)
 		return err
 	})
 }

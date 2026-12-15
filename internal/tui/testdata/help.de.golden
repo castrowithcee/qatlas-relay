@@ -12,12 +12,12 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   ║ beigetreten, und seine Person hat ihn noch nicht bestätigt. Bis dahin    ║  
   ║ nutzt er keines ihrer Rechte.                                            ║  
   ║                                                                          ║  
-  ║ Einladungen                                                              ║  
-  ║ • Lade mit n eine neue Person ein oder einen weiteren Rechner eines      ║  
-  ║   Mitglieds.                                                             ║  
-  ║ • Schicke der Person den Befehl für ihr System. Kopiere ihn mit c für    ║  
-  ║   Linux, macOS und WSL, mit w für Windows. Er installiert qrelay, wo es  ║  
-  ║ Zeilen 1-17 von 26                                                       ║  
+  ║ Rechte zwischen Mitgliedern                                              ║  
+  ║ Öffne mit enter die Rechte aller Mitglieder und gehe mit esc zurück. Ein ║  
+  ║ Recht auf einen Dienst vergibt nur der Besitzer des Rechners. Du kannst  ║  
+  ║ das markierte mit d entziehen. Offene Verbindungen laufen weiter.        ║  
+  ║                                                                          ║  
+  ║ Zeilen 1-17 von 31                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

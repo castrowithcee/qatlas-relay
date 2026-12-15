@@ -162,15 +162,18 @@ func newInviteRemoveCommand(program *cobracli.Program, dial finder) *cobra.Comma
 func newMemberCommand(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "member",
-		Short: "See the members of the relay this machine serves",
+		Short: "See the members of the relay this machine serves and their rights",
 		Long: `See the members of the relay this machine serves. A member is a person with all
 their machines. "qrelay invite" lets new ones in.
+
+A right lets a member reach a service on a machine of another one. Only the
+owner of the machine gives it, here you see all of them and can end each.
 
 These commands need the running server and the right to manage it, see
 "qrelay invite --help".`,
 	}
 	dial := serverFlag(cmd)
-	cmd.AddCommand(newMemberListCommand(program, dial))
+	cmd.AddCommand(newMemberListCommand(program, dial), newMemberRightsCommand(program, dial), newRevokeCommand(program, dial, state.RoleServer))
 	return cmd
 }
 

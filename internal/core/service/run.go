@@ -135,6 +135,10 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 		control.OpWithdraw: taking(func(ctx context.Context, id int64) (any, error) {
 			return nil, s.Withdraw(ctx, id)
 		}),
+		control.OpRights: func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Rights(ctx) },
+		control.OpRevokeRight: taking(func(ctx context.Context, id string) (any, error) {
+			return nil, s.EndRight(ctx, id)
+		}),
 	}
 }
 
@@ -185,12 +189,8 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		})
 	}
 	deciding := func(decide func(*client.Client, context.Context, string) error) func(context.Context, json.RawMessage) (any, error) {
-		return taking(func(ctx context.Context, code string) (any, error) {
-			c := m.current()
-			if c == nil {
-				return nil, errNoRelay
-			}
-			return nil, decide(c, ctx, code)
+		return asking(m, func(c *client.Client, ctx context.Context, what string) (any, error) {
+			return nil, decide(c, ctx, what)
 		})
 	}
 	return control.Handlers{
@@ -205,7 +205,27 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		control.OpJoin:        taking(m.join),
 		control.OpConfirm:     deciding((*client.Client).Confirm),
 		control.OpReject:      deciding((*client.Client).Reject),
+		control.OpRights: func(ctx context.Context, _ json.RawMessage) (any, error) {
+			if c := m.current(); c != nil {
+				return c.Rights(ctx)
+			}
+			return client.Rights{Given: []client.Right{}, Received: []client.Right{}}, nil
+		},
+		control.OpGiveRight:   asking(m, (*client.Client).Give),
+		control.OpRevokeRight: deciding((*client.Client).Revoke),
+		control.OpCompared:    asking(m, (*client.Client).Compared),
 	}
+}
+
+// asking makes a handler of a request to the client of a relay.
+func asking[A, R any](m *membership, do func(*client.Client, context.Context, A) (R, error)) func(context.Context, json.RawMessage) (any, error) {
+	return taking(func(ctx context.Context, a A) (R, error) {
+		if c := m.current(); c != nil {
+			return do(c, ctx, a)
+		}
+		var none R
+		return none, errNoRelay
+	})
 }
 
 // announceStop tells the service manager as soon as ctx ends that the role is stopping. The function it returns waits

@@ -25,6 +25,7 @@ var testExpiry = time.Date(2030, 1, 2, 3, 4, 0, 0, time.Local)
 type fakeInviter struct {
 	members     []server.Member
 	invitations []server.Invitation
+	rights      []server.Right
 	err         error
 }
 
@@ -44,6 +45,15 @@ func (f *fakeInviter) Invite(_ context.Context, _ state.Mode, r server.Request) 
 
 func (f *fakeInviter) Withdraw(_ context.Context, _ state.Mode, id int64) error {
 	f.invitations = slices.DeleteFunc(f.invitations, func(i server.Invitation) bool { return i.ID == id })
+	return f.err
+}
+
+func (f *fakeInviter) Rights(context.Context, state.Mode) ([]server.Right, error) {
+	return slices.Clone(f.rights), f.err
+}
+
+func (f *fakeInviter) EndRight(_ context.Context, _ state.Mode, id string) error {
+	f.rights = slices.DeleteFunc(f.rights, func(r server.Right) bool { return r.ID == id })
 	return f.err
 }
 
