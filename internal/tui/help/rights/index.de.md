@@ -6,7 +6,8 @@ keywords: [Recht, Zugriff, Kontakt, Code, vergleichen, entziehen]
 
 Mit einem Recht erreicht eine Person einen Dienst eines Rechners, und nur in diese Richtung. Es wird auf dem Rechner vergeben, der den Dienst freigibt, und gilt sofort. Der Betreiber des Relays sieht jedes Recht und kann es entziehen, aber keines vergeben.
 
-- Gib mit {new} ein Recht. Wähle den Dienst und füge den Kontakttext der Person ein. Bei jemandem, den du schon siehst, weil euch ein Recht verbindet, genügt der Name.
+- Gib mit {new} ein Recht. Wähle den Dienst und füge den Kontakttext der Person ein. Wen du schon siehst, kannst du stattdessen auswählen oder mit Namen nennen: den Betreiber, alle, mit denen dich ein Recht verbindet, und die Personen einer Gruppe, in der ihr einander seht.
+- Wähle eine Gruppe, um jeder Person darin auf einmal ein eigenes Recht zu geben. Du siehst die Personen, bevor du zustimmst. Wer später in die Gruppe kommt, hat kein Recht.
 - Öffne mit {enter} den Sicherheitscode zum markierten Recht.
 - Entziehe das markierte Recht mit {delete}. Offene Verbindungen laufen weiter.
 - Lies die Liste mit {reload} neu ein.

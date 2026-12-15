@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Server]                                                                      
+   Mitglieder   Einladungen  (Gruppen)  Verbindungen   Betriebsart   Updates    
+────────╔═ Gruppe ändern ══════════════════════════════════════════════╗────────
+        ║            ╭───────────────────────────────────────────────╮ ║        
+  Gruppe║   Gruppe   │ Family                                        │ ║        
+  Recht.║            ╰───────────────────────────────────────────────╯ ║        
+        ║            ╔═══════════════════════════════════════════════╗ ║        
+    GRUP║ > Einander ║ sichtbar                                    ▾ ║ ║        
+    ────║            ╚═══════════════════════════════════════════════╝ ║        
+    Cust║            Sichtbar: Jede Person erfährt die Namen der       ║        
+  > Fami║            anderen und den der Gruppe. Ihre Rechner bleiben  ║        
+        ║            verborgen.                                        ║        
+        ║            ╭───────────────────────────────────────────────╮ ║        
+        ║   Personen │  [x] Ada  [x] Bob                             │ ║        
+        ║            ╰───────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
+        ║                                                              ║        
+        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+n Neue Gruppe  enter Ändern  d Entfernen  R Neu laden  ? Hilfe  q Beenden       

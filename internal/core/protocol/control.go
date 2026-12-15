@@ -47,7 +47,7 @@ func (m *Failed) fields(c *codec) {
 	c.code(2, &m.Code)
 }
 
-// Welcome is the first message of the server after a login.
+// Welcome is the first message of the server after a login. The server sends it again when something in it changes.
 type Welcome struct {
 	Relay       string // name of the relay
 	Operator    string // name of the person who runs it

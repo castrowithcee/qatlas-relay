@@ -45,6 +45,18 @@ func (f *fakeRighter) Give(_ context.Context, _ state.Mode, r client.GiveRequest
 	return right, f.err
 }
 
+func (f *fakeRighter) GiveAll(ctx context.Context, mode state.Mode, service string, people []client.Party) (int, error) {
+	given := 0
+	for _, p := range people {
+		if f.err != nil && given > 0 || p.Name == "gone" {
+			return given, f.err
+		}
+		f.asked = append(f.asked, client.GiveRequest{Service: service, Person: p.Code})
+		given++
+	}
+	return given, nil
+}
+
 func (f *fakeRighter) Revoke(_ context.Context, _ state.Mode, id string) error {
 	f.rights.Given = slices.DeleteFunc(f.rights.Given, func(r client.Right) bool { return r.ID == id })
 	return f.err

@@ -47,6 +47,7 @@ const (
 	actJoin     kit.ActionID = "relay.join"
 	actCheck    kit.ActionID = "machine.check"
 	actConfirm  kit.ActionID = "machine.confirm"
+	actOperator kit.ActionID = "member.operator"
 	// actCopyWindows copies the command for PowerShell, actCopy the one for the other systems.
 	actCopyWindows kit.ActionID = "copy.windows"
 )
@@ -89,6 +90,7 @@ func keyTable() []kit.Action {
 		act(actJoin, kit.LevelLetter, textKeyJoin, "j"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "v"),
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, "y"),
+		act(actOperator, kit.LevelLetter, textOperatorTitle, "o"),
 		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, "w"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)

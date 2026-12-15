@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+   Members   Invitations  (Groups)  Connections   Operation   Updates           
+────────╔═ Change the group ═══════════════════════════════════════════╗────────
+        ║              ╭─────────────────────────────────────────────╮ ║        
+  Groups║   Group      │ Family                                      │ ║        
+  Member║              ╰─────────────────────────────────────────────╯ ║        
+        ║              ╔═════════════════════════════════════════════╗ ║        
+    GROU║ > Each other ║ visible                                   ▾ ║ ║        
+    ────║              ╚═════════════════════════════════════════════╝ ║        
+    Cust║              Visible: each person learns the names of the    ║        
+  > Fami║              others and of the group. Their machines stay    ║        
+        ║              hidden.                                         ║        
+        ║              ╭─────────────────────────────────────────────╮ ║        
+        ║   Persons    │  [x] Ada  [x] Bob                           │ ║        
+        ║              ╰─────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 save ]  [ esc cancel ]                                  ║        
+        ║                                                              ║        
+        ║ enter choose  F2 save                         tab next field ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+n new group  enter change  d remove  R reload  l switch language  ? help  q quit

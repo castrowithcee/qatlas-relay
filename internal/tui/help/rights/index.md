@@ -1,6 +1,6 @@
 ---
 title: Rights
-order: 5
+order: 6
 keywords: [right, access, contact, code, compare, revoke]
 screens: [client-rights]
 ---
@@ -8,7 +8,8 @@ screens: [client-rights]
 
 A right lets one person reach one service of one machine, and in this direction only. It is given on the machine that shares the service and holds at once. The operator of the relay sees every right and can take it back, but cannot give one.
 
-- Give a right with {new}. Choose the service and paste the contact text of the person. The name is enough for somebody you see already, because a right connects you.
+- Give a right with {new}. Choose the service and paste the contact text of the person. Somebody you see already you can choose instead, or name: the operator, whoever a right connects you with, and the persons of a group that lets you see each other.
+- Choose a group to give each person in it a right of their own at once. You see the persons before you agree. Whoever joins the group later has no right.
 - Open the security code of the marked right with {enter}.
 - Take the marked right back with {delete}. Connections that are open go on.
 - Read the list again with {reload}.

@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	maxMessage = 1 << 20
+	maxMessage = 4 << 20
 	// timeout bounds a connection on both ends, so neither waits forever for the other.
 	timeout = 10 * time.Second
 	// joinTimeout leaves room for the connections that a join makes one after the other.
