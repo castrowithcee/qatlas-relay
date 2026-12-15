@@ -7,6 +7,7 @@ harness:
 connect: harness
 shares: harness
 relay: shares
+leave: shares
 join: harness
 service:
 proxy:
