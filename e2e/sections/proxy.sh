@@ -75,11 +75,11 @@ proxy_client() {
 # proxy_import replaces the server with an earlier export of itself. client-a comes back, and what changed since is gone.
 proxy_import() {
 	password='a long password for the move'
-	printf '%s\n' "$password" | sudo "$system_qrelay" server export "$work/relay.export" --password-stdin || fail "the server was not exported"
+	printf '%s\n' "$password" | sudo "$system_qrelay" server export "$work/proxy.export" --password-stdin || fail "the server was not exported"
 	sudo "$system_qrelay" invite add Eve >/dev/null || fail "Eve was not invited"
-	printf '%s\n' "$password" | expect_fail sudo "$system_qrelay" server import "$work/relay.export" --password-stdin --yes
+	printf '%s\n' "$password" | expect_fail sudo "$system_qrelay" server import "$work/proxy.export" --password-stdin --yes
 	case $(sudo "$system_qrelay" invite list) in *Eve*) ;; *) fail "a refused import changed the server" ;; esac
-	out=$(printf '%s\n' "$password" | sudo "$system_qrelay" --output json server import "$work/relay.export" --password-stdin --replace --yes) || {
+	out=$(printf '%s\n' "$password" | sudo "$system_qrelay" --output json server import "$work/proxy.export" --password-stdin --replace --yes) || {
 		sudo journalctl --no-pager -n 30 -u caddy -u qrelay-server >&2
 		fail "the server was not imported: $out"
 	}
