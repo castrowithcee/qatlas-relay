@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 
@@ -61,7 +62,7 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 	if role == state.RoleServer {
 		return serveRelay(ctx, store, mode, l, streams)
 	}
-	return serveClient(ctx, store, l, streams)
+	return h.serveClient(ctx, store, mode, l, streams)
 }
 
 // listen opens the local channel of a role, or returns nil where the service has none.
@@ -165,7 +166,7 @@ func taking[A, R any](do func(context.Context, A) (R, error)) func(context.Conte
 }
 
 // serveClient works as the client whose state is in store and answers on l, if it is not nil.
-func serveClient(ctx context.Context, store *state.Store, l net.Listener, streams mux.Gate) error {
+func (h host) serveClient(ctx context.Context, store *state.Store, mode state.Mode, l net.Listener, streams mux.Gate) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	m := &membership{ctx: ctx, store: store, streams: streams}
@@ -185,7 +186,26 @@ func serveClient(ctx context.Context, store *state.Store, l net.Listener, stream
 		<-ctx.Done()
 		return nil
 	}
-	return control.Serve(ctx, l, clientHandlers(store, m))
+	handlers := clientHandlers(store, m)
+	if mode != state.ModeSystem {
+		refuseLocalUsers(handlers)
+		return control.Serve(ctx, l, handlers)
+	}
+	h.handleLocalUsers(handlers, m)
+	users, err := h.listenUsers()
+	if err != nil {
+		// Those who manage the client can do without.
+		_, _ = fmt.Fprintln(os.Stderr, "qrelay: no connections for other users:", err)
+		return control.Serve(ctx, l, handlers)
+	}
+	served := make(chan error, 1)
+	go func() {
+		defer cancel() // a client with half its channels starts again
+		served <- control.Serve(ctx, users, usersHandlers(m))
+	}()
+	err = control.Serve(ctx, l, handlers)
+	cancel()
+	return errors.Join(err, <-served)
 }
 
 // clientHandlers answer the requests to manage the client whose state is in store.

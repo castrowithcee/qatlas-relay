@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status   Freigaben  (Rechte)  Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Wer welchen Dienst dieses Rechners erreichen darf und was dieser Rechner bei  
+  andere╔═ Lokale Benutzer dieses Rechts ══════════════════════════════╗        
+        ║ Das Recht ist zugeordnet. Diese Benutzer sind noch nicht in  ║        
+    RECH║ der Gruppe dafür.                                            ║        
+    ────║                                                              ║──      
+    verg║ Das führt ein Administrator je Benutzer einmal aus, danach   ║        
+    verg║ meldet sich der Benutzer neu an. Die Gruppe allein öffnet    ║n!      
+  > erha║ nichts.                                                      ║        
+        ║   sudo usermod -aG qrelay-users bob                          ║        
+        ║                                                              ║        
+        ║ [ Schließen ]                                                ║        
+        ║ esc Schließen                                                ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Recht geben  c Mein Kontakttext  enter Code  ? Hilfe  q Beenden               

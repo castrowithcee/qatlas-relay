@@ -28,6 +28,10 @@ type host struct {
 	executable func() (string, error)
 	lookup     func(name string) (*user.User, error)
 	endpoint   func(state.Role) localipc.ServiceEndpoint // channel of a service
+	users      func() localipc.ServiceEndpoint           // channel for the users who do not manage the client
+	lookupID   func(id string) (*user.User, error)
+	groups     func(name string) (*user.Group, error)
+	memberOf   func(u *user.User) ([]string, error) // IDs of the groups of u
 	chown      func(dir *os.Root, name string, id int) error
 	poll       time.Duration           // between two looks at a service that starts
 	secure     func(path string) error // refuses a file that others than administrators can replace
@@ -67,11 +71,16 @@ type manager interface {
 
 func thisHost() host {
 	h := host{goos: runtime.GOOS, root: os.Getenv(state.RootEnv), run: runCommand, admin: isAdmin, executable: os.Executable,
-		lookup: user.Lookup, endpoint: control.ServiceEndpoint, poll: 500 * time.Millisecond, secure: onlyAdminsChange, replaced: ownReplaced, user: signedIn, installAs: installAsUser, elevate: runElevated,
+		lookup: user.Lookup, lookupID: user.LookupId, endpoint: control.ServiceEndpoint, users: control.UsersEndpoint, groups: user.LookupGroup, memberOf: (*user.User).GroupIds, poll: 500 * time.Millisecond, secure: onlyAdminsChange, replaced: ownReplaced, user: signedIn, installAs: installAsUser, elevate: runElevated,
 		chown: func(dir *os.Root, name string, id int) error { return dir.Lchown(name, id, id) }}
 	if h.root != "" {
 		h.endpoint = func(role state.Role) localipc.ServiceEndpoint {
 			e := control.ServiceEndpoint(role)
+			e.Dir = filepath.Join(h.root, e.Dir)
+			return e
+		}
+		h.users = func() localipc.ServiceEndpoint {
+			e := control.UsersEndpoint()
 			e.Dir = filepath.Join(h.root, e.Dir)
 			return e
 		}

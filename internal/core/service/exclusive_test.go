@@ -116,7 +116,7 @@ func TestUpdateReadsTheUnitBeforeTheLook(t *testing.T) {
 func TestRolesThatStartedDuringAFailedUpdateRestart(t *testing.T) {
 	f := newFakeHost(t)
 	for _, role := range roles {
-		f.users[Name(role)] = "998"
+		f.accounts[Name(role)] = "998"
 		if _, err := f.install(t.Context(), role); err != nil {
 			t.Fatal(err)
 		}

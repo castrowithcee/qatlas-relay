@@ -12,6 +12,7 @@ leave: shares
 join: harness
 move: connect
 service:
+local-users: relay
 proxy:
 update:
 update-service: update

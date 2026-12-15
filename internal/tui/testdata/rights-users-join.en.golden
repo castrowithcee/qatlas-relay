@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+   Status   Shared services  (Rights)  Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Who may reach which service of this machine, and what this machine may reach  
+  on oth╔═ Local users of this right ══════════════════════════════════╗        
+        ║ The right is assigned. These users are not in the group for  ║        
+    RIGH║ it yet.                                                      ║        
+    ────║                                                              ║        
+    give║ An administrator runs this once for each, then the user      ║        
+    give║ signs in again. The group alone opens nothing.               ║        
+  > got ║   sudo usermod -aG qrelay-users bob                          ║        
+        ║                                                              ║        
+        ║ [ close ]                                                    ║        
+        ║ esc close                                                    ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n give a right  c my contact text  enter code  e local users  ? help  q quit    

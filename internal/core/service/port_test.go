@@ -15,7 +15,7 @@ import (
 // TestPort443ComesFromTheSocket sets a server up with port 443, again, and without it.
 func TestPort443ComesFromTheSocket(t *testing.T) {
 	f := newFakeHost(t)
-	f.users["qrelay-server"] = "998"
+	f.accounts["qrelay-server"] = "998"
 	socket := systemd{f.host}.socket(state.RoleServer)
 	set := func(direct bool) []string {
 		t.Helper()

@@ -29,6 +29,8 @@ type righter interface {
 	GiveAll(ctx context.Context, mode state.Mode, service string, people []client.Party) (int, error)
 	Revoke(ctx context.Context, mode state.Mode, id string) error
 	Compared(ctx context.Context, mode state.Mode, code string) error
+	// SetUsers makes users those of the machine who may use r, by name.
+	SetUsers(ctx context.Context, mode state.Mode, r client.Right, users []string) ([]client.LocalUser, error)
 }
 
 // clientRights asks the client over its local channel.
@@ -91,6 +93,8 @@ type rightsPage struct {
 	check  *kit.Dialog // shows the security code of the other side of marked
 	marked client.Right
 
+	users usersPart
+
 	contact *kit.Dialog
 }
 
@@ -105,6 +109,10 @@ func (p *rightsPage) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.Action
 		return p.revoke, p.revoke.Input(), m.answerRevoke
 	case p.check != nil:
 		return p.check, p.check.Input(), m.answerCode
+	case p.users.form != nil:
+		return p.users.form, p.users.form.Input(), m.answerUsers
+	case p.users.join != nil:
+		return p.users.join, p.users.join.Input(), m.answerUsersJoin
 	case p.contact != nil:
 		return p.contact, p.contact.Input(), m.answerContact
 	}
@@ -192,6 +200,8 @@ func (m *model) handleRights(msg tea.Msg) {
 		default:
 			m.fail(msg.err)
 		}
+	case usersMsg:
+		m.usersSet(msg)
 	case groupGivenMsg:
 		m.groupGiven(msg)
 	case rightChangedMsg:
@@ -230,6 +240,8 @@ func (m *model) rightsAction(action kit.ActionID) {
 		m.openGiveForm()
 	case action == actEnter && ok:
 		m.showCode(marked)
+	case action == actEdit && ok && !given && m.servesUsers():
+		m.openUsers(marked)
 	case action == actDelete && given:
 		m.askRevoke(marked)
 	}
@@ -364,8 +376,12 @@ func (m *model) rightsHints() []kit.Hint {
 	if len(m.rights.rights.Given)+len(m.rights.rights.Received) > 0 {
 		hints = append(hints, kit.Hint{Action: actEnter, Label: textKeyCode})
 	}
-	if len(m.rights.rights.Given) > 0 {
+	id, _ := m.rights.list.Selected()
+	switch _, given, ok := m.rightAt(id); {
+	case given:
 		hints = append(hints, kit.Hint{Action: actDelete, Label: textRightRevoke})
+	case ok && m.servesUsers():
+		hints = append(hints, kit.Hint{Action: actEdit, Label: textUsers})
 	}
 	return append(hints, reload)
 }

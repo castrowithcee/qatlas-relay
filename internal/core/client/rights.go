@@ -34,6 +34,8 @@ type Right struct {
 	// nothing tells that.
 	Unknown bool      `json:"unknown"`
 	Since   time.Time `json:"since"`
+	// LocalUsers may use a received right without managing the client.
+	LocalUsers []LocalUser `json:"local_users,omitempty"`
 }
 
 // Rights are those that this machine gave and those that it has.
@@ -142,6 +144,10 @@ func (c *Client) Rights(ctx context.Context) (Rights, error) {
 	if err != nil {
 		return Rights{}, err
 	}
+	assigned, err := c.assigned(ctx)
+	if err != nil {
+		return Rights{}, err
+	}
 	out := Rights{Given: []Right{}, Received: []Right{}, People: b.people(), Groups: b.choices()}
 	if b.confirmed() {
 		out.Contact, out.Code = protocol.Contact{Member: b.member, Machine: b.own}.Encode(), b.member.SecurityCode()
@@ -158,7 +164,11 @@ func (c *Client) Rights(ctx context.Context) (Rights, error) {
 			continue // nothing proves whose machine it is
 		}
 		machine := b.machine(g.Owner, member)
-		out.Received = append(out.Received, Right{ID: g.ID.String(), Service: g.Service, Person: b.person(member), Machine: &machine, Since: since(g)})
+		right := Right{ID: g.ID.String(), Service: g.Service, Person: b.person(member), Machine: &machine, Since: since(g)}
+		for _, id := range assigned[g.ID] {
+			right.LocalUsers = append(right.LocalUsers, LocalUser{ID: id, Name: id})
+		}
+		out.Received = append(out.Received, right)
 	}
 	for _, list := range [][]Right{out.Given, out.Received} {
 		slices.SortStableFunc(list, func(a, b Right) int {
