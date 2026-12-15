@@ -11,8 +11,11 @@ $info.WorkingDirectory = "$env:SystemDrive\"
 $info.RedirectStandardInput = $info.RedirectStandardOutput = $info.RedirectStandardError = $true
 $process = [System.Diagnostics.Process]::Start($info)
 $errors = $process.StandardError.ReadToEndAsync()
-[Console]::OpenStandardInput().CopyTo($process.StandardInput.BaseStream)
-$process.StandardInput.Close()
+# A program that is refused may end without reading its input.
+try {
+    [Console]::OpenStandardInput().CopyTo($process.StandardInput.BaseStream)
+    $process.StandardInput.Close()
+} catch [System.IO.IOException] { }
 $output = $process.StandardOutput.ReadToEnd()
 $process.WaitForExit()
 [Console]::Out.Write($output)
