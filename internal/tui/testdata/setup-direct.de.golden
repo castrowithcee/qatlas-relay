@@ -10,8 +10,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   Server║ Er vermittelt die Verbindungen aller Mitglieder und belegt   ║        
   verbin║ Port 443 selbst. Kein anderer Dienst kann den Port nutzen.   ║        
         ║ Beendet caddy. Jede andere Seite dahinter ist dann offline.  ║        
-  Die me║ Das Zertifikat für die Domain kommt von Let's Encrypt,       ║        
-        ║ dessen Nutzungsbedingungen gelten.                           ║        
+  Die me║ Das Zertifikat für die Domain kommt von Let's Encrypt,       ║du      
+  eine E║ dessen Nutzungsbedingungen gelten.                           ║        
         ║                                                              ║        
         ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
         ║ enter Server einrichten  esc Abbrechen                       ║        

@@ -43,7 +43,7 @@ func modelIn(t *testing.T, dir string, roles []state.Role) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.updates.src, m.setup.src = newFakeUpdater(), &fakeSetup{}
+	m.updates.src, m.setup.src, m.join.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	return m
 }
@@ -133,7 +133,7 @@ func TestEveryPageOpensByKey(t *testing.T) {
 	for _, roles := range roleSets {
 		m := newTestModel(t, roles...)
 		for i, p := range m.shown {
-			press(m, strconv.Itoa(i+1))
+			press(m, strconv.Itoa((i+1)%10))
 			onPage(t, m, p)
 		}
 		for _, p := range m.shown {

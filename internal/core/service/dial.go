@@ -17,44 +17,56 @@ var errNoChannel = &core.Error{Code: output.CodeInvalidRequest,
 	NextStep: "Run the client for the signed-in user to manage it."}
 
 // DialClient returns the way to the running client of mode.
-func DialClient(mode state.Mode) control.Dialer { return thisHost().dialClient(mode) }
+func DialClient(mode state.Mode) control.Dialer { return thisHost().dial(state.RoleClient, mode) }
 
-func (h host) dialClient(mode state.Mode) control.Dialer {
+// DialServer returns the way to the running server of mode.
+func DialServer(mode state.Mode) control.Dialer { return thisHost().dial(state.RoleServer, mode) }
+
+func (h host) dial(role state.Role, mode state.Mode) control.Dialer {
 	switch {
 	case mode == state.ModeSystem && !h.hasChannel():
 		return func(context.Context) (net.Conn, error) { return nil, errNoChannel }
 	case mode == state.ModeSystem:
-		return control.DialService(h.endpoint)
+		return control.DialService(role, h.endpoint(role))
 	}
 	return func(ctx context.Context) (net.Conn, error) {
-		e, err := control.UserEndpoint()
+		e, err := control.UserEndpoint(role)
 		if err != nil {
 			return nil, err
 		}
-		return control.DialUser(e)(ctx)
+		return control.DialUser(role, e)(ctx)
 	}
 }
 
 // DialManagedClient returns the way to the client that the person who asks manages, if there is exactly one.
 func DialManagedClient(ctx context.Context) (control.Dialer, error) {
+	return dialManaged(ctx, state.RoleClient)
+}
+
+// DialManagedServer does the same for the server.
+func DialManagedServer(ctx context.Context) (control.Dialer, error) {
+	return dialManaged(ctx, state.RoleServer)
+}
+
+func dialManaged(ctx context.Context, role state.Role) (control.Dialer, error) {
 	h := thisHost()
 	infos, err := h.status(ctx)
 	if err != nil {
 		return nil, err
 	}
-	mode, err := managed(infos)
+	mode, err := managed(infos, role)
 	if err != nil {
 		return nil, err
 	}
-	return h.dialClient(mode), nil
+	return h.dial(role, mode), nil
 }
 
-func managed(infos []RoleInfo) (state.Mode, error) {
+func managed(infos []RoleInfo, role state.Role) (state.Mode, error) {
 	var modes []state.Mode
 	var refused error
 	for _, i := range infos {
 		switch {
-		case i.Role != state.RoleClient:
+		case i.Role != role:
 		case i.Access == Manage:
 			modes = append(modes, i.Mode)
 		case i.Access == Denied:
@@ -67,11 +79,11 @@ func managed(infos []RoleInfo) (state.Mode, error) {
 	case len(modes) == 1:
 		return modes[0], nil
 	case len(modes) > 1:
-		return "", &core.Error{Code: output.CodeUsage, Message: "two clients run on this machine",
+		return "", &core.Error{Code: output.CodeUsage, Message: "two " + string(role) + "s run on this machine",
 			NextStep: "Choose one with --mode user or --mode system."}
 	case refused != nil:
 		return "", refused
 	}
-	return "", &core.Error{Code: output.CodeUnreachable, Message: "no client runs on this machine",
+	return "", &core.Error{Code: output.CodeUnreachable, Message: "no " + string(role) + " runs on this machine",
 		NextStep: "See the roles of this machine with: qrelay status"}
 }

@@ -10,7 +10,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   Server: betreibt das Relay selbst. Er lässt die Mitglieder hinein und         
   verbindet ihre Rechner, ohne Inhalte zu sehen.                                
                                                                                 
-  Die meisten Rechner sind Clients. Ein Relay braucht einen Server.             
+  Die meisten Rechner sind Clients: Tritt mit j einem Relay bei, sobald du      
+  eine Einladung hast. Ein Relay braucht einen Server.                          
                                                                                 
                                                                                 
                                                                                 
@@ -20,5 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  
+j Relay beitreten  s Server einrichten  l Sprache wechseln  ? Hilfe  q Beenden  

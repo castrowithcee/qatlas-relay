@@ -35,7 +35,7 @@ func TestManagedClient(t *testing.T) {
 		{[]RoleInfo{role(state.RoleClient, state.ModeUser, ""), role(state.RoleClient, state.ModeSystem, Manage)}, state.ModeSystem, ""},
 		{[]RoleInfo{role(state.RoleClient, state.ModeUser, Manage), role(state.RoleClient, state.ModeSystem, Manage)}, "", output.CodeUsage},
 	} {
-		got, err := managed(c.infos)
+		got, err := managed(c.infos, state.RoleClient)
 		var e *core.Error
 		if got != c.want || c.code == "" && err != nil || c.code != "" && (!errors.As(err, &e) || e.Code != c.code) {
 			t.Errorf("%+v: got %q, err %v", c.infos, got, err)

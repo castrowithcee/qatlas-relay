@@ -22,12 +22,13 @@ const startPage kit.TabID = "start"
 var pages = []page{
 	{startPage, "", textPageStart, textStart},
 
-	{"client-status", state.RoleClient, textPageClientStatus, textClientStatus},
+	{pageStatus, state.RoleClient, textPageClientStatus, textClientStatus},
 	{pageShares, state.RoleClient, textPageClientShares, textClientShares},
 	{"client-rights", state.RoleClient, textPageClientRights, textClientRights},
 	{"client-updates", state.RoleClient, textPageUpdates, ""},
 
-	{"server-members", state.RoleServer, textPageServerMembers, textServerMembers},
+	{pageMembers, state.RoleServer, textPageServerMembers, textServerMembers},
+	{pageInvites, state.RoleServer, textPageServerInvites, textServerInvites},
 	{"server-groups", state.RoleServer, textPageServerGroups, textServerGroups},
 	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
 	{"server-operation", state.RoleServer, textPageServerOperation, textServerOperation},

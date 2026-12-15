@@ -27,7 +27,7 @@ type host struct {
 	admin      func() bool
 	executable func() (string, error)
 	lookup     func(name string) (*user.User, error)
-	endpoint   localipc.ServiceEndpoint // channel of the client service
+	endpoint   func(state.Role) localipc.ServiceEndpoint // channel of a service
 	chown      func(dir *os.Root, name string, id int) error
 	poll       time.Duration           // between two looks at a service that starts
 	secure     func(path string) error // refuses a file that others than administrators can replace
@@ -62,10 +62,14 @@ type manager interface {
 
 func thisHost() host {
 	h := host{goos: runtime.GOOS, root: os.Getenv(state.RootEnv), run: runCommand, admin: isAdmin, executable: os.Executable,
-		lookup: user.Lookup, endpoint: control.ServiceEndpoint(), poll: 500 * time.Millisecond, secure: onlyAdminsChange, replaced: ownReplaced,
+		lookup: user.Lookup, endpoint: control.ServiceEndpoint, poll: 500 * time.Millisecond, secure: onlyAdminsChange, replaced: ownReplaced,
 		chown: func(dir *os.Root, name string, id int) error { return dir.Lchown(name, id, id) }}
 	if h.root != "" {
-		h.endpoint.Dir = filepath.Join(h.root, h.endpoint.Dir)
+		h.endpoint = func(role state.Role) localipc.ServiceEndpoint {
+			e := control.ServiceEndpoint(role)
+			e.Dir = filepath.Join(h.root, e.Dir)
+			return e
+		}
 	}
 	return h
 }
@@ -84,7 +88,7 @@ func runCommand(ctx context.Context, name string, args ...string) (string, error
 	return stdout.String(), nil
 }
 
-// hasChannel says whether the client service is managed over a local channel on this system.
+// hasChannel says whether the services are managed over a local channel on this system.
 func (h host) hasChannel() bool { return h.goos == "linux" }
 
 // under returns the POSIX path p below the root of h.

@@ -10,8 +10,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   Server║ Clients merken nur eine kurze Unterbrechung. Ein Proxy, der  ║        
   verbin║ den Port verliert, wird beendet und behält seine Route.      ║        
         ║ Vorher siehst du jede Änderung.                              ║        
-  Die me║                                                              ║        
-        ║ [ Reverse Proxy nutzen ]  [ Caddy installieren ]             ║        
+  Die me║                                                              ║du      
+  eine E║ [ Reverse Proxy nutzen ]  [ Caddy installieren ]             ║        
         ║ [ Traefik installieren ]  [ Port 443 für das Relay ]         ║        
         ║ [ Abbrechen ]                                                ║        
         ║ p Reverse…  a Caddy i…  x Traefik…  b Port 44…  esc Abbrech… ║        

@@ -24,16 +24,23 @@ the system; the column service then says what that service does. The state of a
 service is readable for its own user and the administrator only; for anyone
 else the column error says so.
 
-The column manage says, under Linux, whether you may manage the client service.
-Root may, and every member of the group ` + control.Group + `. Join it and sign in again:
+The column manage says, under Linux, whether you may manage the service. Root
+may, and for the client every member of the group ` + control.Group + `, for the server
+of ` + control.ServerGroup + `. Join it and sign in again:
 
   ` + control.JoinCommand + `
+  ` + control.ServerJoinCommand + `
 
 For a running client it also tells whether the client is connected to its
 relay, why not, and which release is needed when the versions do not fit. The
 JSON output has this in the columns connection, relay, problem and
 needed_release. The column update_needed says "now" when the server refuses the
 version of this machine, and "soon" when a coming release of the server will.
+
+The columns person and code name the member this machine belongs to and its
+security code. The column unconfirmed says that this machine waits until the
+person confirms it on another one, and waiting_machines counts those that wait
+for your confirmation, see "qrelay help machine".
 
 It also tells about an update that is available: in JSON in the columns update,
 auto_update, update_waiting_since, while streams run through this machine, and
@@ -59,6 +66,7 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 			list := output.Collection{Columns: []string{"role", "mode", "service", "manage", "format", "database", "error"}}
 			if program.Format() != output.FormatTable {
 				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
+					"person", "code", "unconfirmed", "waiting_machines",
 					"update_needed", "update", "auto_update", "update_waiting_since", "update_problem",
 					"domain", "port_443", "proxy", "listen")
 			}
@@ -112,12 +120,12 @@ func statusRow(i service.RoleInfo) output.Row {
 	return row
 }
 
-// writeRefusals tells a person what to do where the client service refused them.
+// writeRefusals tells a person what to do where a service refused them.
 func writeRefusals(w io.Writer, infos []service.RoleInfo) error {
 	for _, i := range infos {
 		var e *core.Error
 		if i.Access == service.Denied && errors.As(i.Err, &e) {
-			if _, err := fmt.Fprintf(w, "\nYou may not manage the client service. %s\n", e.NextStep); err != nil {
+			if _, err := fmt.Fprintf(w, "\nYou may not manage the %s service. %s\n", i.Role, e.NextStep); err != nil {
 				return err
 			}
 		}
@@ -133,12 +141,26 @@ func addConnection(row output.Row, s *client.Status) {
 	if s.Address != "" {
 		row["relay"] = s.Address
 	}
+	if s.Person != "" {
+		row["person"], row["code"], row["unconfirmed"], row["waiting_machines"] = s.Person, s.Code, s.Unconfirmed, int64(waitingMachines(s))
+	}
 	if s.Problem != nil {
 		row["problem"] = string(s.Problem.Reason)
 		if s.Problem.Release != "" {
 			row["needed_release"] = s.Problem.Release
 		}
 	}
+}
+
+// waitingMachines counts the machines that wait for the confirmation of the person.
+func waitingMachines(s *client.Status) int {
+	n := 0
+	for _, m := range s.Machines {
+		if m.Waiting {
+			n++
+		}
+	}
+	return n
 }
 
 // writeConnections tells a person about the connection of each running client.
@@ -148,7 +170,7 @@ func writeConnections(w io.Writer, infos []service.RoleInfo) error {
 		if s == nil {
 			continue
 		}
-		text := "This client belongs to no relay yet."
+		text := "This client belongs to no relay yet. Join one with the command of an invitation."
 		switch s.Phase {
 		case client.Connected:
 			text = fmt.Sprintf("The client is connected to %s at %s.", s.Relay, s.Address)
@@ -156,6 +178,12 @@ func writeConnections(w io.Writer, infos []service.RoleInfo) error {
 			text = fmt.Sprintf("The client is connecting to %s.", s.Address)
 		case client.Waiting, client.Removed:
 			text = fmt.Sprintf("The client is not connected to %s.", s.Address)
+		}
+		if s.Unconfirmed {
+			text += "\n" + unconfirmedText(s.Code)
+		}
+		if waitingMachines(s) > 0 {
+			text += "\nA machine waits for your confirmation. See it with: qrelay machine list"
 		}
 		if s.Problem != nil {
 			text += "\n" + s.Problem.String()

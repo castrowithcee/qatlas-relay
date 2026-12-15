@@ -4,6 +4,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
 // statusText is what the page of a role shows: how the running client is connected or the server reached, or what
@@ -14,6 +15,8 @@ func (m *model) statusText(p page) string {
 		case i.Role != p.role:
 		case p.id == "client-status" && i.Connection != nil:
 			return m.connectionText(*i.Connection)
+		case p.id == pageStatus && i.Mode == state.ModeUser:
+			return m.text.Lookup(textClientStopped)
 		case p.id == "server-operation" && i.Server != nil:
 			return m.operationText(i)
 		}
@@ -25,7 +28,7 @@ func (m *model) connectionText(s client.Status) string {
 	text := m.text.Lookup(textConnectionUnset)
 	switch s.Phase {
 	case client.Connected:
-		return m.text.Lookup(textConnectionConnected, s.Relay) + "\n" + m.text.Lookup(textConnectionAddress, s.Address)
+		return m.text.Lookup(textConnectionConnected, s.Relay) + "\n" + m.text.Lookup(textConnectionAddress, s.Address) + m.personText(s)
 	case client.Connecting:
 		text = m.text.Lookup(textConnectionConnecting, s.Address)
 	case client.Waiting, client.Removed:

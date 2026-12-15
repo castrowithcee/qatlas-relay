@@ -18,6 +18,11 @@ service_linux() {
 	expect_fail sudo "$system_qrelay" service install server
 	sudo "$system_qrelay" service install server --yes || fail "the server service was not set up"
 	service_check qrelay-server server
+	sudo "$system_qrelay" member list || fail "root may not manage the server"
+	out=$(sudo -u nobody "$system_qrelay" member list 2>&1) && fail "nobody manages the server"
+	case $out in *"members of the group qrelay-server"*) ;; *) fail "the refusal of nobody said: $out" ;; esac
+	out=$(sudo "$system_qrelay" invite add Ada 2>&1) && fail "a server without a domain invites"
+	case $out in *"server setup"*) ;; *) fail "the refused invitation said: $out" ;; esac
 
 	for role in client server; do
 		sudo "$system_qrelay" service remove "$role" || fail "the $role service was not removed"

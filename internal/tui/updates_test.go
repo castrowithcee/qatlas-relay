@@ -258,7 +258,7 @@ func withUpdate(t *testing.T, language string, role state.Role, a update.Auto) *
 	}
 	m.Update(statusMsg{infos: m.infos, autos: map[state.Mode]update.Auto{state.ModeSystem: a}})
 	if role == state.RoleServer {
-		press(m, "4")
+		press(m, "5")
 	}
 	return m
 }

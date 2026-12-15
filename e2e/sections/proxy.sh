@@ -24,6 +24,9 @@ section_proxy() {
 
 	out=$(sudo "$system_qrelay" --output json server setup "$domain" --yes) || {
 		sudo journalctl --no-pager -n 30 -u caddy -u qrelay-server >&2
+		# What the search for the proxy looks at: its user, its control group and who holds port 443.
+		ps -C caddy -o pid,uid,comm,cgroup,args >&2 || :
+		sudo ss -H -ltnp 'sport = :443' >&2 || :
 		fail "the server was not set up: $out"
 	}
 	case $out in *'"address":"https://relay.localhost"'*) ;; *) fail "unexpected answer of the setup: $out" ;; esac

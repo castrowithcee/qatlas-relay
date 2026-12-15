@@ -11,6 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
 const (
@@ -19,17 +20,30 @@ const (
 	Group = "qrelay"
 	// JoinCommand makes the person who runs it a member.
 	JoinCommand = `sudo usermod -aG ` + Group + ` "$USER"`
+
+	// ServerGroup and ServerJoinCommand are the same for the server.
+	ServerGroup       = "qrelay-server"
+	ServerJoinCommand = `sudo usermod -aG ` + ServerGroup + ` "$USER"`
 )
 
-// ServiceEndpoint is the channel of the client that runs as a system service. The unit of the service creates the
-// folder.
-func ServiceEndpoint() localipc.ServiceEndpoint {
-	return localipc.ServiceEndpoint{Dir: "/run/qrelay", SocketBase: "control", ServiceUser: "qrelay", Group: Group,
-		ErrorName: "client service"}
+// Access returns the group whose members manage the service of a role, and the command that joins it.
+func Access(role state.Role) (group, command string) {
+	if role == state.RoleServer {
+		return ServerGroup, ServerJoinCommand
+	}
+	return Group, JoinCommand
+}
+
+// ServiceEndpoint is the channel of a role that runs as a system service. The unit of the service creates the folder.
+func ServiceEndpoint(role state.Role) localipc.ServiceEndpoint {
+	group, _ := Access(role)
+	return localipc.ServiceEndpoint{Dir: "/run/" + state.ServiceName(role), SocketBase: "control",
+		ServiceUser: state.ServiceName(role), Group: group, ErrorName: string(role) + " service"}
 }
 
 // DialService connects to e and says in plain words who may manage the service and when it does not run.
-func DialService(e localipc.ServiceEndpoint) Dialer {
+func DialService(role state.Role, e localipc.ServiceEndpoint) Dialer {
+	_, join := Access(role)
 	return func(ctx context.Context) (net.Conn, error) {
 		conn, err := e.Dial(ctx)
 		switch {
@@ -38,10 +52,10 @@ func DialService(e localipc.ServiceEndpoint) Dialer {
 		// The folder of the socket is closed to everyone else, so the system refuses before the service can.
 		case errors.Is(err, fs.ErrPermission):
 			return nil, &core.Error{Code: output.CodePermission,
-				Message:  "only root and the members of the group " + e.Group + " manage the client service",
-				NextStep: "Join the group with: " + JoinCommand + " and sign in again."}
+				Message:  "only root and the members of the group " + e.Group + " manage the " + string(role) + " service",
+				NextStep: "Join the group with: " + join + " and sign in again."}
 		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ECONNREFUSED):
-			return nil, &core.Error{Code: output.CodeUnreachable, Message: "the client service does not run",
+			return nil, &core.Error{Code: output.CodeUnreachable, Message: "the " + string(role) + " service does not run",
 				NextStep: "See its state with: qrelay status"}
 		}
 		return nil, err

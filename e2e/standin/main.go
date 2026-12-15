@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -53,10 +54,26 @@ func run(args []string, out io.Writer) error {
 		return admit(args[1], args[2])
 	case "services/0":
 		return services(out)
+	case "field/1":
+		return field(args[1], os.Stdin, out)
 	case "stream/1":
 		return stream(args[1], out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services | stream <file>")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services | field <name> | stream <file>")
+}
+
+// field prints a field of the JSON object in.
+func field(name string, in io.Reader, out io.Writer) error {
+	var object map[string]any
+	if err := json.NewDecoder(in).Decode(&object); err != nil {
+		return err
+	}
+	value, ok := object[name]
+	if !ok {
+		return fmt.Errorf("the object has no field %s", name)
+	}
+	_, err := fmt.Fprintln(out, value)
+	return err
 }
 
 // ports holds all listeners until the end, so the printed ports differ.

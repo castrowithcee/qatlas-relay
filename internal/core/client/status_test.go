@@ -3,6 +3,7 @@ package client
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +54,15 @@ func TestWaitIsBounded(t *testing.T) {
 		}
 		if d := (failure{long: true}).wait(firstWait); d < 0 || d >= longWait {
 			t.Fatalf("long wait %v", d)
+		}
+	}
+}
+
+func TestShortHost(t *testing.T) {
+	for host, want := range map[string]string{"laptop": "laptop", "mac-1.cloud.example.org": "mac-1",
+		strings.Repeat("ä", 40): strings.Repeat("ä", 32), strings.Repeat("a", 70): strings.Repeat("a", 64)} {
+		if got := shortHost(host); got != want {
+			t.Errorf("%s: got %s, want %s", host, got, want)
 		}
 	}
 }

@@ -10,7 +10,8 @@ Qatlas Relay                                  theme: terminal  language: English
   Server: runs the relay itself. It admits the members and connects their       
   machines without seeing any content.                                          
                                                                                 
-  Most machines are clients. A relay needs one server.                          
+  Most machines are clients: join a relay with j once you have an invitation.   
+  A relay needs one server.                                                     
                                                                                 
                                                                                 
                                                                                 
@@ -20,5 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-s set up server  t switch theme  l switch language  ? help  q quit              
+j join a relay  s set up server  l switch language  ? help  q quit              

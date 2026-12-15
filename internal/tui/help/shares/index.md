@@ -1,6 +1,6 @@
 ---
 title: Shared services
-order: 2
+order: 4
 keywords: [share, service, target, port, ssh]
 screens: [client-shares]
 ---

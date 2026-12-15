@@ -10,8 +10,8 @@ Qatlas Relay                                  theme: terminal  language: English
   Server║ It comes from its vendor, other services can use it as well, ║r       
   machin║ and it stays when the relay is removed. Give port 443 to the ║        
         ║ relay only where nothing else needs it. You see every change ║        
-  Most m║ before it is made.                                           ║        
-        ║                                                              ║        
+  Most m║ before it is made.                                           ║tion.   
+  A rela║                                                              ║        
         ║ [ install Caddy ]  [ install Traefik ]                       ║        
         ║ [ port 443 for the relay ]  [ cancel ]                       ║        
         ║ a install Cad…  x install Trae…  b port 443 for…  esc cancel ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-s set up server  t switch theme  l switch language  ? help  q quit              
+j join a relay  s set up server  l switch language  ? help  q quit              

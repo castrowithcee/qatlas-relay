@@ -1,0 +1,168 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+var testExpiry = time.Date(2030, 1, 2, 3, 4, 0, 0, time.Local)
+
+// fakeInviter is a server that keeps its invitations in memory.
+type fakeInviter struct {
+	members     []server.Member
+	invitations []server.Invitation
+	err         error
+}
+
+func (f *fakeInviter) Members(context.Context, state.Mode) ([]server.Member, error) {
+	return f.members, f.err
+}
+
+func (f *fakeInviter) Invitations(context.Context, state.Mode) ([]server.Invitation, error) {
+	return slices.Clone(f.invitations), f.err
+}
+
+func (f *fakeInviter) Invite(_ context.Context, _ state.Mode, r server.Request) (server.Invited, error) {
+	i := server.Invitation{ID: int64(len(f.invitations) + 1), Person: r.Person, Another: r.Another, Expires: testExpiry}
+	f.invitations = append(f.invitations, i)
+	return server.Invited{Invitation: i, Shell: "sh -c 'qrelay join qrelay1.example'", PowerShell: "irm x | iex; qrelay join qrelay1.example"}, f.err
+}
+
+func (f *fakeInviter) Withdraw(_ context.Context, _ state.Mode, id int64) error {
+	f.invitations = slices.DeleteFunc(f.invitations, func(i server.Invitation) bool { return i.ID == id })
+	return f.err
+}
+
+func ada() *fakeInviter {
+	return &fakeInviter{members: []server.Member{{Person: "Ada", Code: "PPPPP-AAAAA-AAAAA-AAAAA-AAAAA", Machines: []server.MemberMachine{
+		{Name: "laptop", Code: "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE", Online: true},
+		{Name: "phone", Code: "FFFFF-GGGGG-HHHHH-IIIII-JJJJJ", Waiting: true}}}}}
+}
+
+// membersModel opens the pages of a server that the person manages.
+func membersModel(t *testing.T, src *fakeInviter, page string) *model {
+	t.Helper()
+	m := newTestModel(t, state.RoleServer)
+	m.members.src = src
+	m.infos[0].Access = service.Manage
+	settle(m, press(m, "5"))
+	settle(m, press(m, page))
+	return m
+}
+
+func TestInviteSomebody(t *testing.T) {
+	src := ada()
+	m := membersModel(t, src, "1")
+	wantScreen(t, m, "Ada", "laptop", "connected", "waiting", "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE")
+
+	press(m, "n")
+	typed(m, "Ada", tea.KeyF2)
+	wantScreen(t, m, "A member has this name already.")
+	typed(m, tea.KeyEscape)
+	press(m, "n")
+	typed(m, "Bob", tea.KeyTab, tea.KeyRight, tea.KeyF2)
+	wantScreen(t, m, "No member has this name.")
+	typed(m, tea.KeyEscape)
+	press(m, "n")
+	typed(m, "Bob", tea.KeyF2)
+	wantScreen(t, m, "Send one of these commands to Bob.", "qrelay1.example")
+	for key, want := range map[string]string{"c": "sh -c 'qrelay join qrelay1.example'", "w": "irm x | iex; qrelay join qrelay1.example"} {
+		if got := copied(press(m, key)); got != want {
+			t.Errorf("%s copies %q", key, got)
+		}
+		wantScreen(t, m, "Handed to the terminal")
+	}
+	typed(m, tea.KeyEscape)
+	if strings.Contains(m.view, "qrelay1.") || m.members.invited.Shell != "" {
+		t.Fatal("the command outlives its dialog")
+	}
+
+	settle(m, press(m, "2"))
+	wantScreen(t, m, "Bob", "a new person", "2030-01-02 03:04")
+	press(m, "d")
+	wantScreen(t, m, "Withdraw the invitation for Bob?")
+	typed(m, tea.KeyEnter)
+	if len(src.invitations) != 0 {
+		t.Fatalf("got %+v", src.invitations)
+	}
+	wantScreen(t, m, "No invitation is open.")
+}
+
+// copied is the text that cmd hands to the clipboard.
+func copied(cmd tea.Cmd) string {
+	if cmd == nil {
+		return ""
+	}
+	switch msg := cmd().(type) {
+	case nil:
+	case tea.BatchMsg:
+		for _, c := range msg {
+			if got := copied(c); got != "" {
+				return got
+			}
+		}
+	default:
+		return fmt.Sprint(msg) // the message of the clipboard is a string with a type of its own
+	}
+	return ""
+}
+
+func TestMembersNeedAServerToManage(t *testing.T) {
+	m := newTestModel(t, state.RoleServer)
+	m.members.src = ada()
+	for access, want := range map[service.Access]string{"": "The server does not run.", service.Denied: "sudo usermod -aG qrelay-server"} {
+		m.infos[0].Access = access
+		settle(m, press(m, "2"))
+		settle(m, press(m, "1"))
+		press(m, "n")
+		wantScreen(t, m, want)
+	}
+	if m.members.known || m.members.form != nil {
+		t.Fatal("a server out of reach was asked")
+	}
+	src := ada()
+	src.err = errors.New("no answer")
+	m = membersModel(t, src, "1")
+	wantScreen(t, m, "cannot be read: no answer")
+	src.err = nil
+	settle(m, press(m, "R"))
+	wantScreen(t, m, "laptop")
+}
+
+func TestGoldenMembers(t *testing.T) {
+	for code, pref := range map[string]string{"en": uiprefs.LanguageEnglish, "de": uiprefs.LanguageGerman} {
+		src := ada()
+		src.invitations = []server.Invitation{{ID: 1, Person: "Ada", Another: true, Expires: testExpiry}}
+		m := membersModel(t, src, "1")
+		m.prefs.Language = pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		m.refresh()
+		checkGolden(t, "members."+code, m)
+		settle(m, press(m, "2"))
+		checkGolden(t, "invitations."+code, m)
+		press(m, "n")
+		typed(m, "Bob")
+		checkGolden(t, "invite-form."+code, m)
+		typed(m, tea.KeyF2)
+		checkGolden(t, "invite-made."+code, m)
+		if strings.Contains(ansi.Strip(m.view), "%!") {
+			t.Fatal("a text misses a value")
+		}
+	}
+}

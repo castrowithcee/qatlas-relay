@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Address: https://relay.example                                                
+  Person: Ada                                                                   
+  Code of this machine: AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                           
+                                                                                
+  The new machine phone wants to use your rights. Its code is said to be        
+  FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                                                 
+  Compare it with the one the new machine shows, then decide with v.            
+                                                                                
+  System service: running                                                       
+  You may manage this client.                                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+v check the new machine  t switch theme  l switch language  ? help  q quit      

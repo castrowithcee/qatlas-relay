@@ -53,6 +53,7 @@ type Client struct {
 
 	mu     sync.Mutex
 	status Status
+	conn   *connection // nil while there is no connection
 }
 
 // New returns a client of relay. release is the version of this program.
@@ -132,7 +133,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	opening, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 	conn, _, err := link.Dial(opening, c.relay.Address, c.transport, handshake.Config{Key: c.key,
-		Intent: protocol.IntentLogin, Release: c.release, Versions: c.versions, CheckPeer: c.checkServer})
+		Intent: protocol.IntentLogin, Release: c.release, Versions: c.versions, CheckPeer: c.relay.check})
 	if err != nil {
 		return since, err
 	}
@@ -143,70 +144,90 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	late := context.AfterFunc(opening, func() { session.Close(protocol.CodeTimeout) })
 	defer late()
 
-	stream, err := session.Open(protocol.KindControl, nil)
+	g, err := greet(session, c.key.Public())
 	if err != nil {
 		return since, ending(session, err)
-	}
-	control := link.NewControl(stream)
-	m, err := control.Read()
-	if err != nil {
-		return since, ending(session, err)
-	}
-	welcome, ok := m.(*protocol.Welcome)
-	if !ok {
-		return since, ending(session, fmt.Errorf("%w: expected welcome", protocol.ErrMalformed))
 	}
 	if !late() {
 		return since, ending(session, opening.Err())
 	}
 	since = time.Now()
-	c.set(func(s *Status) {
-		*s = Status{Phase: Connected, Address: s.Address, Relay: welcome.Relay, ServerRelease: welcome.Release,
-			NeededRelease: welcome.NeededRelease}
-	})
+	n := &connection{session: session, control: g.control, person: g.person, open: map[uint32]chan protocol.Message{}}
+	c.mu.Lock()
+	c.conn = n
+	c.status = Status{Phase: Connected, Address: c.status.Address, Relay: g.welcome.Relay, ServerRelease: g.welcome.Release,
+		NeededRelease: g.welcome.NeededRelease, Person: g.welcome.MemberName, Code: c.key.Public().Machine().SecurityCode()}
+	n.person.show(&c.status)
+	c.mu.Unlock()
+	defer c.forget()
 	var running sync.WaitGroup
 	defer running.Wait()
 	defer session.Close(protocol.CodeShutdown)
 	running.Go(func() { c.takeStreams(ctx, session) })
-	running.Go(func() { c.tellNames(ctx, session, control) })
+	running.Go(func() { c.tellNames(ctx, n) })
 	go leaveWhenDraining(session)
 	for {
-		m, err := control.Read()
+		m, err := n.control.Read()
 		if err != nil {
 			return since, ending(session, err)
 		}
-		// The names are the only request of the client. The server keeps the old ones after a failure.
-		if _, failed := m.(*protocol.Failed); failed {
-			time.AfterFunc(retellAfter, c.NamesChanged)
-		}
+		c.take(n, m)
 	}
 }
 
+// take handles a message of the server: the answer to a request, or news about the person.
+func (c *Client) take(n *connection, m protocol.Message) {
+	switch m := m.(type) {
+	case *protocol.OK:
+		n.answer(m.Request, m)
+	case *protocol.Failed:
+		n.answer(m.Request, m)
+	default:
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		n.person.take(m)
+		n.person.show(&c.status)
+	}
+}
+
+// forget drops what only a connection can tell.
+func (c *Client) forget() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.conn, c.status.Unconfirmed, c.status.Machines = nil, false, nil
+}
+
 // tellNames tells the server which services this machine shares: at once, and after every change.
-func (c *Client) tellNames(ctx context.Context, session *mux.Session, control *link.Control) {
-	for request := uint32(1); ; request++ {
+func (c *Client) tellNames(ctx context.Context, n *connection) {
+	for {
 		var names []string
 		var err error
 		if c.Names != nil {
 			names, err = c.Names(ctx)
 		}
+		var answer protocol.Message
 		if err == nil {
-			err = control.Write(&protocol.Services{Request: request, Names: names})
+			answer, err = n.ask(ctx, func(request uint32) protocol.Message { return &protocol.Services{Request: request, Names: names} })
 		}
 		if err != nil {
-			session.Close(protocol.CodeInternal)
+			n.session.Close(protocol.CodeInternal)
 			return
+		}
+		// The server keeps the old names after a failure.
+		if _, failed := answer.(*protocol.Failed); failed {
+			time.AfterFunc(retellAfter, c.NamesChanged)
 		}
 		select {
 		case <-c.renamed:
-		case <-session.Done():
+		case <-n.session.Done():
 			return
 		}
 	}
 }
 
-func (c *Client) checkServer(peer protocol.Identity) error {
-	if peer.Key != c.relay.ServerKey {
+// check recognizes the server by its key.
+func (r Relay) check(peer protocol.Identity) error {
+	if peer.Key != r.ServerKey {
 		return fmt.Errorf("%w: %w", protocol.ErrUntrusted, errWrongServer)
 	}
 	return nil

@@ -1,9 +1,9 @@
-// Package control is the local channel between the running client and the programs of the people who manage it. The
-// running client owns its state alone, so every request to manage it goes through this channel and is answered by
-// the process of the client. Whom the channel admits is up to its listener; who is admitted may manage.
+// Package control is the local channel between a running role and the programs of the people who manage it. The
+// running role owns its state alone, so every request to manage it goes through this channel and is answered by
+// the process of the role. Whom the channel admits is up to its listener; who is admitted may manage.
 //
 // A connection carries one request and one answer, each a line of JSON. Program and client come from the same
-// release except for the moment between an update and the restart of the client.
+// release except for the moment between an update and the restart of the role.
 package control
 
 import (
@@ -28,19 +28,28 @@ const (
 	maxMessage = 1 << 20
 	// timeout bounds a connection on both ends, so neither waits forever for the other.
 	timeout = 10 * time.Second
+	// joinTimeout leaves room for the connections that a join makes one after the other.
+	joinTimeout = 2 * time.Minute
 )
 
 // Operation names a request.
 type Operation string
 
-// OpStatus asks for the Status of the client.
+// OpStatus asks for the Status of the role.
 const OpStatus Operation = "status"
 
-// Status is what the running client says about itself.
+func (o Operation) timeout() time.Duration {
+	if o == OpJoin {
+		return joinTimeout
+	}
+	return timeout
+}
+
+// Status is what a running role says about itself.
 type Status struct {
 	// Format is the version of the database format in use.
 	Format int `json:"format"`
-	// Connection is what the client does about its connection to the relay.
+	// Connection is what a client does about its connection to the relay.
 	Connection client.Status `json:"connection"`
 }
 
@@ -85,13 +94,16 @@ func Serve(ctx context.Context, l net.Listener, handlers Handlers) error {
 
 func (h Handlers) serve(ctx context.Context, conn net.Conn) {
 	defer conn.Close()
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
+	limit := time.AfterFunc(timeout, cancel)
+	defer limit.Stop()
 	var req request
 	if err := read(conn, &req); err != nil {
 		return
 	}
+	limit.Reset(req.Operation.timeout())
 	// The caller is gone if this fails.
 	_ = write(conn, h.answer(ctx, req))
 }
@@ -100,8 +112,8 @@ func (h Handlers) answer(ctx context.Context, req request) answer {
 	handle, ok := h[req.Operation]
 	if !ok {
 		return answer{Error: &core.Error{Code: output.CodeInvalidRequest,
-			Message:  fmt.Sprintf("the running client does not know the request %q", req.Operation),
-			NextStep: "Restart the client, so it runs the installed version."}}
+			Message:  fmt.Sprintf("the running qrelay does not know the request %q", req.Operation),
+			NextStep: "Restart it, so it runs the installed version."}}
 	}
 	result, err := handle(ctx, req.Arguments)
 	var raw []byte
@@ -118,12 +130,12 @@ func (h Handlers) answer(ctx context.Context, req request) answer {
 	return answer{Error: e}
 }
 
-// Dialer connects to the running client.
+// Dialer connects to a running role.
 type Dialer func(ctx context.Context) (net.Conn, error)
 
 // Call sends one request and decodes the result into result.
 func Call(ctx context.Context, dial Dialer, op Operation, arguments, result any) error {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	ctx, cancel := context.WithTimeout(ctx, op.timeout())
 	defer cancel()
 	conn, err := dial(ctx)
 	if err != nil {
@@ -150,7 +162,7 @@ func Call(ctx context.Context, dial Dialer, op Operation, arguments, result any)
 	return json.Unmarshal(got.Result, result)
 }
 
-func noAnswer(err error) error { return fmt.Errorf("the running client did not answer: %w", err) }
+func noAnswer(err error) error { return fmt.Errorf("the running qrelay did not answer: %w", err) }
 
 func write(w io.Writer, v any) error {
 	line, err := json.Marshal(v)

@@ -10,8 +10,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   Server║ Installiert traefik v3.0.0 von                               ║        
   verbin║ https://example.org/releases/v3.0.0.                         ║        
         ║ Er wird zu /usr/local/bin/traefik und läuft als Systemnutzer ║        
-  Die me║ traefik. Das System aktualisiert ihn nicht, neue Versionen   ║        
-        ║ installierst du selbst.                                      ║        
+  Die me║ traefik. Das System aktualisiert ihn nicht, neue Versionen   ║du      
+  eine E║ installierst du selbst.                                      ║        
         ║ Neue Datei /etc/traefik/traefik.yml:                         ║        
         ║   providers: {}                                              ║        
         ║                                                              ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  
+j Relay beitreten  s Server einrichten  l Sprache wechseln  ? Hilfe  q Beenden  

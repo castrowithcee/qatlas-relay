@@ -66,9 +66,11 @@ type sharesPage struct {
 }
 
 // managedClient is the client the person manages here: the first that answers them.
-func (m *model) managedClient() (state.Mode, bool) {
+func (m *model) managedClient() (state.Mode, bool) { return m.managed(state.RoleClient) }
+
+func (m *model) managed(role state.Role) (state.Mode, bool) {
 	for _, i := range m.infos {
-		if i.Role == state.RoleClient && i.Access == service.Manage {
+		if i.Role == role && i.Access == service.Manage {
 			return i.Mode, true
 		}
 	}
@@ -93,29 +95,14 @@ func (m *model) loadShares() tea.Cmd {
 // rebuildShares builds the list again for the language in force and keeps the marked share.
 func (m *model) rebuildShares() error {
 	p := &m.shares
-	list, err := kit.NewList(kit.ListSpec{
-		Columns: []kit.Column{{Title: textShareName}, {Title: textShareTarget, Flex: true}},
-		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
-			Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Search: kit.SearchNone,
-		Empty:  textSharesNone,
-	}, m.keys, m.text)
-	if err != nil {
-		return err
-	}
 	var items []kit.ListItem
 	for _, s := range p.items {
 		items = append(items, kit.ListItem{ID: kit.ItemID(s.Name), Cells: []string{s.Name, s.Target}})
 	}
-	if err := list.SetItems(items); err != nil {
+	list, err := m.newList(p.list, textSharesNone, items, textShareName, textShareTarget)
+	if err != nil {
 		return err
 	}
-	if p.list != nil {
-		if id, ok := p.list.Selected(); ok {
-			list.Select(id)
-		}
-	}
-	list.SetFocused(true)
 	p.list = list
 	return nil
 }
@@ -200,8 +187,7 @@ func (m *model) openShareForm(s shares.Share) {
 		Title: title,
 		Fields: []kit.FormField{name, {ID: fieldTarget, Kind: kit.FieldText, Label: textShareTarget, Hint: textShareTargetHint,
 			Value: kit.FormValue{Text: s.Target}}},
-		Keys: kit.FormKeys{Up: actUp, Down: actDown, Next: actNext, Prev: actPrev, PageUp: actPageUp, PageDown: actPageDown,
-			Left: actLeft, Right: actRight, First: actFirst, Last: actLast, Enter: actEnter, Toggle: actToggle, Save: actSave, Back: actBack},
+		Keys:    formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: kit.TextKeySave, Primary: true}, {Action: actBack, Label: textCancel}},
 	}, m.keys, m.text)
 	if err != nil {
@@ -260,6 +246,10 @@ func (m *model) shareProblem(err error) kit.FormProblem {
 			return kit.FormProblem{Field: fieldTarget, Cause: m.text.Lookup(textShareElsewhere)}
 		}
 	}
+	return problemOf(err)
+}
+
+func problemOf(err error) kit.FormProblem {
 	problem := kit.FormProblem{Cause: err.Error()}
 	if e, ok := errors.AsType[*core.Error](err); ok {
 		problem.NextStep = e.NextStep
@@ -319,7 +309,7 @@ func (m *model) sharesText() string {
 			switch {
 			case i.Role != state.RoleClient:
 			case i.Access == service.Denied:
-				return text + "\n\n" + m.text.Lookup(textManageDenied, control.Group, control.JoinCommand)
+				return text + "\n\n" + m.deniedText(state.RoleClient)
 			case i.Service == service.Running && i.Err != nil:
 				return text + "\n\n" + m.text.Lookup(textSharesFailed, i.Err.Error())
 			case i.Service == service.Running:

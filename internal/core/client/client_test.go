@@ -74,7 +74,7 @@ func (r *relay) start() {
 
 func (r *relay) admit(key protocol.PublicKey) {
 	r.t.Helper()
-	if err := server.Admit(r.t.Context(), r.store, key, "Ada", "laptop"); err != nil {
+	if err := server.Admit(r.t.Context(), r.store, key, "Ada "+key.Machine().SecurityCode(), "laptop"); err != nil {
 		r.t.Fatal(err)
 	}
 }
@@ -372,7 +372,7 @@ func TestNothingBeforeAdmission(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), testwait.Scaled(wait))
 	defer cancel()
 	for intent, want := range map[protocol.Intent]protocol.Code{
-		protocol.IntentLogin: protocol.CodeNotAdmitted, protocol.IntentJoin: protocol.CodeInvitation, 0: protocol.CodeProtocol,
+		protocol.IntentLogin: protocol.CodeNotAdmitted, 0: protocol.CodeProtocol,
 	} {
 		conn, _, err := link.Dial(ctx, "http://"+r.addr, http.DefaultTransport, handshake.Config{Key: newKey(t), Intent: intent})
 		if err != nil {
