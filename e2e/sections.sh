@@ -6,6 +6,7 @@ basics:
 harness:
 connect: harness
 shares: harness
+relay: shares
 join: harness
 service:
 proxy:

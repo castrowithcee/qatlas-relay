@@ -58,8 +58,12 @@ func run(args []string, out io.Writer) error {
 		return field(args[1], os.Stdin, out)
 	case "stream/1":
 		return stream(args[1], out)
+	case "echo/1":
+		return echo(args[1])
+	case "reach/3":
+		return reach(args[1], args[2], args[3], out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services | field <name> | stream <file>")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services | field <name> | stream <file> | echo <addr> | reach <key> <service> <text>")
 }
 
 // field prints a field of the JSON object in.
