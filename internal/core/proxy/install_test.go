@@ -297,3 +297,72 @@ func TestStepsGoBackInOrder(t *testing.T) {
 		t.Fatalf("got %v, err %v", got, err)
 	}
 }
+
+func TestStopAndStart(t *testing.T) {
+	container := caddyProcess
+	container.Container = strings.Repeat("a", 64)
+	for name, c := range map[string]struct {
+		process     Process
+		enabled     string
+		stop, start []string
+	}{
+		"service": {process: caddyProcess, enabled: "enabled\n",
+			stop: []string{"systemctl disable --quiet --now caddy.service"}, start: []string{"systemctl enable --quiet --now caddy.service"}},
+		"service that does not start with the machine": {process: caddyProcess, enabled: "static\n",
+			stop: []string{"systemctl stop caddy.service"}, start: []string{"systemctl start caddy.service"}},
+		"container": {process: container,
+			stop:  []string{"docker update --restart=no web", "docker stop web"},
+			start: []string{"docker update --restart=on-failure:3 web", "docker start web"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			c.process.Cgroup = "0::/system.slice/caddy.service\n"
+			w.procs = []Process{c.process}
+			w.cgroups[77] = c.process.Cgroup
+			w.docker[container.Container] = strings.Replace(inspected("web", "host", "", ""), `"NetworkMode"`,
+				`"RestartPolicy":{"Name":"on-failure","MaximumRetryCount":3},"NetworkMode"`, 1)
+			run := w.Run
+			w.Run = func(ctx context.Context, cmd Command) (string, error) {
+				if slices.Contains(cmd.Argv, "is-enabled") {
+					return c.enabled, nil
+				}
+				return run(ctx, cmd)
+			}
+			p, err := w.Find(t.Context(), Any)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := w.Stoppable(t.Context(), p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, step := range []struct {
+				do   func(context.Context, Stopped) error
+				want []string
+			}{{w.Stop, c.stop}, {w.Start, c.start}} {
+				w.calls = nil
+				if err := step.do(t.Context(), s); err != nil || !slices.Equal(w.calls, step.want) {
+					t.Fatalf("calls %q, want %q, err %v", w.calls, step.want, err)
+				}
+			}
+			// One that does not stop goes on.
+			w.calls, w.fail = nil, c.stop[len(c.stop)-1]
+			if err := w.Stop(t.Context(), s); err == nil || !w.called(c.start[len(c.start)-1]) {
+				t.Fatalf("calls %q, err %v", w.calls, err)
+			}
+		})
+	}
+}
+
+func TestOnlyAServiceIsStopped(t *testing.T) {
+	w := newWorld(t)
+	p := caddyProcess
+	p.Cgroup = "0::/user.slice/session-1.scope\n"
+	w.procs = []Process{p}
+	found, err := w.Find(t.Context(), Any)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = w.Stoppable(t.Context(), found)
+	wantCode(t, err, output.CodeInvalidRequest, "no service of systemd")
+}

@@ -1,0 +1,10 @@
+# Only for a server that has port 443 to itself. systemd opens the port and hands it over, so the service needs no
+# capability for it.
+[Unit]
+Description=Port 443 of the Qatlas Relay server
+
+[Socket]
+ListenStream=443
+
+[Install]
+WantedBy=sockets.target

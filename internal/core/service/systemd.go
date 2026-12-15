@@ -18,6 +18,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -68,6 +69,9 @@ func (h systemd) install(ctx context.Context, role state.Role) (Installed, error
 	if err := writeUnit(p.Unit, text); err != nil {
 		return Installed{}, err
 	}
+	if err := h.setPort(ctx, role); err != nil {
+		return Installed{}, setupFailed(role, err, "See which program holds port 443 with: ss -ltnp")
+	}
 	shadowed, err := sysservice.Shadowed(name, h.options()...)
 	if err != nil {
 		return Installed{}, err
@@ -79,6 +83,60 @@ func (h systemd) install(ctx context.Context, role state.Role) (Installed, error
 		}
 	}
 	return Installed{Unit: p.Unit, State: p.State, Shadowed: shadowed}, nil
+}
+
+// socket is the unit that opens port 443 for the server.
+func (h systemd) socket(role state.Role) string {
+	return strings.TrimSuffix(h.paths(role).Unit, ".service") + ".socket"
+}
+
+// setPort gives the server port 443 or takes it away, as its configuration says.
+func (h systemd) setPort(ctx context.Context, role state.Role) error {
+	if role != state.RoleServer {
+		return nil
+	}
+	config, err := server.LoadConfig(state.ModeSystem)
+	if err != nil {
+		return err
+	}
+	if !config.Direct {
+		return h.dropPort(ctx, role)
+	}
+	text, err := unitFiles.ReadFile("units/" + Name(role) + ".socket")
+	if err != nil {
+		return err
+	}
+	there, err := exists(h.socket(role))
+	if err != nil {
+		return err
+	}
+	if err := writeUnit(h.socket(role), text); err != nil {
+		return err
+	}
+	if err := h.systemctl(ctx, "daemon-reload"); err != nil {
+		return err
+	}
+	if !there {
+		// A socket does not start while its service runs without it.
+		if err := h.systemctl(ctx, "stop", Name(role)); err != nil {
+			return err
+		}
+	}
+	return h.systemctl(ctx, "enable", "--quiet", "--now", Name(role)+".socket")
+}
+
+// dropPort closes port 443. The service stops with it, because it holds the port as well.
+func (h systemd) dropPort(ctx context.Context, role state.Role) error {
+	if there, err := exists(h.socket(role)); err != nil || !there {
+		return err
+	}
+	if err := h.systemctl(ctx, "stop", Name(role)+".socket", Name(role)); err != nil {
+		return err
+	}
+	if err := h.systemctl(ctx, "disable", "--quiet", Name(role)+".socket"); err != nil {
+		return err
+	}
+	return os.Remove(h.socket(role))
 }
 
 // checkProgram refuses to set up a service for another copy of the program than the one it would start.
@@ -134,6 +192,9 @@ func writeUnit(path string, text []byte) error {
 
 func (h systemd) remove(ctx context.Context, role state.Role) (string, error) {
 	name, p := Name(role), h.paths(role)
+	if err := h.dropPort(ctx, role); err != nil {
+		return "", err
+	}
 	if err := h.systemctl(ctx, "disable", "--quiet", "--now", name); err != nil {
 		return "", err
 	}
