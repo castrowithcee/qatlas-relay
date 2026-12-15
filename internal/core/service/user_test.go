@@ -23,7 +23,9 @@ type fakeUser struct {
 	stop      func() // nil while the client does not run
 	starts    int
 	fail      error
-	silent    bool // the client runs, but does not answer this program
+	onRemove  func()
+	stuck     error // why Remove fails
+	silent    bool  // the client runs, but does not answer this program
 }
 
 func (f *fakeUser) Paths() userservice.Paths { return f.paths }
@@ -40,6 +42,7 @@ func (f *fakeUser) Restart(context.Context) error {
 	f.end()
 	if f.silent {
 		f.starts++
+		f.stop = func() {}
 		return nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -64,8 +67,14 @@ func (f *fakeUser) end() {
 }
 
 func (f *fakeUser) Remove(context.Context) error {
+	if f.stuck != nil {
+		return f.stuck
+	}
 	f.end()
 	f.installed = false
+	if f.onRemove != nil {
+		f.onRemove()
+	}
 	return nil
 }
 

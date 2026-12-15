@@ -13,6 +13,7 @@ update:
 update-service: update
 auto-update: update
 user-client:
+switch:
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

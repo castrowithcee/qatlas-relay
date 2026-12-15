@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Here you will see whether this machine is connected to its relay.             
+        ╔═ Run only for me ════════════════════════════════════════════╗        
+  System║ ⚠ Remove the service of the system and run the client only   ║        
+  You ma║   while you are signed in?                                   ║        
+        ║                                                              ║        
+        ║ This needs administrator rights, so the system asks for a    ║        
+        ║ password or a permission. The machine stays the same one in  ║        
+        ║ its relay.                                                   ║        
+        ║                                                              ║        
+        ║ [ Switch ]  [ enter cancel ]                                 ║        
+        ║ y Switch  esc/enter cancel                                   ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+z run only for me  t switch theme  l switch language  ? help  q quit            
