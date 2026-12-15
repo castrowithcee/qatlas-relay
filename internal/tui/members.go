@@ -28,6 +28,8 @@ type inviter interface {
 	Invitations(ctx context.Context, mode state.Mode) ([]server.Invitation, error)
 	Invite(ctx context.Context, mode state.Mode, r server.Request) (server.Invited, error)
 	Withdraw(ctx context.Context, mode state.Mode, id int64) error
+	Rights(ctx context.Context, mode state.Mode) ([]server.Right, error)
+	EndRight(ctx context.Context, mode state.Mode, id string) error
 }
 
 // serverMembers asks the server over its local channel.
@@ -53,25 +55,30 @@ type (
 	membersMsg struct {
 		members     []server.Member
 		invitations []server.Invitation
+		rights      []server.Right
 		err         error
 	}
 	invitedMsg struct {
 		invited server.Invited
 		err     error
 	}
+	// withdrawnMsg answers an invitation or a right that was taken back.
 	withdrawnMsg struct{ err error }
 )
 
-// membersPage is the state behind the pages of the members and the invitations.
+// membersPage is the state behind the pages of the members, the invitations and the rights between members.
 type membersPage struct {
 	src         inviter
-	read        bool // both lists were asked for since the page opened or something changed
+	read        bool // the lists were asked for since the page opened or something changed
 	known       bool // the lists or err hold an answer
 	members     []server.Member
 	invitations []server.Invitation
+	rights      []server.Right
 	err         error
 	people      *kit.List
 	open        *kit.List
+	given       *kit.List
+	showRights  bool // the page of the members shows the rights
 
 	form *kit.Form
 	busy bool // an invitation is being made
@@ -79,16 +86,18 @@ type membersPage struct {
 	made    *kit.Dialog // shows the commands of invited
 	invited server.Invited
 
-	ask      *kit.Dialog
-	withdraw int64
+	ask       *kit.Dialog
+	confirmed func(src inviter, mode state.Mode) error // what ask is about
 }
 
-func showsMembers(id kit.TabID) bool { return id == pageMembers || id == pageInvites }
+func showsMembers(id kit.TabID) bool {
+	return id == pageMembers || id == pageInvites
+}
 
 // managedServer is the server the person manages here: the first that answers them.
 func (m *model) managedServer() (state.Mode, bool) { return m.managed(state.RoleServer) }
 
-// loadMembers asks for both lists when one of the pages opens, with every look at the roles and after every change.
+// loadMembers asks for the lists when one of the pages opens, with every look at the roles and after every change.
 func (m *model) loadMembers() tea.Cmd {
 	p := &m.members
 	mode, ok := m.managedServer()
@@ -103,7 +112,11 @@ func (m *model) loadMembers() tea.Cmd {
 		if err == nil {
 			invitations, err = src.Invitations(context.Background(), mode)
 		}
-		return membersMsg{members, invitations, err}
+		var rights []server.Right
+		if err == nil {
+			rights, err = src.Rights(context.Background(), mode)
+		}
+		return membersMsg{members, invitations, rights, err}
 	}
 }
 
@@ -136,8 +149,21 @@ func (m *model) rebuildMembers() error {
 	if p.people, err = m.newList(p.people, textMembersNone, people, textMemberPerson, textMemberMachine, textMemberState, textMemberCode); err != nil {
 		return err
 	}
-	p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires)
-	return err
+	if p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires); err != nil {
+		return err
+	}
+	return m.rebuildMemberRights()
+}
+
+// membersList is the list of the open page.
+func (m *model) membersList() *kit.List {
+	switch {
+	case m.page == pageInvites:
+		return m.members.open
+	case m.showsMemberRights():
+		return m.members.given
+	}
+	return m.members.people
 }
 
 // newList makes a list with the columns and the marked entry of old; its last column takes the rest of the width.
@@ -175,7 +201,7 @@ func (m *model) handleMembers(msg tea.Msg) {
 	p := &m.members
 	switch msg := msg.(type) {
 	case membersMsg:
-		p.known, p.members, p.invitations, p.err = true, msg.members, msg.invitations, msg.err
+		p.known, p.members, p.invitations, p.rights, p.err = true, msg.members, msg.invitations, msg.rights, msg.err
 		if err := m.rebuildMembers(); err != nil {
 			m.fail(err)
 		}
@@ -208,8 +234,12 @@ func (m *model) membersAction(action kit.ActionID) {
 	if !m.membersActive() {
 		return
 	}
-	if action == actNew {
+	if action == actNew && !m.showsMemberRights() {
 		m.openInviteForm()
+		return
+	}
+	if action == actDelete && m.showsMemberRights() {
+		m.askEndRight()
 		return
 	}
 	if action != actDelete || m.page != pageInvites {
@@ -351,20 +381,8 @@ func (m *model) askWithdrawal(i server.Invitation) {
 		m.fail(err)
 		return
 	}
-	m.members.ask, m.members.withdraw = ask, i.ID
-}
-
-func (m *model) answerWithdrawal(answer kit.ActionID, ok bool) tea.Cmd {
-	if !ok || answer != actEnter && answer != actBack {
-		return nil
-	}
-	m.members.ask = nil
-	if answer == actBack {
-		return nil
-	}
-	mode, _ := m.managedServer()
-	src, id := m.members.src, m.members.withdraw
-	return func() tea.Msg { return withdrawnMsg{src.Withdraw(context.Background(), mode, id)} }
+	m.members.ask = ask
+	m.members.confirmed = func(src inviter, mode state.Mode) error { return src.Withdraw(context.Background(), mode, i.ID) }
 }
 
 // membersHints are the keys of the pages for the footer.
@@ -376,7 +394,17 @@ func (m *model) membersHints() []kit.Hint {
 	if !m.membersActive() {
 		return []kit.Hint{reload}
 	}
+	if m.showsMemberRights() {
+		hints := []kit.Hint{{Action: actBack, Label: textPageServerMembers}, reload}
+		if len(m.members.rights) > 0 {
+			hints = append([]kit.Hint{{Action: actDelete, Label: textRightRevoke}}, hints...)
+		}
+		return hints
+	}
 	hints := []kit.Hint{{Action: actNew, Label: textInvite}}
+	if m.page == pageMembers && len(m.members.members) > 0 {
+		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights})
+	}
 	if m.page == pageInvites && len(m.members.invitations) > 0 {
 		hints = append(hints, kit.Hint{Action: actDelete, Label: textInviteWithdraw})
 	}
@@ -385,9 +413,9 @@ func (m *model) membersHints() []kit.Hint {
 
 // membersText is the sentence above the list, or instead of it.
 func (m *model) membersText() string {
-	text := m.text.Lookup(textServerMembers)
-	if m.page == pageInvites {
-		text = m.text.Lookup(textServerInvites)
+	text := m.text.Lookup(m.shown[m.index()].text)
+	if m.showsMemberRights() {
+		text = m.text.Lookup(textMemberRights)
 	}
 	if _, ok := m.managedServer(); ok {
 		if m.members.known && m.members.err != nil {

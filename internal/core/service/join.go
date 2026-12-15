@@ -62,8 +62,8 @@ func (m *membership) start() error {
 	c := client.New(relay, key, version.Version)
 	c.Gate = m.streams
 	c.Names = func(ctx context.Context) ([]string, error) { return shares.Names(ctx, m.store) }
-	// Nobody can be given a right yet, so the host lets nobody in.
-	c.Streams = (&shares.Host{Store: m.store, Local: e2e.Local{Key: key, Release: version.Version}}).Serve
+	c.Store = m.store
+	c.Streams = (&shares.Host{Store: m.store, Local: e2e.Local{Key: key, Release: version.Version}, Proof: c.Proof, Allow: c.Allow}).Serve
 	ctx, cancel := context.WithCancel(m.ctx)
 	done := make(chan struct{})
 	go func() { defer close(done); c.Run(ctx) }()

@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"regexp"
@@ -76,7 +77,7 @@ func Join(ctx context.Context, store *state.Store, invite protocol.Invite, name,
 		return Joined{}, err
 	}
 	if belongs {
-		joined, err := login(ctx, old, key, release)
+		joined, _, err := login(ctx, old, key, release)
 		switch {
 		case err != nil && !dismissed(err), err == nil && old.ServerKey != invite.ServerKey:
 			return Joined{}, BelongsTo(old)
@@ -88,10 +89,11 @@ func Join(ctx context.Context, store *state.Store, invite protocol.Invite, name,
 		}
 	}
 	relay := Relay{Address: invite.Address, ServerKey: invite.ServerKey}
-	joined, err := redeem(ctx, relay, key, invite.Secret, name, release)
+	joined, member, err := redeem(ctx, relay, key, invite.Secret, name, release)
 	if err != nil {
 		return Joined{}, refused(err)
 	}
+	relay.Member = member
 	return joined, SaveRelay(ctx, store, relay)
 }
 
@@ -116,6 +118,10 @@ func startAgain(ctx context.Context, store *state.Store) (protocol.PrivateKey, e
 	return key, store.Write(ctx, func(tx state.Tx) error {
 		_, err := tx.ExecContext(ctx, "DELETE FROM relay")
 		if err == nil {
+			// The old key signed them.
+			_, err = tx.ExecContext(ctx, "DELETE FROM grants")
+		}
+		if err == nil {
 			_, err = tx.ExecContext(ctx, "UPDATE machine SET key = ?", key.Encode())
 		}
 		return err
@@ -134,8 +140,8 @@ func refused(err error) error {
 }
 
 // redeem asks the server to admit key. Where no clear answer comes, or the invitation does not work, a login tells
-// whether an earlier attempt went through.
-func redeem(ctx context.Context, relay Relay, key protocol.PrivateKey, secret protocol.InviteSecret, name, release string) (Joined, error) {
+// whether an earlier attempt went through. The person of the machine is empty as long as it is not proven.
+func redeem(ctx context.Context, relay Relay, key protocol.PrivateKey, secret protocol.InviteSecret, name, release string) (Joined, protocol.MemberID, error) {
 	var joined *protocol.Joined
 	sent := false
 	err := visit(ctx, relay, key, release, protocol.IntentJoin, func(session *mux.Session) error {
@@ -156,28 +162,39 @@ func redeem(ctx context.Context, relay Relay, key protocol.PrivateKey, secret pr
 		if joined, ok = m.(*protocol.Joined); !ok {
 			return protocol.ErrMalformed
 		}
+		// The first machine of a person makes the person.
+		if !joined.Waiting && joined.Member != key.Public().Member() {
+			return fmt.Errorf("%w: the server counts this machine to another person", protocol.ErrUntrusted)
+		}
 		return nil
 	})
 	if err == nil {
-		return Joined{Address: relay.Address, Code: key.Public().Machine().SecurityCode(), Unconfirmed: joined.Waiting}, nil
+		var member protocol.MemberID
+		if !joined.Waiting {
+			member = joined.Member
+		}
+		return Joined{Address: relay.Address, Code: key.Public().Machine().SecurityCode(), Unconfirmed: joined.Waiting}, member, nil
 	}
 	if sent {
-		if joined, err := login(ctx, relay, key, release); err == nil {
-			return joined, nil
+		if joined, member, err := login(ctx, relay, key, release); err == nil {
+			return joined, member, nil
 		}
 	}
-	return Joined{}, err
+	return Joined{}, protocol.MemberID{}, err
 }
 
-// login connects once as a machine of the relay.
-func login(ctx context.Context, relay Relay, key protocol.PrivateKey, release string) (Joined, error) {
-	joined := Joined{Address: relay.Address, Code: key.Public().Machine().SecurityCode()}
-	err := visit(ctx, relay, key, release, protocol.IntentLogin, func(session *mux.Session) error {
+// login connects once as a machine of the relay and returns the same as redeem.
+func login(ctx context.Context, relay Relay, key protocol.PrivateKey, release string) (joined Joined, member protocol.MemberID, err error) {
+	joined = Joined{Address: relay.Address, Code: key.Public().Machine().SecurityCode()}
+	err = visit(ctx, relay, key, release, protocol.IntentLogin, func(session *mux.Session) error {
 		g, err := greet(session, key.Public())
 		joined.Unconfirmed = !g.person.confirmed()
+		if !joined.Unconfirmed {
+			member = g.person.id
+		}
 		return err
 	})
-	return joined, err
+	return joined, member, err
 }
 
 // visit connects to the relay for one exchange.

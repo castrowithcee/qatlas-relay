@@ -11,13 +11,13 @@ Qatlas Relay                                  theme: terminal  language: English
   ║ person has not confirmed it yet. Until then it uses none of the rights   ║  
   ║ of the person.                                                           ║  
   ║                                                                          ║  
+  ║ Rights between members                                                   ║  
+  ║ Open the rights of all members with enter and go back with esc. Only the ║  
+  ║ owner of a machine gives a right to one of its services. You can end the ║  
+  ║ marked one with d; connections that are open go on.                      ║  
+  ║                                                                          ║  
   ║ Invitations                                                              ║  
-  ║ • Invite a new person, or another machine of a member, with n.           ║  
-  ║ • Send the command for the system of the person. Copy it with c for      ║  
-  ║   Linux, macOS and WSL, with w for Windows. It installs qrelay where it  ║  
-  ║   is missing and joins.                                                  ║  
-  ║ • The command is shown only once, works once and stops working after a   ║  
-  ║ lines 1-17 of 24                                                         ║  
+  ║ lines 1-17 of 29                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

@@ -237,7 +237,7 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 	}
 }
 
-// refuseStreams turns down every stream to a service; no machine has a right to one.
+// refuseStreams turns down every stream to a service, because the server does not pass any on yet.
 func refuseStreams(session *mux.Session) {
 	for {
 		stream, err := session.Accept(context.Background())
@@ -305,6 +305,12 @@ func (s *Server) request(ctx context.Context, p *peer, m protocol.Message) (uint
 		err := confirm(ctx, s.store, p.id, m.Endorsement)
 		s.announce(p.member)
 		return m.Request, codeOf(err)
+	case *protocol.GrantPut:
+		member, err := putGrant(ctx, s.store, p.id, m.Grant)
+		return m.Request, s.settled(err, p.member, member)
+	case *protocol.GrantRevoke:
+		member, err := revokeGrant(ctx, s.store, p.id, m.Grant)
+		return m.Request, s.settled(err, p.member, member)
 	case *protocol.Leave:
 		if m.Person {
 			return m.Request, protocol.CodeUnsupported
@@ -314,6 +320,14 @@ func (s *Server) request(ctx context.Context, p *peer, m protocol.Message) (uint
 		return m.Request, codeOf(err)
 	}
 	return 0, 0
+}
+
+// settled tells the members that a grant connects about its change, unless err prevented it.
+func (s *Server) settled(err error, members ...protocol.MemberID) protocol.Code {
+	if err == nil {
+		s.announce(members...)
+	}
+	return codeOf(err)
 }
 
 // codeOf is what a client learns about a failed request.

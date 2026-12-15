@@ -25,8 +25,8 @@ as the name ssh and the target 127.0.0.1:22. The relay learns the name only. A
 new machine shares nothing.
 
 Sharing a service lets nobody in yet: only someone you give a right to can
-reach it. These commands need the running client and the right to manage it,
-see qrelay status.`,
+reach it, see "qrelay right give --help". These commands need the running client
+and the right to manage it, see qrelay status.`,
 	}
 	dial := modeFlag(cmd, "client", service.DialManagedClient, service.DialClient)
 	cmd.AddCommand(newShareListCommand(program, dial), newShareSetCommand(program, dial, control.OpAddShare),

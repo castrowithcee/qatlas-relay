@@ -15,6 +15,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/link"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
 const (
@@ -41,6 +42,9 @@ type Client struct {
 	Names   func(ctx context.Context) ([]string, error)
 	Streams func(ctx context.Context, session *mux.Session)
 
+	// Store keeps the rights that this machine gives; it is set before Run. Without it the client has no rights.
+	Store *state.Store
+
 	relay     Relay
 	key       protocol.PrivateKey
 	release   string
@@ -54,11 +58,13 @@ type Client struct {
 	mu     sync.Mutex
 	status Status
 	conn   *connection // nil while there is no connection
+	last   *view       // what the server said on the newest connection, which may have ended
 }
 
 // New returns a client of relay. release is the version of this program.
 func New(relay Relay, key protocol.PrivateKey, release string) *Client {
-	return &Client{relay: relay, key: key, release: release, versions: protocol.Supported,
+	last := newView(key.Public().Machine(), relay.Member)
+	return &Client{relay: relay, key: key, last: &last, release: release, versions: protocol.Supported,
 		transport: http.DefaultTransport, pause: pause, renamed: make(chan struct{}, 1),
 		status: Status{Phase: Connecting, Address: relay.Address}}
 }
@@ -148,13 +154,18 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	if err != nil {
 		return since, ending(session, err)
 	}
+	if c.relay.Member != (protocol.MemberID{}) && g.welcome.Member != c.relay.Member {
+		return since, fmt.Errorf("%w: the server counts this machine to another person", protocol.ErrUntrusted)
+	}
 	if !late() {
 		return since, ending(session, opening.Err())
 	}
 	since = time.Now()
-	n := &connection{session: session, control: g.control, person: g.person, open: map[uint32]chan protocol.Message{}}
+	n := &connection{session: session, control: g.control, person: g.person, view: g.view, told: make(chan struct{}),
+		changed: make(chan struct{}, 1), open: map[uint32]chan protocol.Message{}}
 	c.mu.Lock()
-	c.conn = n
+	n.view.follows(*c.last)
+	c.conn, c.last = n, &n.view
 	c.status = Status{Phase: Connected, Address: c.status.Address, Relay: g.welcome.Relay, ServerRelease: g.welcome.Release,
 		NeededRelease: g.welcome.NeededRelease, Person: g.welcome.MemberName, Code: c.key.Public().Machine().SecurityCode()}
 	n.person.show(&c.status)
@@ -165,6 +176,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	defer session.Close(protocol.CodeShutdown)
 	running.Go(func() { c.takeStreams(ctx, session) })
 	running.Go(func() { c.tellNames(ctx, n) })
+	running.Go(func() { c.followRights(ctx, n) })
 	go leaveWhenDraining(session)
 	for {
 		m, err := n.control.Read()
@@ -187,6 +199,10 @@ func (c *Client) take(n *connection, m protocol.Message) {
 		defer c.mu.Unlock()
 		n.person.take(m)
 		n.person.show(&c.status)
+		n.view.take(m)
+		close(n.told)
+		n.told = make(chan struct{})
+		n.wake()
 	}
 }
 

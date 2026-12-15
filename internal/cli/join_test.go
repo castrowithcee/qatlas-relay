@@ -96,4 +96,49 @@ func TestInviteAndJoin(t *testing.T) {
 	if !strings.Contains(out, `"person":"Ada"`) || !strings.Contains(out, `"unconfirmed":false,"waiting_machines":0`) {
 		t.Errorf("got %s", out)
 	}
+	testRights(t, says)
+}
+
+// testRights gives rights between machines of one person, which need no second client.
+func testRights(t *testing.T, says func(string, ...string)) {
+	says("gave no right", "right", "list")
+	says("No member has a right", "member", "rights")
+	contact := object(t, "contact")
+	text, _ := contact["contact"].(string)
+	says(text, "contact")
+	says("no service is shared", "right", "give", "ssh", text)
+	says("shares ssh", "share", "add", "ssh", "22")
+	says("knows nobody", "right", "give", "ssh", "Bob")
+	says("incomplete or changed", "right", "give", "ssh", text[:40])
+	says("needs the name", "right", "give", "ssh", "Ada", "--machine", "")
+	says("The security code is not compared.", "right", "give", "ssh", text)
+	only := object(t, "right", "give", "ssh", text, "--contact-machine")
+	if only["machine"] != "laptop" || only["person"] != "Ada" || only["person_code"] != contact["code"] || only["compared"] != false {
+		t.Fatalf("got %v", only)
+	}
+	id, _ := only["id"].(string)
+	says("counts as compared", "right", "compared", contact["code"].(string))
+	_, out, _ := run(t, "--output", "json", "right", "list")
+	var list []map[string]any
+	if err := json.Unmarshal([]byte(out), &list); err != nil || len(list) != 2 || list[0]["compared"] != true || list[0]["direction"] != "given" {
+		t.Fatalf("got %s, err %v", out, err)
+	}
+	says(id[:8], "member", "rights")
+	says("has ended", "right", "revoke", id[:8])
+	says("gave no single right", "right", "revoke", id)
+	_, out, _ = run(t, "--output", "json", "member", "rights")
+	var left []map[string]string
+	if err := json.Unmarshal([]byte(out), &left); err != nil || len(left) == 0 || left[0]["owner_machine"] != "laptop" {
+		t.Fatalf("got %s, err %v", out, err)
+	}
+	for _, r := range left {
+		if r["id"] != id {
+			says("has ended", "member", "revoke", r["id"])
+		}
+	}
+	testwait.Until(t, 20*time.Second, "the rights to end", func() bool {
+		_, given, _ := run(t, "right", "list")
+		_, known, _ := run(t, "member", "rights")
+		return strings.Contains(given, "gave no right") && strings.Contains(known, "No member has a right")
+	})
 }

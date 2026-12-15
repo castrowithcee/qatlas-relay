@@ -4,7 +4,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen      
-  sicher, mit wem sie es zu tun haben.                                          
+  sicher, mit wem sie es zu tun haben. Wer was erreichen darf, siehst du mit    
+  enter.                                                                        
                                                                                 
     PERSON  RECHNER  ZUSTAND    CODE                                            
     ─────────────────────────────────────────────────────────                   
@@ -20,5 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Einladen  R Neu laden  l Sprache wechseln  ? Hilfe  q Beenden                 
+n Einladen  enter Rechte  R Neu laden  l Sprache wechseln  ? Hilfe  q Beenden   

@@ -8,6 +8,10 @@ Ein Mitglied ist eine Person mit allen ihren Rechnern. Jeder Rechner hat einen C
 
 Ein wartender Rechner ist mit einer Einladung für einen weiteren Rechner beigetreten, und seine Person hat ihn noch nicht bestätigt. Bis dahin nutzt er keines ihrer Rechte.
 
+# Rechte zwischen Mitgliedern
+
+Öffne mit {enter} die Rechte aller Mitglieder und gehe mit {back} zurück. Ein Recht auf einen Dienst vergibt nur der Besitzer des Rechners. Du kannst das markierte mit {delete} entziehen. Offene Verbindungen laufen weiter.
+
 # Einladungen
 
 - Lade mit {new} eine neue Person ein oder einen weiteren Rechner eines Mitglieds.

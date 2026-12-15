@@ -14,6 +14,9 @@ func (s *Signed) fields(c *codec) {
 	c.bytes(2, &s.Signature, 1, maxSignature)
 }
 
+// MaxGrants bounds the grants that one machine gives.
+const MaxGrants = 1024
+
 // GrantID names a grant. Its owner draws it at random.
 type GrantID [16]byte
 

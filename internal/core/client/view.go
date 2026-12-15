@@ -1,0 +1,97 @@
+package client
+
+import (
+	"maps"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+)
+
+// view is what the server told about persons, machines and rights on one connection. It holds only what signatures
+// prove; names are the word of the server.
+type view struct {
+	own      protocol.MachineID
+	member   protocol.MemberID
+	members  map[protocol.MemberID]seenMember
+	machines map[protocol.MachineID]seenMachine
+	grants   map[protocol.GrantID]protocol.Grant // given by this machine or good for it
+	ended    map[protocol.GrantID]bool
+	// removed has the members and machines that were there and are not any more, on earlier connections too.
+	removed map[[32]byte]bool
+}
+
+type seenMember struct {
+	root protocol.PublicKey
+	name string
+}
+
+type seenMachine struct {
+	member protocol.MemberID
+	proof  protocol.MemberProof
+	name   string
+	online bool
+}
+
+func newView(own protocol.MachineID, member protocol.MemberID) view {
+	return view{own: own, member: member, members: map[protocol.MemberID]seenMember{}, machines: map[protocol.MachineID]seenMachine{},
+		grants: map[protocol.GrantID]protocol.Grant{}, ended: map[protocol.GrantID]bool{}, removed: map[[32]byte]bool{}}
+}
+
+func (v *view) clone() view {
+	c := *v
+	c.members, c.machines = maps.Clone(v.members), maps.Clone(v.machines)
+	c.grants, c.ended, c.removed = maps.Clone(v.grants), maps.Clone(v.ended), maps.Clone(v.removed)
+	return c
+}
+
+func (v *view) take(m protocol.Message) {
+	switch m := m.(type) {
+	case *protocol.MemberSeen:
+		id := m.Root.Member()
+		v.members[id] = seenMember{m.Root, m.Name}
+		delete(v.removed, id)
+	case *protocol.MachineSeen:
+		proof := protocol.MemberProof{Root: v.members[m.Member].root, Links: m.Links}
+		if member, err := proof.Verify(m.Key); err == nil && member == m.Member {
+			id := m.Key.Machine()
+			v.machines[id] = seenMachine{member, proof, m.Name, m.Online}
+			delete(v.removed, id)
+		}
+	case *protocol.MemberGone:
+		v.removed[m.Member] = true
+		delete(v.members, m.Member)
+		maps.DeleteFunc(v.machines, func(_ protocol.MachineID, s seenMachine) bool { return s.member == m.Member })
+	case *protocol.MachineGone:
+		v.removed[m.Machine] = true
+		delete(v.machines, m.Machine)
+	case *protocol.GrantSeen:
+		g, err := protocol.OpenGrant(m.Grant, m.Owner)
+		if err == nil && !v.ended[g.ID] && (g.Owner == v.own || g.Allows(v.member, v.own, g.Service)) {
+			v.grants[g.ID] = g
+		}
+	case *protocol.GrantGone:
+		v.ended[m.Grant] = true
+		delete(v.grants, m.Grant)
+	}
+}
+
+// follows takes over from the view of the last connection who was removed, also while there was no connection.
+func (v *view) follows(last view) {
+	gone := func(id [32]byte, here bool) {
+		if !here {
+			v.removed[id] = true
+		}
+	}
+	for id := range last.members {
+		_, here := v.members[id]
+		gone(id, here)
+	}
+	for id := range last.machines {
+		_, here := v.machines[id]
+		gone(id, here)
+	}
+	for id := range last.removed {
+		_, member := v.members[id]
+		_, machine := v.machines[id]
+		gone(id, member || machine)
+	}
+}

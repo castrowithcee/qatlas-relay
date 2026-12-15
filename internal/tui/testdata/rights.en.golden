@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+   Status   Shared services  (Rights)  Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Who may reach which service of this machine, and what this machine may reach  
+  on others.                                                                    
+                                                                                
+    RIGHT     SERVICE  PERSON  MACHINE       CODE                               
+    ────────────────────────────────────────────────────────────────            
+  > given to  ssh      Bob     all machines  not compared                       
+    given to  web      Bob     phone         new under a known name!            
+    got from  web      Ada     tower         compared                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n give a right  c my contact text  enter code  d take back  ? help  q quit      

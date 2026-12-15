@@ -24,7 +24,7 @@ var pages = []page{
 
 	{pageStatus, state.RoleClient, textPageClientStatus, textClientStatus},
 	{pageShares, state.RoleClient, textPageClientShares, textClientShares},
-	{"client-rights", state.RoleClient, textPageClientRights, textClientRights},
+	{pageRights, state.RoleClient, textPageClientRights, textClientRights},
 	{"client-updates", state.RoleClient, textPageUpdates, ""},
 
 	{pageMembers, state.RoleServer, textPageServerMembers, textServerMembers},

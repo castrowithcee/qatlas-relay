@@ -29,7 +29,7 @@ const (
 func englishShares() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textSharesNone:        "This machine shares nothing.",
-		textSharesNoClient:    "The client does not run. Start it to see and change what it shares.",
+		textSharesNoClient:    "The client does not run. Start it to see and change this.",
 		textSharesNoChannel:   "A client that runs as a service of the system can be managed only under Linux so far.",
 		textSharesFailed:      "The shared services cannot be read: %s\nTry again with {reload}.",
 		textShareName:         "Name",
@@ -54,7 +54,7 @@ func englishShares() map[kit.TextID]string {
 func germanShares() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textSharesNone:        "Dieser Rechner gibt nichts frei.",
-		textSharesNoClient:    "Der Client läuft nicht. Starte ihn, um Freigaben zu sehen und zu ändern.",
+		textSharesNoClient:    "Der Client läuft nicht. Starte ihn, um das hier zu sehen und zu ändern.",
 		textSharesNoChannel:   "Ein Client, der als Systemdienst läuft, lässt sich bisher nur unter Linux verwalten.",
 		textSharesFailed:      "Die Freigaben lassen sich nicht lesen: %s\nVersuche es mit {reload} erneut.",
 		textShareName:         "Name",
