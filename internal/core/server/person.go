@@ -14,9 +14,8 @@ import (
 )
 
 var (
-	errGone        = errors.New("the machine is not admitted any more")
-	errRefused     = errors.New("not allowed to the machine that asks")
-	errUnsupported = errors.New("only a waiting machine can be turned away")
+	errGone    = errors.New("the machine is not admitted any more")
+	errRefused = errors.New("not allowed to the machine that asks")
 )
 
 // peer is a machine that is connected.
@@ -35,6 +34,7 @@ func (s *Server) register(p *peer) func() {
 	s.mu.Lock()
 	old := s.peers[p.id]
 	s.peers[p.id] = p
+	s.open[p] = true
 	s.mu.Unlock()
 	if old != nil {
 		select {
@@ -49,6 +49,7 @@ func (s *Server) register(p *peer) func() {
 		if s.peers[p.id] == p {
 			delete(s.peers, p.id)
 		}
+		delete(s.open, p)
 		s.mu.Unlock()
 		s.announce(p.member)
 	}
@@ -67,10 +68,15 @@ func (s *Server) announce(members ...protocol.MemberID) {
 			concerned[o] = true
 		}
 	}
+	s.wake(func(p *peer) bool { return everybody || concerned[p.member] })
+}
+
+// wake makes the connected machines that match look for news.
+func (s *Server) wake(match func(*peer) bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, p := range s.peers {
-		if !everybody && !concerned[p.member] {
+		if !match(p) {
 			continue
 		}
 		select {
@@ -209,27 +215,5 @@ func confirm(ctx context.Context, store *state.Store, sender protocol.MachineID,
 			return err
 		}
 		return errRefused
-	})
-}
-
-// reject removes a waiting machine for a confirmed one of the same person. Its key never comes in again.
-func reject(ctx context.Context, store *state.Store, sender, target protocol.MachineID) error {
-	return store.Write(ctx, func(tx state.Tx) error {
-		p, err := loadPerson(ctx, tx, sender)
-		if err != nil {
-			return err
-		}
-		m := p.machine(target)
-		switch {
-		case m == nil || !p.machine(sender).confirmed:
-			return errRefused
-		case m.confirmed:
-			return errUnsupported
-		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM machines WHERE id = ?", target[:]); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO removed (id) VALUES (?)", target[:])
-		return err
 	})
 }

@@ -135,6 +135,7 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 		control.OpWithdraw: taking(func(ctx context.Context, id int64) (any, error) {
 			return nil, s.Withdraw(ctx, id)
 		}),
+		control.OpRemove: taking(s.Remove),
 		control.OpRights: func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Rights(ctx) },
 		control.OpRevokeRight: taking(func(ctx context.Context, id string) (any, error) {
 			return nil, s.EndRight(ctx, id)
@@ -203,6 +204,7 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		control.OpChangeShare: changing(shares.Change),
 		control.OpRemoveShare: changing(shares.Remove),
 		control.OpJoin:        taking(m.join),
+		control.OpLeave:       taking(m.leave),
 		control.OpConfirm:     deciding((*client.Client).Confirm),
 		control.OpReject:      deciding((*client.Client).Reject),
 		control.OpRights: func(ctx context.Context, _ json.RawMessage) (any, error) {
