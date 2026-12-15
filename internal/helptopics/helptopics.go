@@ -13,6 +13,10 @@ func All() []helptopics.Topic {
 		Name:  "install",
 		Short: "How to install qrelay and keep it up to date",
 		Text:  install,
+	}, {
+		Name:  "ssh",
+		Short: "How to use SSH through the relay",
+		Text:  ssh,
 	}}
 }
 
@@ -66,3 +70,31 @@ Windows adds the folder to the PATH of the installing user only.
 Updates:
 - qrelay update --list: the releases to choose from
 - qrelay update: install the newest release`
+
+const ssh = `SSH reaches a machine in the relay through "qrelay connect". SSH itself stays as
+it is: its keys, its users and its configuration. Nothing listens on a port.
+
+On the machine that you want to reach, where an SSH server runs:
+
+  qrelay share add ssh 22
+  qrelay right give ssh CONTACT
+
+CONTACT is the contact text of the person who may connect; "qrelay contact"
+shows it on their machine.
+
+On your machine, add this to ~/.ssh/config:
+
+  Host tower
+    ProxyCommand qrelay connect ssh Ada tower
+    User ada
+
+Then "ssh tower" connects, and so do scp, sftp, rsync and git. The words after
+connect are the name of the service, the person and the machine, as
+"qrelay right list" shows them. Put a name with spaces in double quotes. User is
+your user on the other machine. If SSH does not find qrelay, write its whole path.
+
+SSH checks the key of the other machine as always and remembers it under the
+name after Host.
+
+In a client that runs as a service of the system, only those who manage it can
+connect: root and the members of its group. See "qrelay service --help".`

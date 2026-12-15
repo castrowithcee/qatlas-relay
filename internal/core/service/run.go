@@ -214,6 +214,7 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		control.OpGiveRight:   asking(m, (*client.Client).Give),
 		control.OpRevokeRight: deciding((*client.Client).Revoke),
 		control.OpCompared:    asking(m, (*client.Client).Compared),
+		control.OpConnect:     asking(m, (*client.Client).Connect),
 	}
 }
 

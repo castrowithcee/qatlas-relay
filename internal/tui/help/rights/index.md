@@ -17,6 +17,10 @@ A right lets one person reach one service of one machine, and in this direction 
 
 To get a right, open your own contact text with {copy} and send it to the owner of the machine. It only says who you are. It holds no secret and opens nothing. "qrelay contact" shows it in the shell.
 
+# Using a right
+
+Programs reach the service through "qrelay connect SERVICE PERSON MACHINE" in the shell. "qrelay help ssh" shows the entry for the configuration of SSH.
+
 # Comparing the code
 
 Names come from the server, and only the security code tells a person from an impostor. Compare it over another channel, such as a call: the code in the list has to be the one that the other person sees at their own contact text. Then keep that with {machine.confirm}.
