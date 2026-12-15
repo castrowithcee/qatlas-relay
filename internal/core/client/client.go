@@ -140,7 +140,8 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	}
 	since = time.Now()
 	c.set(func(s *Status) {
-		*s = Status{Phase: Connected, Address: s.Address, Relay: welcome.Relay, ServerRelease: welcome.Release}
+		*s = Status{Phase: Connected, Address: s.Address, Relay: welcome.Relay, ServerRelease: welcome.Release,
+			NeededRelease: welcome.NeededRelease}
 	})
 	go refuseStreams(session)
 	go leaveWhenDraining(session)

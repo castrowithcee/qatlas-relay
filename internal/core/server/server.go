@@ -30,6 +30,8 @@ const stopTimeout = 5 * time.Second
 type Server struct {
 	// Versions is empty for protocol.Supported; only tests play another release.
 	Versions protocol.Range
+	// KeepFrom is empty for protocol.KeepFrom; only tests play another release.
+	KeepFrom protocol.Version
 
 	settings Settings
 	store    *state.Store
@@ -124,7 +126,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	cancel()
 	leave()
-	s.attend(r.Context(), conn, res.Peer.Key.Machine(), machine)
+	s.attend(r.Context(), conn, res, machine)
 }
 
 // begin counts a connection that Serve waits for, unless it stops already.
@@ -198,12 +200,12 @@ func (s *Server) judge(ctx context.Context, source string, peer protocol.Identit
 }
 
 // attend keeps the connection of an admitted machine until it ends.
-func (s *Server) attend(ctx context.Context, conn *link.Conn, id protocol.MachineID, machine Machine) {
+func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Result, machine Machine) {
 	session := mux.New(conn, mux.Config{})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()
-	defer s.register(id, session)()
+	defer s.register(res.Peer.Key.Machine(), session)()
 
 	opening, cancel := context.WithTimeout(ctx, link.HandshakeTimeout)
 	stream, err := session.Accept(opening)
@@ -217,7 +219,7 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, id protocol.Machin
 		return
 	}
 	go refuseStreams(session)
-	if err := s.control(link.NewControl(stream), machine); errors.Is(err, protocol.ErrMalformed) {
+	if err := s.control(link.NewControl(stream), machine, s.neededRelease(res.Version)); errors.Is(err, protocol.ErrMalformed) {
 		session.Close(protocol.CodeProtocol)
 	}
 }
@@ -256,11 +258,27 @@ func refuseStreams(session *mux.Session) {
 	}
 }
 
+// neededRelease is what a client that speaks version needs before a coming release drops it, or empty.
+func (s *Server) neededRelease(version protocol.Version) string {
+	keep := s.KeepFrom
+	if keep == 0 {
+		keep = protocol.KeepFrom
+	}
+	if version >= keep {
+		return ""
+	}
+	if release := protocol.FirstRelease(keep); release != "" {
+		return release
+	}
+	return s.release
+}
+
 // control sends the state a client starts with and reads its messages until the control stream ends.
-func (s *Server) control(c *link.Control, machine Machine) error {
+func (s *Server) control(c *link.Control, machine Machine, neededRelease string) error {
 	for _, m := range []protocol.Message{
 		&protocol.Welcome{Relay: s.settings.Relay, Operator: s.settings.Operator, Release: s.release, Member: machine.Member,
-			MemberName: machine.MemberName, MachineName: machine.Name, MaxStreams: mux.DefaultMaxStreams},
+			MemberName: machine.MemberName, MachineName: machine.Name, MaxStreams: mux.DefaultMaxStreams,
+			NeededRelease: neededRelease},
 		&protocol.Synced{},
 	} {
 		if err := c.Write(m); err != nil {
