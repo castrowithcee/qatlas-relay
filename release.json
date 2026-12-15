@@ -1,0 +1,14 @@
+{
+  "package": ".",
+  "versionVariable": "github.com/castrowithcee/qatlas-relay/internal/version.Version",
+  "targets": ["linux/amd64", "linux/arm64", "darwin/amd64", "darwin/arm64", "windows/amd64", "windows/arm64"],
+  "manpageCommand": ["go", "run", ".", "manpage", "--dir", "{dir}"],
+  "files": [
+    {"source": "internal/core/service/units/qrelay.service", "path": "lib/systemd/system/qrelay.service"},
+    {"source": "internal/core/service/units/qrelay-server.service", "path": "lib/systemd/system/qrelay-server.service"}
+  ],
+  "installer": {
+    "displayName": "Qatlas Relay",
+    "nextStep": "Next: run qrelay."
+  }
+}

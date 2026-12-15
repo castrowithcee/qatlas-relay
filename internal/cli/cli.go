@@ -10,11 +10,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 
 	"github.com/castrowithcee/qatlas-relay/internal/helptopics"
+	"github.com/castrowithcee/qatlas-relay/internal/version"
 )
-
-// version is overridden at build time with
-// -ldflags "-X github.com/castrowithcee/qatlas-relay/internal/cli.version=<v>".
-var version = "dev"
 
 // Run executes the command line against the given streams and returns the process exit code. It never
 // terminates the process, so callers and tests share the same path.
@@ -39,11 +36,12 @@ Without a command, qrelay opens its interface in a terminal.`,
 			return c.Help()
 		},
 	}
-	program, err := cobracli.New(root, cobracli.Options{Version: version, Topics: helptopics.All()})
+	program, err := cobracli.New(root, cobracli.Options{Version: version.Version, Topics: helptopics.All()})
 	if err != nil {
 		_, _ = io.WriteString(stderr, "qrelay: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newStatusCommand(program), newServiceCommand(program), newVersionCommand(program), newManpageCommand(program))
+	root.AddCommand(newStatusCommand(program), newServiceCommand(program),
+		newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)
 }
