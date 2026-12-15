@@ -10,6 +10,10 @@ A member is a person with all their machines. Every machine has a code, and so h
 
 A waiting machine joined with an invitation for another machine, and its person has not confirmed it yet. Until then it uses none of the rights of the person.
 
+# Rights between members
+
+Open the rights of all members with {enter} and go back with {back}. Only the owner of a machine gives a right to one of its services. You can end the marked one with {delete}; connections that are open go on.
+
 # Invitations
 
 - Invite a new person, or another machine of a member, with {new}.

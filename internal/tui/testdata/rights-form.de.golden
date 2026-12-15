@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Statu╔═ Recht geben ════════════════════════════════════════════════╗        
+────────║           ╔════════════════════════════════════════════════╗ ║────────
+        ║ > Dienst  ║ ssh                                          ▾ ║ ║        
+  Wer we║           ╚════════════════════════════════════════════════╝ ║er bei  
+  andere║           Die Freigabe, die die Person erreichen darf.       ║        
+        ║           ╭────────────────────────────────────────────────╮ ║        
+    RECH║   Person  │ leer                                           │ ║        
+    ────║           ╰────────────────────────────────────────────────╯ ║──      
+    verg║           ╭────────────────────────────────────────────────╮ ║        
+  > verg║   Für     │ alle Rechner                                 ▾ │ ║n!      
+    erha║           ╰────────────────────────────────────────────────╯ ║        
+        ║           ╭────────────────────────────────────────────────╮ ║        
+        ║   Rechner │ leer                                           │ ║        
+        ║           ╰────────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 Recht geben ]  [ esc Abbrechen ]                        ║        
+        ║                                                              ║        
+        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+n Recht geben  c Mein Kontakttext  enter Code  d Entziehen  ? Hilfe  q Beenden  

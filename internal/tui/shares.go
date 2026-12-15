@@ -305,21 +305,26 @@ func (m *model) sharesText() string {
 	text := m.text.Lookup(textClientShares)
 	p := &m.shares
 	if _, ok := m.managedClient(); !ok {
-		for _, i := range m.infos {
-			switch {
-			case i.Role != state.RoleClient:
-			case i.Access == service.Denied:
-				return text + "\n\n" + m.deniedText(state.RoleClient)
-			case i.Service == service.Running && i.Err != nil:
-				return text + "\n\n" + m.text.Lookup(textSharesFailed, i.Err.Error())
-			case i.Service == service.Running:
-				return text + "\n\n" + m.text.Lookup(textSharesNoChannel)
-			}
-		}
-		return text + "\n\n" + m.text.Lookup(textSharesNoClient)
+		return text + "\n\n" + m.noClientText()
 	}
 	if p.known && p.err != nil {
 		return text + "\n\n" + m.text.Lookup(textSharesFailed, p.err.Error())
 	}
 	return text
+}
+
+// noClientText is why the person manages no client here.
+func (m *model) noClientText() string {
+	for _, i := range m.infos {
+		switch {
+		case i.Role != state.RoleClient:
+		case i.Access == service.Denied:
+			return m.deniedText(state.RoleClient)
+		case i.Service == service.Running && i.Err != nil:
+			return m.text.Lookup(textSharesFailed, i.Err.Error())
+		case i.Service == service.Running:
+			return m.text.Lookup(textSharesNoChannel)
+		}
+	}
+	return m.text.Lookup(textSharesNoClient)
 }

@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status   Freigaben  (Rechte)  Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Wer welchen Dienst dieses Rechners erreichen darf und was dieser Rechner bei  
+  anderen erreicht.                                                             
+                                                                                
+    RECHT         DIENST  PERSON  RECHNER       CODE                            
+    ──────────────────────────────────────────────────────────────────────      
+  > vergeben an   ssh     Bob     alle Rechner  nicht verglichen                
+    vergeben an   web     Bob     phone         neu unter bekanntem Namen!      
+    erhalten von  web     Ada     tower         verglichen                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Recht geben  c Mein Kontakttext  enter Code  d Entziehen  ? Hilfe  q Beenden  

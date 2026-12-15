@@ -55,6 +55,7 @@ type model struct {
 	setup         serverSetup
 	members       membersPage
 	join          joining
+	rights        rightsPage
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -99,7 +100,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame = text, kit.NewFrame(m.keys, text)
-	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers())
+	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights())
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -129,7 +130,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // loadPage asks for what the open page shows and does not know yet.
 func (m *model) loadPage() tea.Cmd {
-	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers())
+	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights())
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {
@@ -176,6 +177,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handleShares(msg)
 	case membersMsg, invitedMsg, withdrawnMsg:
 		m.handleMembers(msg)
+	case rightsMsg, givenMsg, rightChangedMsg:
+		m.handleRights(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case joinedMsg, decidedMsg:
@@ -209,13 +212,13 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	case m.members.made != nil:
 		return m.members.made, m.members.made.Input(), m.answerCommands
 	case m.members.ask != nil:
-		return m.members.ask, m.members.ask.Input(), m.answerWithdrawal
+		return m.members.ask, m.members.ask.Input(), m.answerQuestion
 	case m.join.form != nil:
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:
 		return m.join.ask, m.join.ask.Input(), m.answerMachine
 	}
-	return nil, kit.InputNavigation, nil
+	return m.rights.modal(m)
 }
 
 func (m *model) paste(text string) {
@@ -238,11 +241,9 @@ func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
 			return nil
 		}
 	case m.membersActive():
-		list = m.members.people
-		if m.page == pageInvites {
-			list = m.members.open
-		}
-		return list, func(kit.ItemID) tea.Cmd { return nil }
+		return m.membersList(), func(kit.ItemID) tea.Cmd { m.members.showRights = true; return nil }
+	case m.rightsActive():
+		return m.rights.list, func(kit.ItemID) tea.Cmd { m.rightsAction(actEnter); return nil }
 	}
 	return nil, nil
 }
@@ -334,6 +335,10 @@ func (m *model) begin(action kit.ActionID) {
 		m.openJoinForm()
 	case actCheck:
 		m.askMachine()
+	case actCopy:
+		m.showContact("")
+	case actBack:
+		m.members.showRights = false
 	}
 }
 
@@ -344,6 +349,8 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 		m.sharesAction(action)
 	case showsMembers(m.page):
 		m.membersAction(action)
+	case m.page == pageRights:
+		m.rightsAction(action)
 	default:
 		return m.updatesAction(action)
 	}
@@ -359,7 +366,8 @@ func (m *model) openNumber(key string) {
 
 func (m *model) open(id kit.TabID) {
 	if id != m.page {
-		m.shares.read, m.members.read = false, false
+		m.shares.read, m.members.read, m.rights.read = false, false, false
+		m.members.showRights = false
 	}
 	m.page = id
 }
@@ -405,7 +413,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(slices.Concat(m.joinHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints()),
+	footer := append(slices.Concat(m.joinHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
@@ -452,6 +460,8 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.listPage(m.sharesText(), room)
 	case showsMembers(m.page):
 		spec.Workspace, inside = m.listPage(m.membersText(), room)
+	case m.page == pageRights:
+		spec.Workspace, inside = m.listPage(m.rightsText(), room)
 	default:
 		p := m.shown[m.index()]
 		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.setupText()+m.joinText(), room.Width)

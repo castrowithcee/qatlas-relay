@@ -61,7 +61,7 @@ func (m *model) takeStatus(msg statusMsg) {
 		return
 	}
 	m.infos, m.autos, m.shown = msg.infos, msg.autos, pagesOf(rolesOf(msg.infos))
-	m.members.read = false
+	m.members.read, m.rights.read = false, false
 	if !slices.Contains(pageIDs(m.shown), string(m.page)) {
 		m.page = m.shown[0].id
 	}
