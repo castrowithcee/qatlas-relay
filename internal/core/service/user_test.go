@@ -24,7 +24,8 @@ type fakeUser struct {
 	starts    int
 	fail      error
 	onRemove  func()
-	silent    bool // the client runs, but does not answer this program
+	stuck     error // why Remove fails
+	silent    bool  // the client runs, but does not answer this program
 }
 
 func (f *fakeUser) Paths() userservice.Paths { return f.paths }
@@ -66,6 +67,9 @@ func (f *fakeUser) end() {
 }
 
 func (f *fakeUser) Remove(context.Context) error {
+	if f.stuck != nil {
+		return f.stuck
+	}
 	f.end()
 	f.installed = false
 	if f.onRemove != nil {

@@ -214,3 +214,74 @@ func TestNothingToSwitch(t *testing.T) {
 		t.Fatalf("switched without a confirmation: %v", err)
 	}
 }
+
+// A client that cannot be ended keeps the other one from starting again with the same key.
+func TestNoSecondClientWhereOneCannotBeEnded(t *testing.T) {
+	s := newSwitchHost(t)
+	if _, err := s.install(t.Context(), state.RoleClient); err != nil {
+		t.Fatal(err)
+	}
+	machineKey(t, state.ModeSystem)
+	s.installAs = func(ctx context.Context, _ string) error {
+		return errors.Join(s.own.Install(ctx), s.own.Restart(ctx), errors.New("it does not answer"))
+	}
+	s.own.stuck = errors.New("it does not end")
+	if _, err := s.switchClient(t.Context(), state.ModeUser); err == nil {
+		t.Fatal("no error")
+	}
+	if s.manager().condition(t.Context(), state.RoleClient) != NotInstalled {
+		t.Fatal("the service came back beside the client of the user")
+	}
+
+	s = newSwitchHost(t)
+	machineKey(t, state.ModeUser)
+	if err := errors.Join(s.own.Install(t.Context()), s.own.Restart(t.Context())); err != nil {
+		t.Fatal(err)
+	}
+	s.elevate = func(string, ...string) error {
+		_, err := s.install(t.Context(), state.RoleClient)
+		return errors.Join(err, errors.New("exit status 1"))
+	}
+	if _, err := s.switchClient(t.Context(), state.ModeSystem); err == nil || s.own.installed || s.own.starts != 1 {
+		t.Fatalf("the client of the user came back beside the service, err %v", err)
+	}
+}
+
+func TestAnOutdatedStateStartsNoClient(t *testing.T) {
+	s := newSwitchHost(t)
+	ctx := t.Context()
+	s.executable = func() (string, error) { return s.own.paths.Program, nil }
+	machineKey(t, state.ModeUser)
+	machineKey(t, state.ModeSystem)
+	user, err := state.Dir(state.RoleClient, state.ModeUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	system, err := state.Dir(state.RoleClient, state.ModeSystem)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(state.MarkMoved(user, system), state.MarkMoved(system, user)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.keptState(ctx, state.ModeSystem); codeOf(err) != output.CodeInvalidRequest {
+		t.Fatalf("the service starts with an outdated state: %v", err)
+	}
+	if err := state.Erase(user); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.keptState(ctx, state.ModeSystem); err != nil {
+		t.Fatalf("a switch that was killed early blocks the service: %v", err)
+	}
+
+	machineKey(t, state.ModeUser)
+	if err := state.MarkMoved(user, system); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.asInstalled().install(ctx, state.RoleClient); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.installForUser(ctx); codeOf(err) != output.CodeInvalidRequest || s.own.installed {
+		t.Fatalf("the client of the user starts with an outdated state: %v", err)
+	}
+}

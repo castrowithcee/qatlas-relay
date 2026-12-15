@@ -154,3 +154,58 @@ func Exists(dir string) (bool, error) {
 	}
 	return err == nil, err
 }
+
+// movedName marks a state whose role goes on in another folder. It matters only after a switch that was killed before it
+// could delete the state.
+const movedName = "moved"
+
+// MarkMoved notes in dir that its role goes on with the state in to.
+func MarkMoved(dir, to string) error {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := root.RemoveAll(movedName); err != nil {
+		return err
+	}
+	f, err := root.OpenFile(movedName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(to)
+	return errors.Join(err, f.Close())
+}
+
+// MovedTo returns the folder that MarkMoved noted in dir, or nothing.
+func MovedTo(dir string) (string, error) {
+	root, err := os.OpenRoot(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	defer root.Close()
+	info, err := root.Lstat(movedName)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("the mark in " + dir + " is no file")
+	}
+	b, err := root.ReadFile(movedName)
+	return string(b), err
+}
+
+// UnmarkMoved takes MarkMoved back.
+func UnmarkMoved(dir string) error {
+	err := os.Remove(filepath.Join(dir, movedName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}

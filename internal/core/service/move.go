@@ -133,7 +133,7 @@ func (w switching) toSystem(ctx context.Context) (Moved, error) {
 	}
 	err := ctx.Err()
 	if err == nil {
-		err = w.asAdmin(program, stepIn, w.dir)
+		err = w.handIn(program)
 	}
 	if err != nil {
 		return Moved{}, also(err, w.resume(after))
@@ -141,10 +141,27 @@ func (w switching) toSystem(ctx context.Context) (Moved, error) {
 	return Moved{Program: w.manager().program(), Left: state.Erase(w.dir)}, nil
 }
 
-// resume brings the client of the user back to what it was before.
+// handIn sets the service up with the state of the user, which is marked before the service can start.
+func (w switching) handIn(program string) error {
+	system, err := state.Dir(state.RoleClient, state.ModeSystem)
+	if err != nil {
+		return err
+	}
+	if err := state.MarkMoved(w.dir, system); err != nil {
+		return err
+	}
+	return w.asAdmin(program, stepIn, w.dir)
+}
+
+// resume brings the client of the user back to what it was before. It does not where the service is still there: both
+// would run with the same key.
 func (w switching) resume(ctx context.Context) error {
-	var err error
-	if w.before.Installed {
+	if w.manager().condition(ctx, state.RoleClient) != NotInstalled {
+		return errors.New("the service of the system is still set up, remove it with \"qrelay service remove client --mode system\", " +
+			"then start your client with \"qrelay service install client --mode user\"")
+	}
+	err := state.UnmarkMoved(w.dir)
+	if err == nil && w.before.Installed {
 		err = w.m.Install(ctx)
 	}
 	if err == nil && w.before.Running {
@@ -174,7 +191,7 @@ func (w switching) toUser(ctx context.Context) (Moved, error) {
 		return Moved{}, err
 	}
 	after := context.WithoutCancel(ctx)
-	if err := w.asAdmin(system, stepOut, ""); err != nil {
+	if err := w.asAdmin(system, stepOut, w.dir); err != nil {
 		return Moved{}, err
 	}
 	err := ctx.Err()
@@ -182,7 +199,7 @@ func (w switching) toUser(ctx context.Context) (Moved, error) {
 		err = w.takeOver(after)
 	}
 	if err != nil {
-		// The state of the service is still in its place.
+		// The state of the service is still in its place. The service refuses it while the user has one as well.
 		return Moved{}, also(err, w.asAdmin(system, stepBack, ""))
 	}
 	return Moved{Program: own, Left: w.asAdmin(system, stepEnd, "")}, nil
@@ -201,7 +218,11 @@ func (w switching) takeOver(ctx context.Context) error {
 	if err == nil {
 		return nil
 	}
-	return also(err, errors.Join(w.m.Remove(ctx), state.Erase(w.dir)))
+	// Only a client that is gone gives its state up, which lets the service start again.
+	if removeErr := w.m.Remove(ctx); removeErr != nil {
+		return also(err, removeErr)
+	}
+	return also(err, state.Erase(w.dir))
 }
 
 // also adds to err what went wrong while it was taken back. The code and the next step of err stay.
@@ -308,12 +329,18 @@ func (h host) move(ctx context.Context, step Step, exchange, from string) error 
 		if err == nil {
 			err = state.Copy(dir, filepath.Join(exchange, handedName))
 		}
+		if err == nil {
+			err = state.MarkMoved(dir, from)
+		}
 		if err != nil {
 			_, backErr := h.asInstalled().install(ctx, client)
 			return also(err, backErr)
 		}
 		return nil
 	case stepBack:
+		if err := h.keptState(ctx, state.ModeSystem); err != nil {
+			return err
+		}
 		_, err := h.asInstalled().install(ctx, client)
 		return err
 	case stepEnd:
@@ -364,6 +391,31 @@ func (h host) moveIn(ctx context.Context, dir, from string) error {
 		back = errors.Join(back, state.Erase(dir))
 	}
 	return also(err, back)
+}
+
+// keptState refuses a client whose state went on in the other mode, where a switch was killed before it could delete the
+// old one. The mark of a switch that did not get that far goes away.
+func (h host) keptState(ctx context.Context, mode state.Mode) error {
+	dir, err := state.Dir(state.RoleClient, mode)
+	if err != nil {
+		return err
+	}
+	to, err := state.MovedTo(dir)
+	if err != nil || to == "" {
+		return err
+	}
+	var there bool
+	if mode == state.ModeUser {
+		// The folder of the service is closed to the user.
+		there = h.manager().condition(ctx, state.RoleClient) != NotInstalled
+	} else if there, err = state.Exists(to); err != nil {
+		return err
+	}
+	if !there {
+		return state.UnmarkMoved(dir)
+	}
+	return &core.Error{Code: output.CodeInvalidRequest, Message: "this client was switched to another mode and goes on there, with the state in " + to,
+		NextStep: "Use that one, or delete the outdated state in " + dir + "."}
 }
 
 // asInstalled is this host for a process that runs the program of the services or put it there itself.

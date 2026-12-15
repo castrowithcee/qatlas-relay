@@ -87,6 +87,9 @@ func (h host) installForUser(ctx context.Context) (Installed, error) {
 	if err != nil {
 		return Installed{}, err
 	}
+	if err := h.keptState(ctx, state.ModeUser); err != nil {
+		return Installed{}, err
+	}
 	if err := h.exclusively(ctx, state.ModeUser, p.Program, func() error { return h.setUpForUser(ctx, m) }); err != nil {
 		return Installed{}, err
 	}
