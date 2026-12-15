@@ -17,9 +17,14 @@ import (
 )
 
 // Run is the process of a role: it brings the state of the role to this release and opens it, the client also its
-// local channel, tells a service manager that the role is ready and works until ctx ends.
+// local channel, tells a service manager that the role is ready and works until ctx ends or the service manager stops
+// it.
 func Run(ctx context.Context, role state.Role, mode state.Mode) error {
-	return thisHost().serve(ctx, role, mode)
+	work := func(ctx context.Context) error { return thisHost().serve(ctx, role, mode) }
+	if mode == state.ModeSystem {
+		return underManager(ctx, work)
+	}
+	return work(ctx)
 }
 
 func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err error) {
@@ -45,9 +50,12 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 	return serveClient(ctx, store, l)
 }
 
-// listen opens the local channel of the client.
+// listen opens the local channel of the client, or returns nil where the service has none.
 func (h host) listen(mode state.Mode) (net.Listener, error) {
 	if mode == state.ModeSystem {
+		if !h.hasChannel() {
+			return nil, nil
+		}
 		return h.endpoint.Listen()
 	}
 	e, err := control.UserEndpoint()
@@ -73,13 +81,17 @@ func serveRelay(ctx context.Context, store *state.Store) error {
 	return server.New(settings, store, version.Version).Serve(ctx, l, nil)
 }
 
+// serveClient works as the client whose state is in store and answers on l, if it is not nil.
 func serveClient(ctx context.Context, store *state.Store, l net.Listener) error {
 	status, run, err := connection(ctx, store)
-	if err != nil {
-		return errors.Join(err, l.Close())
+	if err == nil {
+		err = notify("READY=1")
 	}
-	if err := notify("READY=1"); err != nil {
-		return errors.Join(err, l.Close())
+	if err != nil {
+		if l != nil {
+			err = errors.Join(err, l.Close())
+		}
+		return err
 	}
 	defer context.AfterFunc(ctx, func() { _ = notify("STOPPING=1") })()
 	ctx, cancel := context.WithCancel(ctx)
@@ -87,6 +99,10 @@ func serveClient(ctx context.Context, store *state.Store, l net.Listener) error 
 	defer running.Wait()
 	defer cancel()
 	running.Go(func() { run(ctx) })
+	if l == nil {
+		<-ctx.Done()
+		return nil
+	}
 	return control.Serve(ctx, l, handlers(store, status))
 }
 

@@ -1,0 +1,198 @@
+//go:build !windows
+
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/user"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/castrowithcee/qatlas-kit/output"
+	"github.com/castrowithcee/qatlas-kit/selfupdate"
+	"github.com/castrowithcee/qatlas-kit/sysservice"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+// maxSystemUID is the highest user ID that Linux distributions give to system users.
+const maxSystemUID = 999
+
+// systemd manages the services under Linux.
+type systemd struct{ host }
+
+func (h systemd) usable() error {
+	if ok, err := exists("/run/systemd/system"); err != nil || !ok {
+		return &core.Error{Code: output.CodeInvalidRequest, Message: "systemd does not run on this machine",
+			NextStep: "Use a machine that systemd manages."}
+	}
+	return nil
+}
+
+// paths are the places of the service on this host, below the root of h.
+func (h systemd) paths(role state.Role) sysservice.Paths {
+	p := sysservice.ServicePaths(program, Name(role))
+	return sysservice.Paths{Program: h.under(p.Program), Unit: h.under(p.Unit), Config: h.under(p.Config), State: h.under(p.State)}
+}
+
+func (h systemd) program() string { return h.paths(state.RoleClient).Program }
+
+func (h systemd) systemctl(ctx context.Context, args ...string) error {
+	_, err := h.run(ctx, "systemctl", args...)
+	return err
+}
+
+// options make sysservice act on the same host.
+func (h systemd) options() []sysservice.Option {
+	return []sysservice.Option{sysservice.WithRoot(h.root), sysservice.WithRunner(h.systemctl)}
+}
+
+func (h systemd) install(ctx context.Context, role state.Role) (Installed, error) {
+	name, p := Name(role), h.paths(role)
+	if err := h.checkProgram(p.Program); err != nil {
+		return Installed{}, err
+	}
+	if err := h.ensureUser(ctx, role); err != nil {
+		return Installed{}, err
+	}
+	text, err := unit(role)
+	if err != nil {
+		return Installed{}, err
+	}
+	if err := writeUnit(p.Unit, text); err != nil {
+		return Installed{}, err
+	}
+	shadowed, err := sysservice.Shadowed(name, h.options()...)
+	if err != nil {
+		return Installed{}, err
+	}
+	// restart instead of start, so a running service takes over the new unit and program.
+	for _, args := range [][]string{{"daemon-reload"}, {"enable", "--quiet", name}, {"restart", name}} {
+		if err := h.systemctl(ctx, args...); err != nil {
+			return Installed{}, setupFailed(role, err, "Read the log of the service with: journalctl -u "+name)
+		}
+	}
+	return Installed{Unit: p.Unit, State: p.State, Shadowed: shadowed}, nil
+}
+
+// checkProgram refuses to set up a service for another copy of the program than the one it would start.
+func (h systemd) checkProgram(want string) error {
+	own, err := h.executable()
+	if err != nil {
+		return err
+	}
+	if sameFile(own, want) {
+		return nil
+	}
+	return &core.Error{Code: output.CodeInvalidRequest,
+		Message:  fmt.Sprintf("a system service runs %s, but this program is %s", want, own),
+		NextStep: "Install qrelay for the whole system and repeat the command with " + want + "."}
+}
+
+// ensureUser creates the unprivileged user of the service. It refuses the account of a person with that name.
+func (h systemd) ensureUser(ctx context.Context, role state.Role) error {
+	name := Name(role)
+	u, err := h.lookup(name)
+	if err == nil {
+		if uid, err := strconv.Atoi(u.Uid); err != nil || uid == 0 || uid > maxSystemUID {
+			return &core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("the user %s exists and is not a system user", name),
+				NextStep: "Rename or remove this user, then repeat the command."}
+		}
+		return nil
+	}
+	var unknown user.UnknownUserError
+	if !errors.As(err, &unknown) {
+		return err
+	}
+	_, err = h.run(ctx, "useradd", "--system", "--user-group", "--no-create-home",
+		"--home-dir", sysservice.ServicePaths(program, name).State, "--shell", "/usr/sbin/nologin", name)
+	return err
+}
+
+// writeUnit replaces the unit in one step, so systemd never reads half a file.
+func writeUnit(path string, text []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(text)
+	if err := errors.Join(err, f.Chmod(0o644), f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+
+func (h systemd) remove(ctx context.Context, role state.Role) (string, error) {
+	name, p := Name(role), h.paths(role)
+	if err := h.systemctl(ctx, "disable", "--quiet", "--now", name); err != nil {
+		return "", err
+	}
+	if err := os.Remove(p.Unit); err != nil {
+		return "", err
+	}
+	if err := h.systemctl(ctx, "daemon-reload"); err != nil {
+		return "", err
+	}
+	// Without a failure to forget this reports an error.
+	_ = h.systemctl(ctx, "reset-failed", name)
+	return p.State, nil
+}
+
+func (h systemd) condition(ctx context.Context, role state.Role) Condition {
+	if ok, err := exists(h.paths(role).Unit); !ok && err == nil {
+		return NotInstalled
+	}
+	out, err := h.run(ctx, "systemctl", "show", "--property=ActiveState,SubState", Name(role))
+	if err != nil {
+		return Unknown
+	}
+	return systemdCondition(out)
+}
+
+// systemdCondition reads the properties that systemctl show prints, one "key=value" per line.
+func systemdCondition(show string) Condition {
+	props := map[string]string{}
+	for _, line := range strings.Split(show, "\n") {
+		key, value, _ := strings.Cut(strings.TrimSpace(line), "=")
+		props[key] = value
+	}
+	switch props["ActiveState"] {
+	case "active":
+		return Running
+	case "activating", "reloading":
+		// Between two attempts of a service that keeps failing.
+		if strings.HasPrefix(props["SubState"], "auto-restart") {
+			return Failed
+		}
+		return Starting
+	case "failed":
+		return Failed
+	case "inactive", "deactivating":
+		return Stopped
+	}
+	return Unknown
+}
+
+func (h systemd) companions(role state.Role) []selfupdate.Companion {
+	return []selfupdate.Companion{sysservice.Companion(Name(role), h.options()...)}
+}
+
+func (h systemd) restart(ctx context.Context, role state.Role, result selfupdate.Result) error {
+	if h.condition(ctx, role) != Stopped {
+		return sysservice.Restart(ctx, Name(role), result, h.options()...)
+	}
+	if slices.Contains(result.Companions, h.paths(role).Unit) {
+		return h.systemctl(ctx, "daemon-reload")
+	}
+	return nil
+}

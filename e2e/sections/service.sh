@@ -1,13 +1,14 @@
-# service: both roles run as systemd services under their own users, survive a crash and a restart, cannot leave
-# their state folder, and go away again. Only root and the group of the client manage it. Changes the system itself, so it runs only on a CI machine under Linux.
+# service: the roles run as services of the system under their own accounts, survive a crash and a restart, keep
+# their state to themselves, and go away again. Under Linux also: they cannot leave their state folder, and only root
+# and the group of the client manage it. Changes the system itself, so it runs only on a CI machine.
 section_service() {
-	if [ "$(uname -s)" != Linux ]; then
-		echo "e2e: skipped, system services are supported only under Linux"
-		return 0
-	fi
-	[ "${CI:-}" = true ] || fail "the section service changes the system and runs only in CI"
-	system_install
+	system_only_ci service
+	if [ "$system" = linux ]; then service_linux; else service_client; fi
+	system_remove
+}
 
+service_linux() {
+	sudo install -m 0755 "$qrelay" "$system_qrelay"
 	expect_fail "$system_qrelay" service install client
 	sudo "$system_qrelay" service install client || fail "the client service was not set up"
 	service_check qrelay client
@@ -28,8 +29,64 @@ section_service() {
 	done
 	out=$(sudo "$system_qrelay" --output json status)
 	case $out in *'"service":"not installed"'*) ;; *) fail "the removed services are missing in the status: $out" ;; esac
-	system_remove
 }
+
+# service_client checks the client under macOS and Windows, where no server runs.
+service_client() {
+	if [ "$system" = macos ]; then expect_fail "$qrelay" service install client; fi
+	out=$(admin "$qrelay" service install server --yes 2>&1) && fail "a server was set up"
+	case $out in *"only under Linux"*) ;; *) fail "the refused server said: $out" ;; esac
+	[ ! -e "$system_qrelay" ] || fail "a refused setup installed the program"
+
+	system_client_install "$qrelay"
+	service_status running
+	pid=$(service_pid qrelay)
+	state=$(system_state qrelay)
+	if [ "$system" = macos ]; then
+		[ "$(ps -o user= -p "$pid" | tr -d ' ')" = _qrelay ] || fail "the client runs as another user"
+		[ "$(stat -f '%Su %Lp' "$state")" = "_qrelay 750" ] || fail "others can read the state"
+		expect_fail ls "$state"
+	else
+		out=$(sc.exe qc qrelay) || fail "the service has no definition"
+		case $out in *'NT SERVICE\qrelay'*) ;; *) fail "the client runs as another user: $out" ;; esac
+		out=$(icacls.exe "$state") || fail "the state has no access list"
+		case $out in *Users:* | *Everyone:*) fail "others can read the state: $out" ;; esac
+	fi
+
+	service_crash "$pid" || fail "the process $pid of the client did not end"
+	wait_for 60 "the client to come back after a crash" service_renewed qrelay "$pid"
+	pid=$(service_pid qrelay)
+	service_restart qrelay || fail "the client did not restart"
+	wait_for 30 "the client to restart" service_renewed qrelay "$pid"
+	service_status running
+
+	# The installed program renews its own service, whether it runs or not.
+	pid=$(service_pid qrelay)
+	admin "$system_qrelay" service install client || fail "the running service was not renewed"
+	service_renewed qrelay "$pid" || fail "the client kept its process over a renewal"
+	service_stop qrelay || fail "the client did not stop"
+	wait_for 30 "the client to stop" service_status stopped
+	admin "$system_qrelay" service install client || fail "the stopped service was not renewed"
+	service_status running
+
+	# The state outlives the service, and the next one can use it.
+	admin "$system_qrelay" service remove client || fail "the client service was not removed"
+	expect_fail admin "$system_qrelay" service remove client
+	admin test -f "$state/state.db" || fail "the state is gone"
+	service_status "not installed"
+	if [ "$system" = macos ]; then
+		[ "$(sudo stat -f %Su "$state/state.db")" = root ] || fail "the state belongs to a removed user"
+	fi
+	system_client_install "$system_qrelay"
+	service_status running
+	admin "$system_qrelay" service remove client || fail "the client service was not removed again"
+}
+
+# service_status <condition> checks what qrelay says about the client service.
+service_status() (
+	out=$(admin "$system_qrelay" --output json status) || fail "qrelay status exited non-zero"
+	case $out in *"\"role\":\"client\",\"mode\":\"system\",\"service\":\"$1\""*) ;; *) fail "the client is not $1: $out" ;; esac
+)
 
 # service_check <service> <role> checks a running service.
 service_check() {
@@ -74,11 +131,4 @@ service_check_channel() {
 	done
 	out=$(sudo -u nobody "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for nobody"
 	case $out in *'"manage":false'*) ;; *) fail "nobody is not refused any more: $out" ;; esac
-}
-
-service_pid() { systemctl show --property=MainPID --value "$1"; }
-
-# service_renewed <service> <pid> reports whether the service runs with another process.
-service_renewed() {
-	systemctl is-active --quiet "$1" && [ "$(service_pid "$1")" != "$2" ]
 }

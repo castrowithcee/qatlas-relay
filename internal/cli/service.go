@@ -25,11 +25,13 @@ func newServiceCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Run a role as a service of the system",
 		Long: `Run a role as a service of the system, so it works without anyone signed in.
 
-Each role is its own systemd service with its own unprivileged user: qrelay for
-the client, qrelay-server for the server. A service can write only to its state
-folder. Only Linux is supported so far.
+Each role is its own service with its own unprivileged account: qrelay for the
+client, qrelay-server for the server. The client is a systemd service under
+Linux, a launchd daemon under macOS and a Windows service under Windows. The
+server runs only under Linux.
 
-Root and the members of the group ` + control.Group + ` manage the running client.`,
+Under Linux a service can write only to its state folder, and root and the
+members of the group ` + control.Group + ` manage the running client.`,
 	}
 	cmd.AddCommand(newServiceInstallCommand(program), newServiceRemoveCommand(program), newServiceRunCommand())
 	return cmd
@@ -42,14 +44,21 @@ func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Set up and start the service of a role",
 		Long: `Set up and start the service of a role. It starts again with the machine.
 
-Needs administrator rights and the program at /usr/local/bin/qrelay. For a
-service that is already set up, this renews its files and restarts it. The
-server asks for a confirmation, because it relays the connections of all
+Needs administrator rights. Under Linux the program has to be at
+/usr/local/bin/qrelay. Under macOS and Windows this copies it to where the
+service starts it: /usr/local/bin/qrelay or qrelay\qrelay.exe in the folder for
+programs.
+
+For a service that is already set up, this renews its files and restarts it.
+The server asks for a confirmation, because it relays the connections of all
 members.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
 			if err != nil {
+				return failure(err)
+			}
+			if err := service.Supported(role); err != nil {
 				return failure(err)
 			}
 			var question string
@@ -63,13 +72,16 @@ members.`,
 				}
 				if program.Format() != output.FormatTable {
 					return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
-						{Name: "service", Value: done.Name}, {Name: "unit", Value: done.Unit},
+						{Name: "service", Value: done.Name}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
 						{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed}}})
 				}
 				fmt.Fprintf(c.OutOrStdout(), "The service %s is set up and runs.\n", done.Name)
-				if role == state.RoleClient {
+				if done.Copied {
+					fmt.Fprintf(c.OutOrStdout(), "It runs its own copy of the program, which is updated on its own:\n  \"%s\" update\n", done.Program)
+				}
+				if done.Group != "" {
 					fmt.Fprintf(c.OutOrStdout(), "Root and the members of the group %s manage it. Join and sign in again:\n  %s\n",
-						control.Group, control.JoinCommand)
+						done.Group, control.JoinCommand)
 				}
 				if done.Shadowed {
 					fmt.Fprintf(c.OutOrStdout(), "Your own unit in /etc/systemd/system overrides %s.\n", done.Unit)
@@ -88,8 +100,8 @@ func newServiceRemoveCommand(program *cobracli.Program) *cobra.Command {
 		Short: "Stop and remove the service of a role",
 		Long: `Stop and remove the service of a role. Needs administrator rights.
 
-The state folder with the keys of this machine stays, with the user that owns
-it. A later install continues with it.`,
+The state folder with the keys of this machine stays, closed to everyone but
+administrators. A later install continues with it.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
@@ -114,8 +126,8 @@ func newServiceRunCommand() *cobra.Command {
 	var modeName string
 	cmd := &cobra.Command{
 		Use:   "run client|server",
-		Short: "Work as the service of a role; systemd calls this",
-		Long: `Work as the service of a role until it is stopped. systemd calls this.
+		Short: "Work as the service of a role; the system calls this",
+		Long: `Work as the service of a role until it is stopped. The system calls this.
 
 With --mode user it runs in the foreground for the signed-in user, with the
 state of that user and without administrator rights.`,
