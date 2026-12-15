@@ -13,7 +13,7 @@ section_user_client() {
 	sed -n "s/^  \\($line.*service install client.*\\)\$/\\1/p" "$root/internal/helptopics/helptopics.go" >"$d/command"
 	[ "$(grep -c . "$d/command")" = 1 ] || fail "the help does not name one command: $(cat "$d/command")"
 	join_paste account || fail "the documented command failed: $(cat "$d/join.log")"
-	user_client_is '"service":"running","start":"sign-in","manage":true' '"connection":"unset"' || fail "the client does not run: $user_client"
+	user_client_is '"service":"running","start":"sign-in","manage":true' '"connection":"not set up"' || fail "the client does not run: $user_client"
 	user_client_entry || fail "the client does not start at sign-in"
 	join_paste account || fail "the documented command cannot be repeated: $(cat "$d/join.log")"
 
