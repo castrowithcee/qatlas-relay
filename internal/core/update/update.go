@@ -130,6 +130,15 @@ func (u *Updater) Install(ctx context.Context, target selfupdate.Target, report 
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	err = u.installPrepared(ctx, prepared, report)
+	if _, unfinished := errors.AsType[*Unfinished](err); err == nil || unfinished {
+		forget(u.client.Executable)
+	}
+	return err
+}
+
+// installPrepared is the part of Install that changes the installation.
+func (u *Updater) installPrepared(ctx context.Context, prepared *selfupdate.Prepared, report io.Writer) error {
 	u.client.TransitionStderr = report
 	ctx = context.WithoutCancel(ctx)
 	result, err := u.client.InstallPrepared(ctx, prepared)

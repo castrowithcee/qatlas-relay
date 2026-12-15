@@ -9,6 +9,7 @@
 package main
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/pem"
@@ -16,9 +17,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"golang.org/x/crypto/ssh"
 
@@ -70,7 +73,10 @@ func serve(args []string) (int, error) {
 	}
 	srv := releasefake.New(releasefake.Outside(), signer, releases...)
 	defer srv.Close()
-	cmd := exec.Command(args[sep+1], args[sep+2:]...)
+	// The command ends with this one.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cmd := exec.CommandContext(ctx, args[sep+1], args[sep+2:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.Env = append(os.Environ(), release.APIEnv+"="+srv.API(), "QRELAY_INSTALL_BASE_URL="+srv.Page())
 	err = cmd.Run()

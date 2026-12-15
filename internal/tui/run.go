@@ -32,6 +32,8 @@ func Run(out io.Writer, environ []string) error {
 	if err != nil {
 		return err
 	}
+	m.readAuto = update.AutoOf
+	m.autos = m.autosOf(infos)
 	m.load, m.updates.src, m.shares.src = service.Status, update.New(host), clientShares{}
 	m.setup.src = thisServer{}
 	filter := kit.NewInputFilter(nil)

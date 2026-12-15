@@ -33,6 +33,9 @@ var errWrongServer = errors.New("the key of the server is not the expected one")
 
 // Client keeps the connection to one relay.
 type Client struct {
+	// Gate counts the streams that run through the client, if it is not nil.
+	Gate mux.Gate
+
 	// Names lists the services this machine shares, for the server; nil for none. Streams takes the streams that
 	// other machines open until the session ends; nil refuses them all. Both are set before Run.
 	Names   func(ctx context.Context) ([]string, error)
@@ -133,7 +136,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	if err != nil {
 		return since, err
 	}
-	session := mux.New(conn, mux.Config{Client: true})
+	session := mux.New(conn, mux.Config{Client: true, Gate: c.Gate})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()
@@ -158,7 +161,8 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	}
 	since = time.Now()
 	c.set(func(s *Status) {
-		*s = Status{Phase: Connected, Address: s.Address, Relay: welcome.Relay, ServerRelease: welcome.Release}
+		*s = Status{Phase: Connected, Address: s.Address, Relay: welcome.Relay, ServerRelease: welcome.Release,
+			NeededRelease: welcome.NeededRelease}
 	})
 	var running sync.WaitGroup
 	defer running.Wait()

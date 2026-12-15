@@ -63,7 +63,8 @@ nginx needs a certificate for the domain: one of certbot is found, others are
 named with --certificate and --key. Traefik needs a folder of the file provider.
 
 Needs administrator rights and asks for a confirmation after it has shown every
-change. Run it again to change the domain or the names.`,
+change. Run it again to change the domain or the names. Like "qrelay service
+install" it also sets up the job that updates qrelay, see "qrelay help service".`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			var err error

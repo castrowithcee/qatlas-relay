@@ -161,6 +161,12 @@ fi
 system_only_ci() {
 	[ "${CI:-}" = true ] || fail "the section $1 changes the system and runs only in CI"
 	[ ! -e "$system_qrelay" ] || fail "$system_qrelay exists already"
+	# The job for updates is set up only where root alone can replace the program, which a CI machine does not ensure.
+	if [ "$system" != windows ]; then
+		sudo mkdir -p /usr/local/bin
+		sudo chown root /usr/local /usr/local/bin
+		sudo chmod go-w /usr/local /usr/local/bin
+	fi
 }
 
 # admin runs a command with administrator rights, which the CI machine under Windows always has.
@@ -191,16 +197,41 @@ system_state() {
 # system_remove deletes the program and what the removed services left behind.
 system_remove() {
 	case $system in
-	macos) sudo rm -rf "$system_qrelay" /var/db/qrelay /etc/qrelay ;;
+	macos) sudo rm -rf "$system_qrelay" /var/db/qrelay /var/db/qrelay-update /etc/qrelay ;;
 	windows) rm -rf "${system_qrelay%/*}" "$system_data" ;;
 	linux)
-		sudo rm -rf "$system_qrelay" /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
+		sudo rm -rf "$system_qrelay" /run/systemd/system/qrelay-update.service.d /var/lib/qrelay-update /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
 		for system_user in qrelay qrelay-server; do
 			if id "$system_user" >/dev/null 2>&1; then sudo userdel "$system_user"; fi
 			# userdel keeps a group that has members.
 			if getent group "$system_user" >/dev/null; then sudo groupdel "$system_user"; fi
 		done
 		;;
+	esac
+}
+
+# updater_exists reports whether the job that updates the program of the services is set up.
+updater_exists() {
+	case $system in
+	linux) systemctl is-enabled --quiet qrelay-update.timer && systemctl is-active --quiet qrelay-update.timer ;;
+	macos) sudo launchctl print system/qrelay-update >/dev/null 2>&1 ;;
+	windows) schtasks.exe //query //tn qrelay-update >/dev/null 2>&1 ;;
+	esac
+}
+
+# updater_run makes the system start the job, and updater_ran reports whether it ended well.
+updater_run() {
+	case $system in
+	linux) sudo systemctl start qrelay-update.service ;;
+	macos) sudo launchctl kickstart system/qrelay-update ;;
+	windows) schtasks.exe //run //tn qrelay-update ;;
+	esac
+}
+updater_ran() {
+	case $system in
+	linux) [ "$(systemctl show --property=ExecMainStatus --value qrelay-update.service)" = 0 ] ;;
+	macos) sudo launchctl print system/qrelay-update | grep -q 'last exit code = 0' ;;
+	windows) schtasks.exe //query //tn qrelay-update //v //fo list | tr -d '\r' | grep -Eq '^Last Result: +0$' ;;
 	esac
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 )
 
 // statusInterval is the time between two looks at the roles of this machine.
@@ -22,6 +23,7 @@ type statusLoader func(context.Context) ([]service.RoleInfo, error)
 
 type statusMsg struct {
 	infos []service.RoleInfo
+	autos map[state.Mode]update.Auto
 	err   error
 }
 
@@ -31,7 +33,7 @@ func (m *model) nextStatus() tea.Cmd {
 	if load == nil {
 		return nil
 	}
-	return tea.Tick(statusInterval, func(time.Time) tea.Msg { return loadStatus(load) })
+	return tea.Tick(statusInterval, func(time.Time) tea.Msg { return m.loadStatus(load) })
 }
 
 // readStatus reads the status now, beside the regular look.
@@ -40,17 +42,17 @@ func (m *model) readStatus() tea.Cmd {
 	if load == nil {
 		return nil
 	}
-	return func() tea.Msg { return freshMsg(loadStatus(load)) }
+	return func() tea.Msg { return freshMsg(m.loadStatus(load)) }
 }
 
 // freshMsg is a status between two regular ones.
 type freshMsg statusMsg
 
-func loadStatus(load statusLoader) statusMsg {
+func (m *model) loadStatus(load statusLoader) statusMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), statusInterval)
 	defer cancel()
 	infos, err := load(ctx)
-	return statusMsg{infos: infos, err: err}
+	return statusMsg{infos: infos, autos: m.autosOf(infos), err: err}
 }
 
 // takeStatus keeps a status that was read and shows the pages of its roles.
@@ -58,7 +60,7 @@ func (m *model) takeStatus(msg statusMsg) {
 	if msg.err != nil {
 		return
 	}
-	m.infos, m.shown = msg.infos, pagesOf(rolesOf(msg.infos))
+	m.infos, m.autos, m.shown = msg.infos, msg.autos, pagesOf(rolesOf(msg.infos))
 	if !slices.Contains(pageIDs(m.shown), string(m.page)) {
 		m.page = m.shown[0].id
 	}

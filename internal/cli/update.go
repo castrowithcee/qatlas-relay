@@ -33,6 +33,9 @@ stored state, each once. If one fails, it is taken back and the previous program
 returns. A service of the system that runs this program restarts; one that was
 stopped stays stopped.
 
+qrelay also updates itself while no connection runs through this machine, see
+"qrelay help update auto".
+
 With --list it shows the releases to choose from, with --check the release it
 would install. Both change nothing. A development build cannot update; install a
 release first.`
@@ -68,7 +71,7 @@ func newUpdateCommand(program *cobracli.Program) *cobra.Command {
 	cmd.MarkFlagsMutuallyExclusive("list", "check")
 	cmd.MarkFlagsMutuallyExclusive("list", "version")
 	gate = program.AddGate(cmd, cobracli.Gates{Question: true})
-	cmd.AddCommand(newMigrateCommand(program))
+	cmd.AddCommand(newAutoCommand(program), newMigrateCommand(program))
 	return cmd
 }
 

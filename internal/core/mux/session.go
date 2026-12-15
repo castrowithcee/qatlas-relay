@@ -27,6 +27,14 @@ type Config struct {
 	Window       int           // bytes a stream buffers for a reader; at least protocol.InitialWindow
 	PingInterval time.Duration // silence after which this side sends a sign of life
 	Timeout      time.Duration // silence of the other side after which the link counts as dead; also the limit for one write
+	Gate         Gate          // counts the streams to services, if it is not nil
+}
+
+// Gate learns about every stream to a service. Enter may refuse one; Leave follows once for every other one.
+// Neither may block.
+type Gate interface {
+	Enter() bool
+	Leave()
 }
 
 // Defaults bound the buffers of one link to DefaultMaxStreams times DefaultWindow, 64 MiB.
@@ -166,6 +174,8 @@ func (s *Session) newLocal(kind protocol.StreamKind) (*Stream, error) {
 		return nil, &Error{Code: protocol.CodeUnsupported}
 	case (kind == protocol.KindControl) != (s.nextID == controlID):
 		return nil, fmt.Errorf("the control stream comes first and only once")
+	case !s.enter(kind):
+		return nil, &Error{Code: protocol.CodeShutdown}
 	}
 	st := newStream(s, s.nextID, kind, nil)
 	s.nextID += 2
@@ -254,6 +264,7 @@ func (s *Session) end(e *Error) {
 	s.startDrain()
 	for _, st := range s.streams {
 		st.fail(e)
+		s.leave(st)
 	}
 	s.streams = map[uint32]*Stream{}
 	close(s.done)
@@ -275,6 +286,7 @@ func (s *Session) remove(st *Stream) {
 		return
 	}
 	delete(s.streams, st.id)
+	s.leave(st)
 	if !s.local(st.id) {
 		s.remote--
 	}
@@ -286,6 +298,18 @@ func (s *Session) remove(st *Stream) {
 		e.Code, e.Remote = s.goAway, true
 	}
 	s.end(e)
+}
+
+// enter asks the gate about a new stream of kind.
+func (s *Session) enter(kind protocol.StreamKind) bool {
+	return s.cfg.Gate == nil || kind == protocol.KindControl || s.cfg.Gate.Enter()
+}
+
+// leave tells the gate that the session forgets st.
+func (s *Session) leave(st *Stream) {
+	if s.cfg.Gate != nil && st.kind != protocol.KindControl {
+		s.cfg.Gate.Leave()
+	}
 }
 
 // local reports whether this side numbers the stream.

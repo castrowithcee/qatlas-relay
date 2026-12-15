@@ -216,6 +216,8 @@ func (s *Session) handleOpen(f protocol.Frame) protocol.Code {
 		refuse = protocol.CodeShutdown
 	case s.remote >= s.cfg.MaxStreams || len(s.accept) == cap(s.accept):
 		refuse = protocol.CodeTooManyStreams
+	case !s.enter(f.Kind):
+		refuse = protocol.CodeShutdown
 	}
 	if refuse != 0 {
 		s.push(protocol.Frame{Type: protocol.FrameReset, Stream: f.Stream, Code: refuse})
