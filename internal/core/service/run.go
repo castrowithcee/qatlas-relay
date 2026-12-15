@@ -86,7 +86,7 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, stream
 	if err := notify("READY=1"); err != nil {
 		return errors.Join(err, l.Close())
 	}
-	defer context.AfterFunc(ctx, func() { _ = notify("STOPPING=1") })()
+	defer announceStop(ctx)()
 	s := server.New(settings, store, version.Version)
 	s.Gate = streams
 	return s.Serve(ctx, l, nil)
@@ -104,7 +104,7 @@ func serveClient(ctx context.Context, store *state.Store, l net.Listener, stream
 		}
 		return err
 	}
-	defer context.AfterFunc(ctx, func() { _ = notify("STOPPING=1") })()
+	defer announceStop(ctx)()
 	ctx, cancel := context.WithCancel(ctx)
 	var running sync.WaitGroup
 	defer running.Wait()
@@ -171,6 +171,21 @@ func handlers(store *state.Store, link relayLink) control.Handlers {
 		control.OpAddShare:    changing(shares.Add),
 		control.OpChangeShare: changing(shares.Change),
 		control.OpRemoveShare: changing(shares.Remove),
+	}
+}
+
+// announceStop tells the service manager as soon as ctx ends that the role is stopping. The function it returns waits
+// for a message on its way, so that none is sent after the role ended.
+func announceStop(ctx context.Context) func() {
+	sent := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		defer close(sent)
+		_ = notify("STOPPING=1")
+	})
+	return func() {
+		if !stop() {
+			<-sent
+		}
 	}
 }
 
