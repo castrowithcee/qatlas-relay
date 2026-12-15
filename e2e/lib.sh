@@ -240,7 +240,7 @@ system_remove() {
 	windows) rm -rf "${system_qrelay%/*}" "$system_data" ;;
 	linux)
 		sudo rm -rf "$system_qrelay" /run/systemd/system/qrelay-update.service.d /var/lib/qrelay-update /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
-		for system_user in qrelay qrelay-server; do
+		for system_user in qrelay qrelay-server qrelay-users; do
 			if id "$system_user" >/dev/null 2>&1; then sudo userdel "$system_user"; fi
 			# userdel keeps a group that has members.
 			if getent group "$system_user" >/dev/null; then sudo groupdel "$system_user"; fi

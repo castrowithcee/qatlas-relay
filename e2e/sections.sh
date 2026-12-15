@@ -11,6 +11,7 @@ ssh: relay
 leave: shares
 join: harness
 service:
+local-users: relay
 proxy:
 update:
 update-service: update
