@@ -29,6 +29,7 @@ const (
 	actOutline  kit.ActionID = "help.outline"
 	actTheme    kit.ActionID = "set.theme"
 	actLanguage kit.ActionID = "set.language"
+	actServer   kit.ActionID = "set.server"
 )
 
 func keyTable() []kit.Action {
@@ -55,6 +56,7 @@ func keyTable() []kit.Action {
 		act(actEnter, kit.LevelMove, kit.TextKeyEnter, "enter"),
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
+		act(actServer, kit.LevelLetter, textKeyServer, "s"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/setup"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -45,7 +47,8 @@ func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
 Needs administrator rights and the program at /usr/local/bin/qrelay. For a
 service that is already set up, this renews its files and restarts it. The
 server asks for a confirmation, because it relays the connections of all
-members.`,
+members. "qrelay server setup" does this and also gives it a route in the
+reverse proxy of this machine.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
@@ -89,14 +92,19 @@ func newServiceRemoveCommand(program *cobracli.Program) *cobra.Command {
 		Long: `Stop and remove the service of a role. Needs administrator rights.
 
 The state folder with the keys of this machine stays, with the user that owns
-it. A later install continues with it.`,
+it. A later install continues with it. For the server this also removes its
+route from the reverse proxy.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
 			if err != nil {
 				return failure(err)
 			}
-			dir, err := service.Remove(c.Context(), role)
+			remove := func(ctx context.Context) (string, error) { return service.Remove(ctx, role) }
+			if role == state.RoleServer {
+				remove = setup.Remove
+			}
+			dir, err := remove(c.Context())
 			if err != nil {
 				return failure(err)
 			}

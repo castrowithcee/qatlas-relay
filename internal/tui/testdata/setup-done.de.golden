@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Server]                                                                      
+>  Mitglieder   Gruppen   Verbindungen  (Betriebsart)  Updates                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Clients erreichen diesen Server unter https://relay.example.                  
+  Reverse Proxy auf Port 443: caddy                                             
+  Das Relay selbst hört nur auf 127.0.0.1:4480.                                 
+                                                                                
+  Systemdienst: läuft                                                           
+                                                                                
+  Der Server ist eingerichtet. Clients erreichen ihn unter                      
+  https://relay.example.                                                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  

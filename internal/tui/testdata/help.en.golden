@@ -11,13 +11,13 @@ Qatlas Relay                                  theme: terminal  language: English
   ║   pages with ← and →.                                                    ║  
   ║ • Change the theme with t and the language with l, or click them at the  ║  
   ║   top. Both are kept for this device.                                    ║  
+  ║ • Set up this machine as a server with s. It needs administrator rights  ║  
+  ║   and asks before it changes anything.                                   ║  
   ║ • Quit with q.                                                           ║  
   ║                                                                          ║  
   ║ Roles                                                                    ║  
   ║ • Client: connects this machine to a relay, shares the services you      ║  
-  ║   choose and reaches what others share with you.                         ║  
-  ║ • Server: admits the members and connects their machines. It never sees  ║  
-  ║   the content of a connection.                                           ║  
+  ║ lines 1-17 of 20                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

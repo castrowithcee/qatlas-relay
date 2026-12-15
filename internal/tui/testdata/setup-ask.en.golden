@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  No role is set up on this machine yet.                                        
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Client║ ⚠ Set up this machine as the server of the relay at          ║se and  
+  reache║   relay.example?                                             ║        
+        ║                                                              ║        
+  Server║ It relays the connections of all members. Port 443 stays     ║r       
+  machin║ with caddy, which gets a route:                              ║        
+        ║ New file /etc/caddy/qrelay.caddy:                            ║        
+  Most m║   relay.example {                                            ║        
+        ║     reverse_proxy 127.0.0.1:4480                             ║        
+        ║   }                                                          ║        
+        ║                                                              ║        
+        ║ [ enter set up server ]  [ cancel ]                          ║        
+        ║ enter set up server  esc cancel                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s set up server  t switch theme  l switch language  ? help  q quit              

@@ -45,6 +45,7 @@ type model struct {
 	width, height int
 	help          *kit.Help
 	updates       updates
+	setup         serverSetup
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -125,10 +126,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		}
 		return tea.Batch(cmds...)
 	case statusMsg:
-		if msg.err == nil {
-			m.infos = msg.infos
-		}
+		m.takeStatus(msg)
 		return m.nextStatus()
+	case freshMsg:
+		m.takeStatus(statusMsg(msg))
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.ForegroundColorMsg:
@@ -140,17 +141,25 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 	case tea.KeyPressMsg:
 		return m.key(msg)
 	case tea.PasteMsg:
-		if m.help != nil {
-			m.help.Paste(msg.Content)
-		}
+		m.paste(msg.Content)
 	case releasesMsg, targetMsg, installedMsg:
 		return m.handleUpdates(msg)
+	case planMsg, setupMsg:
+		return m.handleSetup(msg)
 	case tea.MouseMsg:
 		if res := m.mouse.Handle(msg); res.Handled {
 			return m.pointer(res)
 		}
 	}
 	return nil
+}
+
+func (m *model) paste(text string) {
+	if m.help != nil {
+		m.help.Paste(text)
+	} else if d := m.setup.dialog(); d != nil {
+		d.Paste(text)
+	}
 }
 
 func (m *model) takeTerminalColors() {
@@ -174,6 +183,12 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return m.answerUpdate(m.updates.ask.Update(msg))
 	}
+	if d := m.setup.dialog(); d != nil {
+		if msg.String() == "ctrl+c" {
+			return m.quitNow()
+		}
+		return m.answerSetup(d.Update(msg))
+	}
 	if open, handled := m.listKey(msg); handled {
 		return m.chooseRelease(open)
 	}
@@ -189,6 +204,8 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 		m.help.Wheel(res.WheelSteps)
 	case m.help != nil:
 		m.helpDone(m.help.Click(res))
+	case m.setup.dialog() != nil:
+		return m.setupPointer(res)
 	case m.updates.ask != nil || m.listActive() && (res.WheelSteps != 0 || res.Item != ""):
 		return m.updatesPointer(res)
 	case res.Action != "":
@@ -228,6 +245,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actLanguage:
 		m.switchLanguage()
+	case actServer:
+		m.startSetup()
 	case actHelp, actHelpF9:
 		m.openHelp()
 	}
@@ -277,7 +296,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(m.updatesHints(),
+	footer := append(append(m.setupHints(), m.updatesHints()...),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
@@ -317,13 +336,15 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.updatesPage(room)
 	} else {
 		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p), room.Width)
+		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.setupText(), room.Width)
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, inside...)
 	switch {
 	case m.help != nil:
 		view, targets = m.drawOver(m.help, m.help.Input(), spec, view)
+	case m.setup.dialog() != nil:
+		view, targets = m.drawOver(m.setup.dialog(), m.setup.dialog().Input(), spec, view)
 	case m.updates.ask != nil:
 		view, targets = m.drawOver(m.updates.ask, m.updates.ask.Input(), spec, view)
 	}
