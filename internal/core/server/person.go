@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -16,7 +15,7 @@ import (
 
 var (
 	errGone        = errors.New("the machine is not admitted any more")
-	errRefused     = errors.New("no waiting machine of this person, or not confirmed itself")
+	errRefused     = errors.New("not allowed to the machine that asks")
 	errUnsupported = errors.New("only a waiting machine can be turned away")
 )
 
@@ -26,8 +25,8 @@ type peer struct {
 	member  protocol.MemberID
 	session *mux.Session
 	control *link.Control
-	changed chan struct{}                 // holds an entry while the client may not know the latest about its person
-	told    map[protocol.MachineID][]byte // the last message about each machine
+	changed chan struct{}      // holds an entry while the client may not know the latest
+	told    map[subject][]byte // the last message about each subject
 }
 
 // register makes p the connection of its machine and ends an older one, unless that one only finishes its streams.
@@ -55,12 +54,23 @@ func (s *Server) register(p *peer) func() {
 	}
 }
 
-// announce makes every connected machine of a person learn what changed about the person.
-func (s *Server) announce(member protocol.MemberID) {
+// announce makes every connected machine learn what changed about the members: their own ones and those of everybody
+// whom a right connects with them.
+func (s *Server) announce(members ...protocol.MemberID) {
+	concerned := map[protocol.MemberID]bool{}
+	everybody := false
+	for _, m := range members {
+		concerned[m] = true
+		others, err := othersOf(context.Background(), s.store.SQL(), m)
+		everybody = everybody || err != nil
+		for _, o := range others {
+			concerned[o] = true
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, p := range s.peers {
-		if p.member != member {
+		if !everybody && !concerned[p.member] {
 			continue
 		}
 		select {
@@ -76,7 +86,7 @@ func (s *Server) online(id protocol.MachineID) bool {
 	return s.peers[id] != nil
 }
 
-// follow keeps a client up to date about its person until the session ends.
+// follow keeps a client up to date until the session ends.
 func (s *Server) follow(ctx context.Context, p *peer) {
 	ctx = context.WithoutCancel(ctx) // whoever ends ctx closes the session, with a better reason
 	for {
@@ -91,49 +101,6 @@ func (s *Server) follow(ctx context.Context, p *peer) {
 			p.session.Close(protocol.CodeInternal)
 		}
 	}
-}
-
-// tell sends a client what it does not know yet about the machines of its person. One that waits for the
-// confirmation learns nothing.
-func (s *Server) tell(ctx context.Context, p *peer) error {
-	person, err := loadPerson(ctx, s.store.SQL(), p.id)
-	if err != nil {
-		return err
-	}
-	if own := person.machine(p.id); own == nil || !own.confirmed {
-		return nil
-	}
-	if p.told == nil {
-		p.told = map[protocol.MachineID][]byte{}
-		if err := p.control.Write(&protocol.MemberSeen{Root: person.root, Name: person.name}); err != nil {
-			return err
-		}
-	}
-	for _, m := range person.machines {
-		var news protocol.Message = &protocol.EndorseRequest{Machine: m.key, Name: m.name}
-		if m.confirmed {
-			news = &protocol.MachineSeen{Member: person.root.Member(), Key: m.key, Name: m.name, Online: s.online(m.key.Machine()), Links: m.links}
-		}
-		b, err := protocol.Encode(news)
-		if err != nil {
-			return err
-		}
-		if id := m.key.Machine(); !bytes.Equal(p.told[id], b) {
-			if err := p.control.Write(news); err != nil {
-				return err
-			}
-			p.told[id] = b
-		}
-	}
-	for id := range p.told {
-		if person.machine(id) == nil {
-			if err := p.control.Write(&protocol.MachineGone{Machine: id}); err != nil {
-				return err
-			}
-			delete(p.told, id)
-		}
-	}
-	return nil
 }
 
 // person is a member with all machines, the oldest first.
