@@ -15,15 +15,16 @@ section_update_service() {
 	fi
 	pid=$(service_pid qrelay)
 
-	as_admin=
-	if [ "$system" != windows ]; then
+	if [ "$system" = windows ]; then
+		out=$(update_serve keys "$system_qrelay" update --yes 2>&1) || fail "the update failed: $out"
+	else
 		out=$(update_serve keys "$system_qrelay" update --yes 2>&1) && fail "an update without administrator rights succeeded"
 		case $out in *"administrator rights"*) ;; *) fail "the update without administrator rights said: $out" ;; esac
 		[ "$("$system_qrelay" version)" = "qrelay v0.1.0" ] || fail "a refused update changed the installed program"
-		as_admin='sudo env QRELAY_RELEASE_API="$QRELAY_RELEASE_API" '
-	fi
 
-	out=$(update_serve keys sh -c "$as_admin"'"$0" update --yes' "$system_qrelay" 2>&1) || fail "the update failed: $out"
+		out=$(update_serve keys sh -c 'sudo env QRELAY_RELEASE_API="$QRELAY_RELEASE_API" "$0" update --yes' "$system_qrelay" 2>&1) ||
+			fail "the update failed: $out"
+	fi
 	[ "$("$system_qrelay" version)" = "qrelay v0.1.1" ] || fail "the update did not install v0.1.1: $out"
 	wait_for 30 "the service to restart after the update" service_renewed qrelay "$pid"
 	if [ "$system" = linux ]; then

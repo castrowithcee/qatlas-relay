@@ -47,8 +47,8 @@ service_client() {
 		[ "$(stat -f '%Su %Lp' "$state")" = "_qrelay 750" ] || fail "others can read the state"
 		expect_fail ls "$state"
 	else
-		out=$(powershell -NoProfile -Command "(Get-CimInstance Win32_Service -Filter \"Name='qrelay'\").StartName" | tr -d '\r')
-		[ "$out" = 'NT SERVICE\qrelay' ] || fail "the client runs as $out"
+		out=$(sc.exe qc qrelay) || fail "the service has no definition"
+		case $out in *'NT SERVICE\qrelay'*) ;; *) fail "the client runs as another user: $out" ;; esac
 		out=$(icacls.exe "$state") || fail "the state has no access list"
 		case $out in *Users:* | *Everyone:*) fail "others can read the state: $out" ;; esac
 	fi
