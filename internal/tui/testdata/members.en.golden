@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+  (Members)  Invitations   Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  The members of this relay and their machines. People compare the codes to be  
+  sure whom they deal with.                                                     
+                                                                                
+    PERSON  MACHINE  STATE      CODE                                            
+    ─────────────────────────────────────────────────────────                   
+  > Ada     laptop   connected  AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                   
+    Ada     phone    waiting    FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n invite  R reload  t switch theme  l switch language  ? help  q quit           

@@ -10,8 +10,8 @@ Qatlas Relay                                  theme: terminal  language: English
   Server║ It relays the connections of all members and takes port 443  ║r       
   machin║ itself. No other service can use the port.                   ║        
         ║ Stops caddy. Every other site behind it goes offline.        ║        
-  Most m║ The certificate for the domain comes from Let's Encrypt,     ║        
-        ║ whose terms of service apply.                                ║        
+  Most m║ The certificate for the domain comes from Let's Encrypt,     ║tion.   
+  A rela║ whose terms of service apply.                                ║        
         ║                                                              ║        
         ║ [ enter set up server ]  [ cancel ]                          ║        
         ║ enter set up server  esc cancel                              ║        

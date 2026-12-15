@@ -10,8 +10,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   Server║ Er kommt von seinem Hersteller, auch andere Dienste können   ║        
   verbin║ ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Gib ║        
         ║ dem Relay Port 443 nur, wenn ihn sonst nichts braucht.       ║        
-  Die me║ Vorher siehst du jede Änderung.                              ║        
-        ║                                                              ║        
+  Die me║ Vorher siehst du jede Änderung.                              ║du      
+  eine E║                                                              ║        
         ║ [ Caddy installieren ]  [ Traefik installieren ]             ║        
         ║ [ Port 443 für das Relay ]  [ Abbrechen ]                    ║        
         ║ a Caddy inst…  x Traefik ins…  b Port 443 fü…  esc Abbrechen ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  
+j Relay beitreten  s Server einrichten  l Sprache wechseln  ? Hilfe  q Beenden  

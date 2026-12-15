@@ -10,8 +10,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   Server║ Er vermittelt die Verbindungen aller Mitglieder. Port 443    ║        
   verbin║ bleibt bei caddy, dort entsteht eine Route:                  ║        
         ║ Neue Datei /etc/caddy/qrelay.caddy:                          ║        
-  Die me║   relay.example {                                            ║        
-        ║     reverse_proxy 127.0.0.1:4480                             ║        
+  Die me║   relay.example {                                            ║du      
+  eine E║     reverse_proxy 127.0.0.1:4480                             ║        
         ║   }                                                          ║        
         ║                                                              ║        
         ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  
+j Relay beitreten  s Server einrichten  l Sprache wechseln  ? Hilfe  q Beenden  

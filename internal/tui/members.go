@@ -1,0 +1,404 @@
+package tui
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+const (
+	pageMembers kit.TabID = "server-members"
+	pageInvites kit.TabID = "server-invitations"
+)
+
+// inviter manages the members of the running server of a mode; tests answer it without a server.
+type inviter interface {
+	Members(ctx context.Context, mode state.Mode) ([]server.Member, error)
+	Invitations(ctx context.Context, mode state.Mode) ([]server.Invitation, error)
+	Invite(ctx context.Context, mode state.Mode, r server.Request) (server.Invited, error)
+	Withdraw(ctx context.Context, mode state.Mode, id int64) error
+}
+
+// serverMembers asks the server over its local channel.
+type serverMembers struct{}
+
+func (serverMembers) Members(ctx context.Context, mode state.Mode) ([]server.Member, error) {
+	return control.Members(ctx, service.DialServer(mode))
+}
+
+func (serverMembers) Invitations(ctx context.Context, mode state.Mode) ([]server.Invitation, error) {
+	return control.Invitations(ctx, service.DialServer(mode))
+}
+
+func (serverMembers) Invite(ctx context.Context, mode state.Mode, r server.Request) (server.Invited, error) {
+	return control.Invite(ctx, service.DialServer(mode), r)
+}
+
+func (serverMembers) Withdraw(ctx context.Context, mode state.Mode, id int64) error {
+	return control.Withdraw(ctx, service.DialServer(mode), id)
+}
+
+type (
+	membersMsg struct {
+		members     []server.Member
+		invitations []server.Invitation
+		err         error
+	}
+	invitedMsg struct {
+		invited server.Invited
+		err     error
+	}
+	withdrawnMsg struct{ err error }
+)
+
+// membersPage is the state behind the pages of the members and the invitations.
+type membersPage struct {
+	src         inviter
+	read        bool // both lists were asked for since the page opened or something changed
+	known       bool // the lists or err hold an answer
+	members     []server.Member
+	invitations []server.Invitation
+	err         error
+	people      *kit.List
+	open        *kit.List
+
+	form *kit.Form
+	busy bool // an invitation is being made
+
+	made    *kit.Dialog // shows the commands of invited
+	invited server.Invited
+
+	ask      *kit.Dialog
+	withdraw int64
+}
+
+func showsMembers(id kit.TabID) bool { return id == pageMembers || id == pageInvites }
+
+// managedServer is the server the person manages here: the first that answers them.
+func (m *model) managedServer() (state.Mode, bool) { return m.managed(state.RoleServer) }
+
+// loadMembers asks for both lists when one of the pages opens, with every look at the roles and after every change.
+func (m *model) loadMembers() tea.Cmd {
+	p := &m.members
+	mode, ok := m.managedServer()
+	if !showsMembers(m.page) || p.read || p.src == nil || !ok {
+		return nil
+	}
+	p.read = true
+	src := p.src
+	return func() tea.Msg {
+		members, err := src.Members(context.Background(), mode)
+		var invitations []server.Invitation
+		if err == nil {
+			invitations, err = src.Invitations(context.Background(), mode)
+		}
+		return membersMsg{members, invitations, err}
+	}
+}
+
+// rebuildMembers builds the lists again for the language in force and keeps the marked entries.
+func (m *model) rebuildMembers() error {
+	p := &m.members
+	var people, open []kit.ListItem
+	for _, person := range p.members {
+		for _, machine := range person.Machines {
+			condition := textMemberOffline
+			switch {
+			case machine.Waiting:
+				condition = textMemberWaiting
+			case machine.Online:
+				condition = textMemberOnline
+			}
+			people = append(people, kit.ListItem{ID: kit.ItemID(machine.Code),
+				Cells: []string{person.Person, machine.Name, m.text.Lookup(condition), machine.Code}})
+		}
+	}
+	for _, i := range p.invitations {
+		kind := textInviteNew
+		if i.Another {
+			kind = textInviteAnother
+		}
+		open = append(open, kit.ListItem{ID: kit.ItemID(strconv.FormatInt(i.ID, 10)),
+			Cells: []string{i.Person, m.text.Lookup(kind), i.Expires.Local().Format("2006-01-02 15:04")}})
+	}
+	var err error
+	if p.people, err = m.newList(p.people, textMembersNone, people, textMemberPerson, textMemberMachine, textMemberState, textMemberCode); err != nil {
+		return err
+	}
+	p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires)
+	return err
+}
+
+// newList makes a list with the columns and the marked entry of old; its last column takes the rest of the width.
+func (m *model) newList(old *kit.List, empty kit.TextID, items []kit.ListItem, columns ...kit.TextID) (*kit.List, error) {
+	spec := kit.ListSpec{
+		Keys: kit.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+			Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
+		Search: kit.SearchNone, Empty: empty}
+	for i, title := range columns {
+		spec.Columns = append(spec.Columns, kit.Column{Title: title, Flex: i == len(columns)-1})
+	}
+	list, err := kit.NewList(spec, m.keys, m.text)
+	if err != nil {
+		return nil, err
+	}
+	if err := list.SetItems(items); err != nil {
+		return nil, err
+	}
+	if old != nil {
+		if id, ok := old.Selected(); ok {
+			list.Select(id)
+		}
+	}
+	list.SetFocused(true)
+	return list, nil
+}
+
+// membersActive reports whether one of the pages shows its list and takes its keys.
+func (m *model) membersActive() bool {
+	_, ok := m.managedServer()
+	return showsMembers(m.page) && ok && m.members.known && m.members.err == nil
+}
+
+func (m *model) handleMembers(msg tea.Msg) {
+	p := &m.members
+	switch msg := msg.(type) {
+	case membersMsg:
+		p.known, p.members, p.invitations, p.err = true, msg.members, msg.invitations, msg.err
+		if err := m.rebuildMembers(); err != nil {
+			m.fail(err)
+		}
+	case invitedMsg:
+		p.busy, p.read = false, false
+		switch {
+		case msg.err == nil:
+			p.form, p.invited = nil, msg.invited
+			m.showCommands("")
+		case p.form != nil:
+			p.form.SetProblems([]kit.FormProblem{problemOf(msg.err)})
+		default:
+			m.fail(msg.err)
+		}
+	case withdrawnMsg:
+		p.read = false
+		if msg.err != nil {
+			m.fail(msg.err)
+		}
+	}
+}
+
+// membersAction runs an action of the pages.
+func (m *model) membersAction(action kit.ActionID) {
+	p := &m.members
+	if action == actReload {
+		p.read = false
+		return
+	}
+	if !m.membersActive() {
+		return
+	}
+	if action == actNew {
+		m.openInviteForm()
+		return
+	}
+	if action != actDelete || m.page != pageInvites {
+		return
+	}
+	id, _ := p.open.Selected()
+	if i := slices.IndexFunc(p.invitations, func(i server.Invitation) bool { return strconv.FormatInt(i.ID, 10) == string(id) }); i >= 0 {
+		m.askWithdrawal(p.invitations[i])
+	}
+}
+
+const (
+	fieldPerson kit.FieldID = "person"
+	fieldKind   kit.FieldID = "kind"
+
+	kindNew     kit.ChoiceID = "new"
+	kindAnother kit.ChoiceID = "another"
+)
+
+func formKeys() kit.FormKeys {
+	return kit.FormKeys{Up: actUp, Down: actDown, Next: actNext, Prev: actPrev, PageUp: actPageUp, PageDown: actPageDown,
+		Left: actLeft, Right: actRight, First: actFirst, Last: actLast, Enter: actEnter, Toggle: actToggle, Save: actSave, Back: actBack}
+}
+
+// openInviteForm asks whom to invite.
+func (m *model) openInviteForm() {
+	form, err := kit.NewForm(kit.FormSpec{
+		Title: textInviteTitle,
+		Fields: []kit.FormField{
+			{ID: fieldPerson, Kind: kit.FieldText, Label: textMemberPerson, Hint: textInvitePersonHint},
+			{ID: fieldKind, Kind: kit.FieldChoice, Label: textInviteKind, Hint: textInviteKindHint, Value: kit.FormValue{Choice: kindNew},
+				Choices: []kit.Choice{{ID: kindNew, Label: textInviteNew}, {ID: kindAnother, Label: textInviteAnother}}},
+		},
+		Keys:    formKeys(),
+		Buttons: []kit.FormButton{{Action: actSave, Label: textInvite, Primary: true}, {Action: actBack, Label: textCancel}},
+	}, m.keys, m.text)
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	m.members.form = form
+}
+
+func (m *model) answerInvite(action kit.ActionID, _ bool) tea.Cmd {
+	p := &m.members
+	switch {
+	case p.busy:
+	case action == actBack:
+		p.form = nil
+	case action == actSave:
+		values := p.form.Values()
+		r := server.Request{Person: strings.TrimSpace(values[fieldPerson].Text), Another: values[fieldKind].Choice == kindAnother}
+		if cause := m.inviteProblem(r); cause != "" {
+			p.form.SetProblems([]kit.FormProblem{{Field: fieldPerson, Cause: m.text.Lookup(cause)}})
+			return nil
+		}
+		mode, _ := m.managedServer()
+		p.busy = true
+		src := p.src
+		return func() tea.Msg {
+			invited, err := src.Invite(context.Background(), mode, r)
+			return invitedMsg{invited, err}
+		}
+	}
+	return nil
+}
+
+// inviteProblem is why the server would refuse r, or empty. The server checks again; checking here names the field and
+// speaks the language of the person.
+func (m *model) inviteProblem(r server.Request) kit.TextID {
+	p := &m.members
+	known := slices.ContainsFunc(p.members, func(o server.Member) bool { return o.Person == r.Person })
+	invited := slices.ContainsFunc(p.invitations, func(o server.Invitation) bool { return o.Person == r.Person && !o.Another })
+	switch {
+	case !protocol.ValidName(r.Person):
+		return textInviteBadName
+	case r.Another && !known:
+		return textInviteUnknown
+	case !r.Another && known:
+		return textInviteTaken
+	case !r.Another && invited:
+		return textInviteOpen
+	}
+	return ""
+}
+
+// showCommands shows the commands of the new invitation, with a note below them.
+func (m *model) showCommands(note string) {
+	i := m.members.invited
+	details := []kit.DialogLine{{Text: m.text.Lookup(textInviteShell)}, {Prefix: "  ", Text: i.Shell, Style: kit.StyleHint},
+		{Text: m.text.Lookup(textInvitePowerShell)}, {Prefix: "  ", Text: i.PowerShell, Style: kit.StyleHint}}
+	if note != "" {
+		details = append([]kit.DialogLine{{Text: note, Style: kit.StyleWarn}}, details...)
+	}
+	made, err := kit.NewDialog(kit.DialogSpec{
+		Title: textInviteTitle, Notice: true,
+		Question:    m.text.Lookup(textInviteMade, i.Person),
+		Consequence: m.text.Lookup(textInviteMadeOnce, i.Expires.Local().Format("2006-01-02 15:04")),
+		Details:     details,
+		Answers: []kit.Answer{{Action: actCopy, Label: textInviteCopyShell}, {Action: actCopyWindows, Label: textInviteCopyPowerShell},
+			{Action: actBack, Label: textClose}},
+		Keys: dialogKeys(),
+	}, m.keys, m.text)
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	m.members.made = made
+}
+
+// answerCommands copies a command and keeps the dialog open, or closes it.
+func (m *model) answerCommands(answer kit.ActionID, ok bool) tea.Cmd {
+	if !ok {
+		return nil
+	}
+	command := m.members.invited.Shell
+	switch answer {
+	case actBack:
+		m.members.made, m.members.invited = nil, server.Invited{}
+		return nil
+	case actCopyWindows:
+		command = m.members.invited.PowerShell
+	case actCopy:
+	default:
+		return nil
+	}
+	m.showCommands(m.text.Lookup(kit.TextCopyHandedOver) + ". " + m.text.Lookup(textInviteCopyElse))
+	return tea.SetClipboard(command)
+}
+
+func (m *model) askWithdrawal(i server.Invitation) {
+	ask, err := kit.NewDialog(kit.DialogSpec{
+		Title: textInviteWithdrawTitle, Question: m.text.Lookup(textInviteWithdrawAsk, i.Person),
+		Consequence: m.text.Lookup(textInviteWithdrawEffect),
+		Answers:     []kit.Answer{{Action: actEnter, Label: textInviteWithdraw}, {Action: actBack, Label: textCancel}},
+		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
+	}, m.keys, m.text)
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	m.members.ask, m.members.withdraw = ask, i.ID
+}
+
+func (m *model) answerWithdrawal(answer kit.ActionID, ok bool) tea.Cmd {
+	if !ok || answer != actEnter && answer != actBack {
+		return nil
+	}
+	m.members.ask = nil
+	if answer == actBack {
+		return nil
+	}
+	mode, _ := m.managedServer()
+	src, id := m.members.src, m.members.withdraw
+	return func() tea.Msg { return withdrawnMsg{src.Withdraw(context.Background(), mode, id)} }
+}
+
+// membersHints are the keys of the pages for the footer.
+func (m *model) membersHints() []kit.Hint {
+	if _, ok := m.managedServer(); !showsMembers(m.page) || !ok || !m.members.known {
+		return nil
+	}
+	reload := kit.Hint{Action: actReload, Label: kit.TextKeyReload}
+	if !m.membersActive() {
+		return []kit.Hint{reload}
+	}
+	hints := []kit.Hint{{Action: actNew, Label: textInvite}}
+	if m.page == pageInvites && len(m.members.invitations) > 0 {
+		hints = append(hints, kit.Hint{Action: actDelete, Label: textInviteWithdraw})
+	}
+	return append(hints, reload)
+}
+
+// membersText is the sentence above the list, or instead of it.
+func (m *model) membersText() string {
+	text := m.text.Lookup(textServerMembers)
+	if m.page == pageInvites {
+		text = m.text.Lookup(textServerInvites)
+	}
+	if _, ok := m.managedServer(); ok {
+		if m.members.known && m.members.err != nil {
+			text += "\n\n" + m.text.Lookup(textMembersFailed, m.members.err.Error())
+		}
+		return text
+	}
+	for _, i := range m.infos {
+		if i.Role == state.RoleServer && i.Access == service.Denied {
+			return text + "\n\n" + m.deniedText(i.Role)
+		}
+	}
+	return text + "\n\n" + m.text.Lookup(textMembersNoServer)
+}

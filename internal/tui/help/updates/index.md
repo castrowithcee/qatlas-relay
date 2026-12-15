@@ -1,6 +1,6 @@
 ---
 title: Updates
-order: 3
+order: 5
 keywords: [update, version, release, install]
 screens: [client-updates, server-updates]
 ---

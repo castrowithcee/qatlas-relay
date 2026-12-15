@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+   Members  (Invitations)  Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Open i╔═ Invitation ═════════════════════════════════════════════════╗        
+  member║ Send one of these commands to Bob.                           ║        
+        ║                                                              ║        
+    PERS║ It installs qrelay and joins. It works once, until 2030-01-  ║        
+    ────║ 02 03:04, and is shown only now. Whoever runs it first gets  ║        
+  > Ada ║ in.                                                          ║        
+    Bob ║ Linux, macOS and WSL:                                        ║        
+        ║   sh -c 'qrelay join qrelay1.example'                        ║        
+        ║ Windows, in PowerShell:                                      ║        
+        ║   irm x | iex; qrelay join qrelay1.example                   ║        
+        ║                                                              ║        
+        ║ [ copy for Linux, macOS ]  [ copy for Windows ]  [ close ]   ║        
+        ║ c copy for Linux, macOS  w copy for Windows  esc close       ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n invite  d withdraw  R reload  l switch language  ? help  q quit               

@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Addres╔═ New machine ════════════════════════════════════════════════╗        
+  Person║ ⚠ Does the machine phone belong to you?                      ║        
+  Code o║                                                              ║        
+        ║ Once confirmed it uses your rights. Only the code tells it   ║        
+  The ne║ from a foreign one, so compare it with the one the new       ║        
+  FFFFF-║ machine shows itself:                                        ║        
+  Compar║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
+        ║                                                              ║        
+  System║ [ same code, it is mine ]  [ reject ]  [ later ]             ║        
+  You ma║ y same code, it is mine  d reject  esc later                 ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+v check the new machine  t switch theme  l switch language  ? help  q quit      

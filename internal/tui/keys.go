@@ -18,6 +18,7 @@ const (
 	actNew       = kit.ActionNew
 	actDelete    = kit.ActionDelete
 	actSave      = kit.ActionSave
+	actCopy      = kit.ActionCopy
 
 	actPage     kit.ActionID = "page"
 	actLeft     kit.ActionID = "left"
@@ -41,13 +42,18 @@ const (
 	actTraefik  kit.ActionID = "install.traefik"
 	actProxy    kit.ActionID = "use.proxy"
 	actDirect   kit.ActionID = "use.port"
+	actJoin     kit.ActionID = "relay.join"
+	actCheck    kit.ActionID = "machine.check"
+	actConfirm  kit.ActionID = "machine.confirm"
+	// actCopyWindows copies the command for PowerShell, actCopy the one for the other systems.
+	actCopyWindows kit.ActionID = "copy.windows"
 )
 
 func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave, actCopy}
 	var table []kit.Action
 	for _, a := range kit.StandardActions() {
 		if slices.Contains(shared, a.ID) {
@@ -55,7 +61,7 @@ func keyTable() []kit.Action {
 		}
 	}
 	return append(table,
-		act(actPage, kit.LevelGlobal, textKeyPage, "1", "2", "3", "4", "5", "6", "7", "8", "9"),
+		act(actPage, kit.LevelGlobal, textKeyPage, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
 		act(actLeft, kit.LevelMove, kit.TextKeyLeft, "left"),
 		act(actRight, kit.LevelMove, kit.TextKeyRight, "right"),
 		act(actUp, kit.LevelMove, kit.TextKeyUp, "up"),
@@ -76,6 +82,10 @@ func keyTable() []kit.Action {
 		act(actCaddy, kit.LevelLetter, textKeyCaddy, "a"),
 		act(actTraefik, kit.LevelLetter, textKeyTraefik, "x"),
 		act(actDirect, kit.LevelLetter, textKeyDirect, "b"),
+		act(actJoin, kit.LevelLetter, textKeyJoin, "j"),
+		act(actCheck, kit.LevelLetter, textKeyCheck, "v"),
+		act(actConfirm, kit.LevelLetter, textCheckConfirm, "y"),
+		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, "w"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }

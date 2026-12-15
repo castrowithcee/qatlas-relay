@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Join a relay ═══════════════════════════════════════════════╗        
+  This c║ The operator of the relay sends you the invitation.          ║        
+        ║                                                              ║        
+  System║              ╭─────────────────────────────────────────────╮ ║        
+  You ma║   Invitation │ (entered, hidden)                           │ ║        
+        ║              ╰─────────────────────────────────────────────╯ ║        
+        ║              ╔═════════════════════════════════════════════╗ ║        
+        ║ > Name       ║ laptop_                                     ║ ║        
+        ║              ╚═════════════════════════════════════════════╝ ║        
+        ║              Name that others see for this machine.          ║        
+        ║                                                              ║        
+        ║ [ F2 join a relay ]  [ esc cancel ]                          ║        
+        ║                                                              ║        
+        ║ F2 save             tab next field  shift+tab previous field ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+j join a relay  t switch theme  l switch language  ? help  q quit               

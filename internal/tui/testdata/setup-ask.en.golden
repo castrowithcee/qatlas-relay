@@ -10,8 +10,8 @@ Qatlas Relay                                  theme: terminal  language: English
   Server║ It relays the connections of all members. Port 443 stays     ║r       
   machin║ with caddy, which gets a route:                              ║        
         ║ New file /etc/caddy/qrelay.caddy:                            ║        
-  Most m║   relay.example {                                            ║        
-        ║     reverse_proxy 127.0.0.1:4480                             ║        
+  Most m║   relay.example {                                            ║tion.   
+  A rela║     reverse_proxy 127.0.0.1:4480                             ║        
         ║   }                                                          ║        
         ║                                                              ║        
         ║ [ enter set up server ]  [ cancel ]                          ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-s set up server  t switch theme  l switch language  ? help  q quit              
+j join a relay  s set up server  l switch language  ? help  q quit              

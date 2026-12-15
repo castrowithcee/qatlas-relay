@@ -61,6 +61,7 @@ func (m *model) takeStatus(msg statusMsg) {
 		return
 	}
 	m.infos, m.autos, m.shown = msg.infos, msg.autos, pagesOf(rolesOf(msg.infos))
+	m.members.read = false
 	if !slices.Contains(pageIDs(m.shown), string(m.page)) {
 		m.page = m.shown[0].id
 	}
@@ -87,14 +88,31 @@ func (m *model) serviceText(p page) string {
 			text := "\n\n" + m.text.Lookup(textService, m.text.Lookup(conditionText(i.Service)))
 			switch i.Access {
 			case service.Manage:
-				text += "\n" + m.text.Lookup(textManage)
+				text += "\n" + m.text.Lookup(manageText(i.Role))
 			case service.Denied:
-				text += "\n" + m.text.Lookup(textManageDenied, control.Group, control.JoinCommand)
+				text += "\n" + m.deniedText(i.Role)
 			}
 			return text
 		}
 	}
 	return ""
+}
+
+func manageText(role state.Role) kit.TextID {
+	if role == state.RoleServer {
+		return textManageServer
+	}
+	return textManage
+}
+
+// deniedText says who may manage a service and how to become one of them.
+func (m *model) deniedText(role state.Role) string {
+	id := textManageDenied
+	if role == state.RoleServer {
+		id = textManageServerDenied
+	}
+	group, command := control.Access(role)
+	return m.text.Lookup(id, group, command)
 }
 
 func conditionText(c service.Condition) kit.TextID {

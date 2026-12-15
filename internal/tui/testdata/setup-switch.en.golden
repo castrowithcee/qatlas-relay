@@ -10,8 +10,8 @@ Qatlas Relay                                  theme: terminal  language: English
   Server║ Clients notice only a short interruption. A proxy that loses ║r       
   machin║ the port is stopped and keeps its route. You see every       ║        
         ║ change before it is made.                                    ║        
-  Most m║                                                              ║        
-        ║ [ use the reverse proxy ]  [ install Caddy ]                 ║        
+  Most m║                                                              ║tion.   
+  A rela║ [ use the reverse proxy ]  [ install Caddy ]                 ║        
         ║ [ install Traefik ]  [ port 443 for the relay ]  [ cancel ]  ║        
         ║ p use the…  a install…  x install …  b port 443…  esc cancel ║        
         ╚══════════════════════════════════════════════════════════════╝        

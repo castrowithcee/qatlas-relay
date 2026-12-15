@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+   Members  (Invitations)  Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Open i╔═ Invitation ═════════════════════════════════════════════════╗        
+  member║          ╔═════════════════════════════════════════════════╗ ║        
+        ║ > Person ║ Bob_                                            ║ ║        
+    PERS║          ╚═════════════════════════════════════════════════╝ ║        
+    ────║          Name that you and others see for the person, such   ║        
+  > Ada ║          as Ada.                                             ║        
+        ║          ╭─────────────────────────────────────────────────╮ ║        
+        ║   For    │ a new person                                  ▾ │ ║        
+        ║          ╰─────────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 invite ]  [ esc cancel ]                                ║        
+        ║                                                              ║        
+        ║ F2 save             tab next field  shift+tab previous field ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n invite  d withdraw  R reload  l switch language  ? help  q quit               

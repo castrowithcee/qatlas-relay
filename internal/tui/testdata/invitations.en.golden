@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+   Members  (Invitations)  Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Open invitations. Each works once, then the person or the machine is a        
+  member.                                                                       
+                                                                                
+    PERSON  FOR              VALID UNTIL                                        
+    ─────────────────────────────────────────                                   
+  > Ada     another machine  2030-01-02 03:04                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n invite  d withdraw  R reload  l switch language  ? help  q quit               

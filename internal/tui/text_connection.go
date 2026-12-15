@@ -25,7 +25,7 @@ const (
 
 func englishConnection() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textConnectionUnset:      "This client belongs to no relay yet.",
+		textConnectionUnset:      "This client belongs to no relay yet. Join one with {relay.join}.",
 		textConnectionConnected:  "Connected to %s.",
 		textConnectionAddress:    "Address: %s",
 		textConnectionConnecting: "Connecting to %s ...",
@@ -47,7 +47,7 @@ func englishConnection() map[kit.TextID]string {
 
 func germanConnection() map[kit.TextID]string {
 	return map[kit.TextID]string{
-		textConnectionUnset:      "Dieser Client gehört noch zu keinem Relay.",
+		textConnectionUnset:      "Dieser Client gehört noch zu keinem Relay. Tritt mit {relay.join} einem bei.",
 		textConnectionConnected:  "Verbunden mit %s.",
 		textConnectionAddress:    "Adresse: %s",
 		textConnectionConnecting: "Verbindet sich mit %s ...",

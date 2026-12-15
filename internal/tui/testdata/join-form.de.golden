@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+> (Status)  Freigaben   Rechte   Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Einem Relay beitreten ══════════════════════════════════════╗        
+  Dieser║ Die Einladung schickt dir der Betreiber des Relays.          ║        
+        ║                                                              ║        
+  System║             ╭──────────────────────────────────────────────╮ ║        
+  Du dar║   Einladung │ (eingegeben, verborgen)                      │ ║        
+        ║             ╰──────────────────────────────────────────────╯ ║        
+        ║             ╔══════════════════════════════════════════════╗ ║        
+        ║ > Name      ║ laptop_                                      ║ ║        
+        ║             ╚══════════════════════════════════════════════╝ ║        
+        ║             Name, den andere für diesen Rechner sehen.       ║        
+        ║                                                              ║        
+        ║ [ F2 Relay beitreten ]  [ esc Abbrechen ]                    ║        
+        ║                                                              ║        
+        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+j Relay beitreten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden    

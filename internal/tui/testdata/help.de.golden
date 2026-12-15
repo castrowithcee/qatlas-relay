@@ -1,23 +1,23 @@
 Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
-> ║ Über Qatlas Relay                                                        ║  
+> ║ Mitglieder und Einladungen                                               ║  
 ──║                                                                          ║──
-  ║ Seiten                                                                   ║  
-  ║ Qatlas Relay verbindet Rechner, die sich gegenseitig nicht erreichen,    ║  
-  ║ über einen Server, den du selbst betreibst. Ein Rechner ist Client,      ║  
-  ║ Server oder beides. Du siehst die Seiten der Rollen, die auf diesem      ║  
-  ║ Rechner eingerichtet sind.                                               ║  
+  ║ Mitglieder                                                               ║  
+  ║ Ein Mitglied ist eine Person mit allen ihren Rechnern. Jeder Rechner hat ║  
+  ║ einen Code, die Person ebenso. Menschen vergleichen einen Code auf einem ║  
+  ║ anderen Weg, etwa am Telefon, um sicher zu wissen, mit wem sie es zu tun ║  
+  ║ haben.                                                                   ║  
   ║                                                                          ║  
-  ║ • Öffne eine Seite mit einem Klick oder mit ihrer Nummer (1-9), oder     ║  
-  ║   gehe mit ← und → durch die Seiten.                                     ║  
-  ║ • Wechsle die Farben mit t und die Sprache mit l, oder klicke oben       ║  
-  ║   darauf. Beides gilt für dieses Gerät.                                  ║  
-  ║ • Richte diesen Rechner mit s als Server ein. Das braucht Adminrechte    ║  
-  ║   und fragt, bevor es etwas ändert.                                      ║  
-  ║ • Beende mit q.                                                          ║  
+  ║ Ein wartender Rechner ist mit einer Einladung für einen weiteren Rechner ║  
+  ║ beigetreten, und seine Person hat ihn noch nicht bestätigt. Bis dahin    ║  
+  ║ nutzt er keines ihrer Rechte.                                            ║  
   ║                                                                          ║  
-  ║ Rollen                                                                   ║  
-  ║ Zeilen 1-17 von 21                                                       ║  
+  ║ Einladungen                                                              ║  
+  ║ • Lade mit n eine neue Person ein oder einen weiteren Rechner eines      ║  
+  ║   Mitglieds.                                                             ║  
+  ║ • Schicke der Person den Befehl für ihr System. Kopiere ihn mit c für    ║  
+  ║   Linux, macOS und WSL, mit w für Windows. Er installiert qrelay, wo es  ║  
+  ║ Zeilen 1-17 von 26                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

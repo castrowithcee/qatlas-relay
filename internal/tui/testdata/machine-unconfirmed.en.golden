@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Address: https://relay.example                                                
+  Person: Ada                                                                   
+                                                                                
+  This machine waits until you confirm it on another machine of yours. Compare  
+  the code there with this one:                                                 
+  AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                                                 
+                                                                                
+  System service: running                                                       
+  You may manage this client.                                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit                ←/→ change page
