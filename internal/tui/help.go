@@ -4,6 +4,8 @@ import (
 	"embed"
 	"io/fs"
 
+	tea "charm.land/bubbletea/v2"
+
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -32,10 +34,11 @@ func (m *model) openHelp() {
 }
 
 // helpDone closes the help on the action that ends it.
-func (m *model) helpDone(action kit.ActionID, ok bool) {
+func (m *model) helpDone(action kit.ActionID, ok bool) tea.Cmd {
 	if ok && (action == actBack || action == actHelp) {
 		m.help = nil
 	}
+	return nil
 }
 
 // drawOver draws the help or a question over the dimmed screen where it fits, else in the workspace with its keys in

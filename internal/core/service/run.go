@@ -11,8 +11,10 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/busy"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/e2e"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
+	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/core/transitions"
 	"github.com/castrowithcee/qatlas-relay/internal/version"
@@ -92,7 +94,7 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, stream
 
 // serveClient works as the client whose state is in store and answers on l, if it is not nil.
 func serveClient(ctx context.Context, store *state.Store, l net.Listener, streams mux.Gate) error {
-	status, run, err := connection(ctx, store, streams)
+	c, err := connection(ctx, store, streams)
 	if err == nil {
 		err = notify("READY=1")
 	}
@@ -107,40 +109,68 @@ func serveClient(ctx context.Context, store *state.Store, l net.Listener, stream
 	var running sync.WaitGroup
 	defer running.Wait()
 	defer cancel()
-	running.Go(func() { run(ctx) })
+	running.Go(func() { c.run(ctx) })
 	if l == nil {
 		<-ctx.Done()
 		return nil
 	}
-	return control.Serve(ctx, l, handlers(store, status))
+	return control.Serve(ctx, l, handlers(store, c))
 }
 
-// connection returns what keeps the client in store connected to its relay, and what tells its status. streams counts
-// the streams to services.
-func connection(ctx context.Context, store *state.Store, streams mux.Gate) (status func() client.Status, run func(context.Context), err error) {
+// relayLink is the connection of the client to its relay, with functions that do nothing while it belongs to none.
+type relayLink struct {
+	status       func() client.Status
+	run          func(context.Context)
+	namesChanged func()
+}
+
+// connection returns the link of the client in store. streams counts the streams to services.
+func connection(ctx context.Context, store *state.Store, streams mux.Gate) (relayLink, error) {
 	key, err := client.MachineKey(ctx, store)
 	if err != nil {
-		return nil, nil, err
+		return relayLink{}, err
 	}
 	relay, ok, err := client.LoadRelay(ctx, store)
 	if err != nil {
-		return nil, nil, err
+		return relayLink{}, err
 	}
 	if !ok {
-		return func() client.Status { return client.Status{Phase: client.Unset} }, func(context.Context) {}, nil
+		return relayLink{status: func() client.Status { return client.Status{Phase: client.Unset} },
+			run: func(context.Context) {}, namesChanged: func() {}}, nil
 	}
 	c := client.New(relay, key, version.Version)
 	c.Gate = streams
-	return c.Status, c.Run, nil
+	c.Names = func(ctx context.Context) ([]string, error) { return shares.Names(ctx, store) }
+	// Nobody can be given a right yet, so the host lets nobody in.
+	c.Streams = (&shares.Host{Store: store, Local: e2e.Local{Key: key, Release: version.Version}}).Serve
+	return relayLink{c.Status, c.Run, c.NamesChanged}, nil
 }
 
 // handlers answer the requests to manage the client whose state is in store.
-func handlers(store *state.Store, status func() client.Status) control.Handlers {
+func handlers(store *state.Store, link relayLink) control.Handlers {
+	type change = func(context.Context, *state.Store, shares.Share) (shares.Share, error)
+	changing := func(change change) func(context.Context, json.RawMessage) (any, error) {
+		return func(ctx context.Context, arguments json.RawMessage) (any, error) {
+			var s shares.Share
+			if err := json.Unmarshal(arguments, &s); err != nil {
+				return nil, err
+			}
+			s, err := change(ctx, store, s)
+			if err == nil {
+				link.namesChanged()
+			}
+			return s, err
+		}
+	}
 	return control.Handlers{
 		control.OpStatus: func(ctx context.Context, _ json.RawMessage) (any, error) {
 			format, err := store.Format(ctx)
-			return control.Status{Format: format, Connection: status()}, err
+			return control.Status{Format: format, Connection: link.status()}, err
 		},
+		control.OpShares:      func(ctx context.Context, _ json.RawMessage) (any, error) { return shares.List(ctx, store) },
+		control.OpAddShare:    changing(shares.Add),
+		control.OpChangeShare: changing(shares.Change),
+		control.OpRemoveShare: changing(shares.Remove),
 	}
 }
 

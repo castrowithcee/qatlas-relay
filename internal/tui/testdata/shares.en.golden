@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+   Status  (Shared services)  Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Services of this machine that others can reach once you give them the right.  
+                                                                                
+    NAME  TARGET                                                                
+    ────────────────────                                                        
+  > ssh   127.0.0.1:22                                                          
+    web   localhost:8080                                                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n share  enter edit  d stop sharing  R reload  l switch language  ? help  q quit

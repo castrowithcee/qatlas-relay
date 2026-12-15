@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,6 +51,7 @@ type model struct {
 	width, height int
 	help          *kit.Help
 	updates       updates
+	shares        sharesPage
 	setup         serverSetup
 	message       *kit.Message
 	mouse         *kit.MouseMap
@@ -95,7 +97,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame = text, kit.NewFrame(m.keys, text)
-	return m.rebuildUpdates()
+	return errors.Join(m.rebuildUpdates(), m.rebuildShares())
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -109,7 +111,7 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
-	load := m.loadUpdates()
+	load := tea.Batch(m.loadUpdates(), m.loadShares())
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
 		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.nextStatus(), load)
 	}
@@ -117,7 +119,7 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cmd := tea.Batch(m.handle(msg), m.loadUpdates())
+	cmd := tea.Batch(m.handle(msg), m.loadUpdates(), m.loadShares())
 	m.refresh()
 	return m, cmd
 }
@@ -149,6 +151,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.paste(msg.Content)
 	case releasesMsg, targetMsg, installedMsg:
 		return m.handleUpdates(msg)
+	case sharesMsg, shareChangedMsg:
+		m.handleShares(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case tea.MouseMsg:
@@ -159,14 +163,6 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-func (m *model) paste(text string) {
-	if m.help != nil {
-		m.help.Paste(text)
-	} else if d := m.setup.dialog(); d != nil {
-		d.Paste(text)
-	}
-}
-
 func (m *model) takeTerminalColors() {
 	if m.fg != "" && m.bg != "" {
 		m.term = &kit.TerminalColors{Foreground: m.fg, Background: m.bg}
@@ -174,45 +170,79 @@ func (m *model) takeTerminalColors() {
 	}
 }
 
+// modal returns the part that is open over the screen and takes all input, with the function its answers go to.
+func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.ActionID, bool) tea.Cmd) {
+	switch {
+	case m.help != nil:
+		return m.help, m.help.Input(), m.helpDone
+	case m.setup.dialog() != nil:
+		return m.setup.dialog(), m.setup.dialog().Input(), m.answerSetup
+	case m.updates.ask != nil:
+		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
+	case m.shares.form != nil:
+		return m.shares.form, m.shares.form.Input(), m.answerForm
+	case m.shares.ask != nil:
+		return m.shares.ask, m.shares.ask.Input(), m.answerRemoval
+	}
+	return nil, kit.InputNavigation, nil
+}
+
+func (m *model) paste(text string) {
+	part, _, _ := m.modal()
+	if p, ok := part.(interface{ Paste(string) bool }); ok {
+		p.Paste(text)
+	}
+}
+
+// rows returns the list of the open page, with the function that opens an entry, or nil while the page has none.
+func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
+	switch {
+	case m.listActive():
+		return m.updates.list, m.chooseRelease
+	case m.sharesActive():
+		return m.shares.list, func(id kit.ItemID) tea.Cmd {
+			if s, ok := m.shareAt(id); ok {
+				m.openShareForm(s)
+			}
+			return nil
+		}
+	}
+	return nil, nil
+}
+
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
-	if m.help != nil {
+	if part, _, answer := m.modal(); part != nil {
 		if msg.String() == "ctrl+c" {
 			return m.quitNow()
 		}
-		m.helpDone(m.help.Update(msg))
-		return nil
+		return answer(part.Update(msg))
 	}
-	if m.updates.ask != nil {
-		if msg.String() == "ctrl+c" {
-			return m.quitNow()
+	action, ok := m.keys.Match(msg, kit.InputNavigation)
+	// Left and right change the page, since no list has groups.
+	if list, open := m.rows(); list != nil && action != actLeft && action != actRight {
+		if id, handled := list.Update(msg); handled {
+			return open(id)
 		}
-		return m.answerUpdate(m.updates.ask.Update(msg))
 	}
-	if d := m.setup.dialog(); d != nil {
-		if msg.String() == "ctrl+c" {
-			return m.quitNow()
-		}
-		return m.answerSetup(d.Update(msg))
-	}
-	if open, handled := m.listKey(msg); handled {
-		return m.chooseRelease(open)
-	}
-	if action, ok := m.keys.Match(msg, kit.InputNavigation); ok {
+	if ok {
 		return m.run(action, kit.KeyName(msg))
 	}
 	return nil
 }
 
 func (m *model) pointer(res kit.MouseResult) tea.Cmd {
+	part, _, answer := m.modal()
+	list, open := m.rows()
 	switch {
-	case m.help != nil && res.WheelSteps != 0:
-		m.help.Wheel(res.WheelSteps)
-	case m.help != nil:
-		m.helpDone(m.help.Click(res))
-	case m.setup.dialog() != nil:
-		return m.setupPointer(res)
-	case m.updates.ask != nil || m.listActive() && (res.WheelSteps != 0 || res.Item != ""):
-		return m.updatesPointer(res)
+	case part != nil && res.WheelSteps != 0:
+		part.Wheel(res.WheelSteps)
+	case part != nil:
+		return answer(part.Click(res))
+	case list != nil && res.WheelSteps != 0:
+		list.Wheel(res.WheelSteps)
+	case list != nil && res.Item != "":
+		id, _ := list.Click(res)
+		return open(id)
 	case res.Action != "":
 		return m.run(res.Action, "")
 	case res.Tab != "":
@@ -234,7 +264,11 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	switch action {
 	case actQuit, actForceQuit:
 		return m.quitNow()
-	case actReload, actEnter:
+	case actReload, actEnter, actNew, actDelete:
+		if m.page == pageShares {
+			m.sharesAction(action)
+			return nil
+		}
 		return m.updatesAction(action)
 	case actPage:
 		if n, err := strconv.Atoi(key); err == nil && n >= 1 && n <= len(m.shown) {
@@ -260,7 +294,12 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	return nil
 }
 
-func (m *model) open(id kit.TabID) { m.page = id }
+func (m *model) open(id kit.TabID) {
+	if id != m.page {
+		m.shares.read = false
+	}
+	m.page = id
+}
 
 // step opens the page that many places on, across the roles and with wrap-around.
 func (m *model) step(by int) {
@@ -303,7 +342,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(append(m.setupHints(), m.updatesHints()...),
+	footer := append(slices.Concat(m.setupHints(), m.updatesHints(), m.sharesHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
@@ -314,7 +353,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		footer = append(footer, kit.Hint{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
 			kit.Hint{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation})
 	}
-	if m.listActive() {
+	if list, _ := m.rows(); list != nil {
 		focus = kit.ZoneRows
 	}
 	message := m.message
@@ -343,21 +382,19 @@ func (m *model) refresh() {
 	spec := m.frameSpec()
 	room := m.frame.Workspace(spec)
 	var inside []kit.Target
-	if showsUpdates(m.page) {
-		spec.Workspace, inside = m.updatesPage(room)
-	} else {
+	switch {
+	case showsUpdates(m.page):
+		spec.Workspace, inside = m.listPage(m.updatesText(), room)
+	case m.page == pageShares:
+		spec.Workspace, inside = m.listPage(m.sharesText(), room)
+	default:
 		p := m.shown[m.index()]
 		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.setupText(), room.Width)
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, inside...)
-	switch {
-	case m.help != nil:
-		view, targets = m.drawOver(m.help, m.help.Input(), spec, view)
-	case m.setup.dialog() != nil:
-		view, targets = m.drawOver(m.setup.dialog(), m.setup.dialog().Input(), spec, view)
-	case m.updates.ask != nil:
-		view, targets = m.drawOver(m.updates.ask, m.updates.ask.Input(), spec, view)
+	if part, input, _ := m.modal(); part != nil {
+		view, targets = m.drawOver(part, input, spec, view)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)

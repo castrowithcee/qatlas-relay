@@ -190,16 +190,6 @@ func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
 	}
 }
 
-// setupPointer gives a click or the wheel to the open question.
-func (m *model) setupPointer(res kit.MouseResult) tea.Cmd {
-	d := m.setup.dialog()
-	if res.WheelSteps != 0 {
-		d.Wheel(res.WheelSteps)
-		return nil
-	}
-	return m.answerSetup(d.Click(res))
-}
-
 func (m *model) handleSetup(msg tea.Msg) tea.Cmd {
 	s := &m.setup
 	switch msg := msg.(type) {

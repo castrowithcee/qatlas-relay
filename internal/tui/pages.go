@@ -23,7 +23,7 @@ var pages = []page{
 	{startPage, "", textPageStart, textStart},
 
 	{"client-status", state.RoleClient, textPageClientStatus, textClientStatus},
-	{"client-shares", state.RoleClient, textPageClientShares, textClientShares},
+	{pageShares, state.RoleClient, textPageClientShares, textClientShares},
 	{"client-rights", state.RoleClient, textPageClientRights, textClientRights},
 	{"client-updates", state.RoleClient, textPageUpdates, ""},
 

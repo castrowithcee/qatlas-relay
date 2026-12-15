@@ -58,8 +58,8 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[kit.TextID] {
 	return i18n.Catalogs[kit.TextID]{
-		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup()),
-		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup()),
+		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares()),
+		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares()),
 	}
 }
 
@@ -92,7 +92,7 @@ func english() map[kit.TextID]string {
 			"Server: runs the relay itself. It admits the members and connects their machines without seeing any content.\n\n" +
 			"Most machines are clients. A relay needs one server.",
 		textClientStatus:      "Here you will see whether this machine is connected to its relay.",
-		textClientShares:      "Here you will choose which services of this machine others may reach.\nUntil then nothing is shared.",
+		textClientShares:      "Services of this machine that others can reach once you give them the right.",
 		textClientRights:      "Here you will see who may reach which service of this machine, and what you may reach on others.",
 		textServerMembers:     "Here you will see the members of this relay and their machines.",
 		textServerGroups:      "Here you will sort members into groups.",
@@ -143,7 +143,7 @@ func german() map[kit.TextID]string {
 			"Server: betreibt das Relay selbst. Er lässt die Mitglieder hinein und verbindet ihre Rechner, ohne Inhalte zu sehen.\n\n" +
 			"Die meisten Rechner sind Clients. Ein Relay braucht einen Server.",
 		textClientStatus:      "Hier siehst du künftig, ob dieser Rechner mit seinem Relay verbunden ist.",
-		textClientShares:      "Hier wählst du künftig, welche Dienste dieses Rechners andere erreichen dürfen.\nBis dahin ist nichts freigegeben.",
+		textClientShares:      "Dienste dieses Rechners, die andere erreichen, sobald du ihnen das Recht gibst.",
 		textClientRights:      "Hier siehst du künftig, wer welchen Dienst dieses Rechners erreichen darf und was du bei anderen erreichst.",
 		textServerMembers:     "Hier siehst du künftig die Mitglieder dieses Relays und ihre Rechner.",
 		textServerGroups:      "Hier ordnest du Mitglieder künftig in Gruppen.",

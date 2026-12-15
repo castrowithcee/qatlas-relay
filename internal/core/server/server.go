@@ -221,7 +221,7 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 		return
 	}
 	go refuseStreams(session)
-	if err := s.control(link.NewControl(stream), machine, s.neededRelease(res.Version)); errors.Is(err, protocol.ErrMalformed) {
+	if err := s.control(ctx, link.NewControl(stream), res.Peer.Key.Machine(), machine, s.neededRelease(res.Version)); errors.Is(err, protocol.ErrMalformed) {
 		session.Close(protocol.CodeProtocol)
 	}
 }
@@ -276,7 +276,7 @@ func (s *Server) neededRelease(version protocol.Version) string {
 }
 
 // control sends the state a client starts with and reads its messages until the control stream ends.
-func (s *Server) control(c *link.Control, machine Machine, neededRelease string) error {
+func (s *Server) control(ctx context.Context, c *link.Control, id protocol.MachineID, machine Machine, neededRelease string) error {
 	for _, m := range []protocol.Message{
 		&protocol.Welcome{Relay: s.settings.Relay, Operator: s.settings.Operator, Release: s.release, Member: machine.Member,
 			MemberName: machine.MemberName, MachineName: machine.Name, MaxStreams: mux.DefaultMaxStreams,
@@ -288,7 +288,19 @@ func (s *Server) control(c *link.Control, machine Machine, neededRelease string)
 		}
 	}
 	for {
-		if _, err := c.Read(); err != nil {
+		m, err := c.Read()
+		if err != nil {
+			return err
+		}
+		services, ok := m.(*protocol.Services)
+		if !ok {
+			continue
+		}
+		var answer protocol.Message = &protocol.OK{Request: services.Request}
+		if saveServices(ctx, s.store, id, services.Names) != nil {
+			answer = &protocol.Failed{Request: services.Request, Code: protocol.CodeInternal}
+		}
+		if err := c.Write(answer); err != nil {
 			return err
 		}
 	}
