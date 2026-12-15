@@ -1,4 +1,4 @@
-Qatlas Relay                                   Thema: terminal  Sprache: Deutsch
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
 > ║ Über Qatlas Relay                                                        ║  
 ──║                                                                          ║──
@@ -10,7 +10,7 @@ Qatlas Relay                                   Thema: terminal  Sprache: Deutsch
   ║                                                                          ║  
   ║ • Öffne eine Seite mit einem Klick oder mit ihrer Nummer (1-9), oder     ║  
   ║   gehe mit ← und → durch die Seiten.                                     ║  
-  ║ • Wechsle das Thema mit t und die Sprache mit l, oder klicke oben        ║  
+  ║ • Wechsle die Farben mit t und die Sprache mit l, oder klicke oben       ║  
   ║   darauf. Beides gilt für dieses Gerät.                                  ║  
   ║ • Beende mit q.                                                          ║  
   ║                                                                          ║  
@@ -21,4 +21,4 @@ Qatlas Relay                                   Thema: terminal  Sprache: Deutsch
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-t Thema wechseln  l Sprache wechseln  ? Hilfe  q Beenden      ←/→ Seite wechseln
+t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden     ←/→ Seite wechseln

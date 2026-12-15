@@ -120,11 +120,11 @@ func german() map[kit.TextID]string {
 		textServerOperation:   "Hier siehst du künftig, wie dieser Server erreichbar ist: hinter einem Reverse Proxy oder direkt auf Port 443.",
 
 		textKeyPage:     "Seite öffnen",
-		textKeyTheme:    "Thema wechseln",
+		textKeyTheme:    "Farben wechseln",
 		textKeyLanguage: "Sprache wechseln",
 		textHintStep:    "Seite wechseln",
 
-		textStatusTheme:    "Thema: %s",
+		textStatusTheme:    "Farben: %s",
 		textStatusLanguage: "Sprache: %s",
 		textLanguageName:   "Deutsch",
 		textTooSmall:       "Das Terminal ist zu klein.",

@@ -162,7 +162,7 @@ func TestFunctionsRunByClick(t *testing.T) {
 		t.Fatalf("the language did not change:\n%s", ansi.Strip(m.view))
 	}
 	before := m.prefs.Theme
-	clickText(t, m, "Thema wechseln")
+	clickText(t, m, "Farben wechseln")
 	if m.prefs.Theme == before {
 		t.Fatal("the theme did not change")
 	}

@@ -7,7 +7,7 @@ keywords: [Relay, Client, Server, Rolle, Seiten]
 Qatlas Relay verbindet Rechner, die sich gegenseitig nicht erreichen, über einen Server, den du selbst betreibst. Ein Rechner ist Client, Server oder beides. Du siehst die Seiten der Rollen, die auf diesem Rechner eingerichtet sind.
 
 - Öffne eine Seite mit einem Klick oder mit ihrer Nummer ({page}), oder gehe mit {left} und {right} durch die Seiten.
-- Wechsle das Thema mit {set.theme} und die Sprache mit {set.language}, oder klicke oben darauf. Beides gilt für dieses Gerät.
+- Wechsle die Farben mit {set.theme} und die Sprache mit {set.language}, oder klicke oben darauf. Beides gilt für dieses Gerät.
 - Beende mit {quit}.
 
 # Rollen
