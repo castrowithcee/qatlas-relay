@@ -167,36 +167,10 @@ func (m *model) updateEnded(err error) tea.Cmd {
 	return nil
 }
 
-// listActive reports whether the keys of the list act: an updates page shows releases to choose from.
+// listActive reports whether an updates page shows releases to choose from.
 func (m *model) listActive() bool {
 	u := &m.updates
 	return showsUpdates(m.page) && !u.loading && !u.installing && !u.done && u.err == nil && u.list != nil
-}
-
-// listKey gives a key press to the list. Left and right change the page instead, since the list has no groups.
-func (m *model) listKey(msg tea.KeyPressMsg) (kit.ItemID, bool) {
-	action, _ := m.keys.Match(msg, kit.InputNavigation)
-	if !m.listActive() || action == actLeft || action == actRight {
-		return "", false
-	}
-	return m.updates.list.Update(msg)
-}
-
-// updatesPointer gives a click or the wheel to the open question, else to the list.
-func (m *model) updatesPointer(res kit.MouseResult) tea.Cmd {
-	u := &m.updates
-	switch {
-	case u.ask != nil && res.WheelSteps != 0:
-		u.ask.Wheel(res.WheelSteps)
-	case u.ask != nil:
-		return m.answerUpdate(u.ask.Click(res))
-	case res.WheelSteps != 0:
-		u.list.Wheel(res.WheelSteps)
-	default:
-		open, _ := u.list.Click(res)
-		return m.chooseRelease(open)
-	}
-	return nil
 }
 
 // updatesAction runs a footer action of the updates page.
@@ -325,14 +299,15 @@ func (m *model) updatesText() string {
 	return installed + m.text.Lookup(textUpdatesNewest)
 }
 
-// updatesPage draws the page into room and returns the click targets of the list.
-func (m *model) updatesPage(room kit.Rect) (string, []kit.Target) {
-	text := m.wrapped(m.updatesText(), room.Width)
+// listPage draws a page of text with its list below into room and returns the click targets of the list.
+func (m *model) listPage(text string, room kit.Rect) (string, []kit.Target) {
+	text = m.wrapped(text, room.Width)
 	top := strings.Count(text, "\n") + 2
-	if !m.listActive() || room.Height-top < 3 {
+	list, _ := m.rows()
+	if list == nil || room.Height-top < 3 {
 		return text, nil
 	}
-	rows, targets := m.updates.list.View(m.styles, room.Width-4, room.Height-top)
+	rows, targets := list.View(m.styles, room.Width-4, room.Height-top)
 	rows = "  " + strings.ReplaceAll(rows, "\n", "\n  ")
 	return text + "\n\n" + rows, kit.OffsetTargets(targets, room.X+2, room.Y+top)
 }

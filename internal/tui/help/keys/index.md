@@ -1,6 +1,6 @@
 ---
 title: Help
-order: 2
+order: 4
 keywords: [keys, help, search]
 screens: [help]
 ---

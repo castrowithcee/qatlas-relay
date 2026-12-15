@@ -26,25 +26,31 @@ func main() {
 }
 
 func run(args []string, out io.Writer) error {
-	switch {
-	case len(args) == 2 && args[0] == "ports":
+	if len(args) == 0 {
+		args = []string{""}
+	}
+	// The name with the number of its arguments.
+	switch fmt.Sprintf("%s/%d", args[0], len(args)-1) {
+	case "ports/1":
 		return ports(args[1], out)
-	case len(args) == 2 && args[0] == "probe":
+	case "probe/1":
 		c, err := net.Dial("tcp", args[1])
 		if err != nil {
 			return err
 		}
 		return c.Close()
-	case len(args) == 2 && args[0] == "listen":
+	case "listen/1":
 		return listen(args[1])
-	case len(args) == 1 && args[0] == "server-key":
+	case "server-key/0":
 		return serverKey(out)
-	case len(args) == 3 && args[0] == "join":
+	case "join/2":
 		return join(args[1], args[2], out)
-	case len(args) == 3 && args[0] == "admit":
+	case "admit/2":
 		return admit(args[1], args[2])
+	case "services/0":
+		return services(out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | server-key | join <address> <server key> | admit <key> <name>")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | server-key | join <address> <server key> | admit <key> <name> | services")
 }
 
 // ports holds all listeners until the end, so the printed ports differ.
@@ -120,6 +126,28 @@ func admit(key, name string) error {
 			return err
 		}
 		return server.Admit(ctx, store, k, name, name)
+	})
+}
+
+// services prints the machine and the name of every service that the server of this home knows of.
+func services(out io.Writer) error {
+	return with(state.RoleServer, func(ctx context.Context, store *state.Store) error {
+		rows, err := store.SQL().QueryContext(ctx, `SELECT machines.name, services.name FROM services
+			JOIN machines ON machines.id = services.machine ORDER BY 1, 2`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var machine, service string
+			if err := rows.Scan(&machine, &service); err != nil {
+				return err
+			}
+			if _, err := fmt.Fprintln(out, machine, service); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
 	})
 }
 
