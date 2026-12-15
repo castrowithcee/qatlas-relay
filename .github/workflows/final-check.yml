@@ -44,7 +44,7 @@ jobs:
       - name: Install just
         run: |
           case "$RUNNER_OS" in
-            Linux) sudo apt-get update -q && sudo apt-get install -y -q just ;;
+            Linux) sudo apt-get update -q -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y -q just ;;
             macOS) brew install just ;;
             Windows) choco install just -y --no-progress ;;
           esac
