@@ -320,16 +320,23 @@ func TestServe(t *testing.T) {
 		defer cancel()
 		done := make(chan error, 1)
 		go func() {
-			done <- f.serve(ctx, role, state.ModeSystem)
-			// Unblocks the read if the service ended without a message.
-			_ = conn.Close()
+			err := f.serve(ctx, role, state.ModeSystem)
+			// Follows the messages of the service and unblocks the read if one of them is missing.
+			if notify("ended") != nil {
+				_ = conn.Close()
+			}
+			done <- err
 		}()
-		buf := make([]byte, 64)
-		n, err := conn.Read(buf)
-		if err != nil || string(buf[:n]) != "READY=1" {
-			cancel()
-			t.Fatalf("%s: message %q, read: %v, service: %v", role, buf[:n], err, <-done)
+		wantMessage := func(want string) {
+			t.Helper()
+			buf := make([]byte, 64)
+			n, err := conn.Read(buf)
+			if err != nil || string(buf[:n]) != want {
+				cancel()
+				t.Fatalf("%s: message %q, want %q, read: %v, service: %v", role, buf[:n], want, err, <-done)
+			}
 		}
+		wantMessage("READY=1")
 
 		// The channel answers for the client alone.
 		want := Access("")
@@ -341,6 +348,8 @@ func TestServe(t *testing.T) {
 			t.Fatalf("%s: got %+v, err %v", role, infos, err)
 		}
 		cancel()
+		wantMessage("STOPPING=1")
+		wantMessage("ended")
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
