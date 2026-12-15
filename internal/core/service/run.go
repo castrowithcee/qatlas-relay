@@ -7,11 +7,19 @@ import (
 	"os"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/transitions"
 )
 
-// Run is the process of a service: it opens the state of the role, tells systemd that the service is ready and
+// Run is the process of a service: it brings the state of the role to this release, opens it, tells systemd that the service is ready and
 // works until ctx ends.
 func Run(ctx context.Context, role state.Role) (err error) {
+	dir, err := state.Dir(role, state.ModeSystem)
+	if err != nil {
+		return err
+	}
+	if err := transitions.Run(ctx, dir, os.Stderr); err != nil {
+		return err
+	}
 	store, err := state.Open(role, state.ModeSystem)
 	if err != nil {
 		return err

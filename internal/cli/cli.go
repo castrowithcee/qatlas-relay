@@ -9,6 +9,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 	"github.com/castrowithcee/qatlas-relay/internal/helptopics"
 	"github.com/castrowithcee/qatlas-relay/internal/version"
 )
@@ -23,6 +24,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 // caller passes one only when input and output are a terminal. It is a parameter because the command line and the
 // terminal interface never import each other.
 func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) int {
+	update.CleanupLeftovers()
 	root := &cobra.Command{
 		Use:   "qrelay",
 		Short: "Connect machines that cannot reach each other through a server you run",
@@ -41,7 +43,7 @@ Without a command, qrelay opens its interface in a terminal.`,
 		_, _ = io.WriteString(stderr, "qrelay: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newStatusCommand(program), newServiceCommand(program),
+	root.AddCommand(newStatusCommand(program), newServiceCommand(program), newUpdateCommand(program),
 		newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)
 }
