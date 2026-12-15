@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -32,7 +34,11 @@ var roleSets = map[string][]state.Role{
 
 func modelIn(t *testing.T, dir string, roles []state.Role) *model {
 	t.Helper()
-	m, err := newModel(dir, roles, kit.ProfileNone, kit.CharsetUnicode)
+	var infos []service.RoleInfo
+	for _, r := range roles {
+		infos = append(infos, service.RoleInfo{Info: state.Info{Role: r, Mode: state.ModeSystem}, Service: service.Running})
+	}
+	m, err := newModel(dir, infos, kit.ProfileNone, kit.CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,23 +233,30 @@ func TestSmallTerminal(t *testing.T) {
 	}
 }
 
-func TestRolesSetUp(t *testing.T) {
-	root := t.TempDir()
-	t.Setenv(state.RootEnv, root)
-	t.Setenv("HOME", filepath.Join(root, "home"))
-	t.Setenv("USERPROFILE", filepath.Join(root, "home"))
-	if roles, err := rolesSetUp(); err != nil || len(roles) != 0 {
-		t.Fatalf("roles %v, err %v", roles, err)
-	}
+func TestRolesOf(t *testing.T) {
 	// Two modes of one role count once.
-	for _, mode := range []state.Mode{state.ModeUser, state.ModeSystem} {
-		s, err := state.Open(state.RoleClient, mode)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer s.Close()
+	infos := []service.RoleInfo{{Info: state.Info{Role: state.RoleClient, Mode: state.ModeUser}},
+		{Info: state.Info{Role: state.RoleClient, Mode: state.ModeSystem}}}
+	if roles := rolesOf(infos); len(roles) != 1 || roles[0] != state.RoleClient {
+		t.Fatalf("roles %v", roles)
 	}
-	if roles, err := rolesSetUp(); err != nil || len(roles) != 1 || roles[0] != state.RoleClient {
-		t.Fatalf("roles %v, err %v", roles, err)
+}
+
+func TestServiceFollowsTheMachine(t *testing.T) {
+	m := newTestModel(t, state.RoleClient)
+	if !strings.Contains(m.view, "System service: running") {
+		t.Fatalf("the service is not on the status page:\n%s", ansi.Strip(m.view))
+	}
+	m.load = func(context.Context) ([]service.RoleInfo, error) { return nil, nil }
+	info := service.RoleInfo{Info: state.Info{Role: state.RoleClient, Mode: state.ModeSystem}, Service: service.Failed}
+	if _, cmd := m.Update(statusMsg{infos: []service.RoleInfo{info}}); cmd == nil {
+		t.Fatal("the next look at the status is missing")
+	}
+	if !strings.Contains(m.view, "System service: failed") {
+		t.Fatalf("the status did not change:\n%s", ansi.Strip(m.view))
+	}
+	m.Update(statusMsg{infos: []service.RoleInfo{{Info: state.Info{Role: state.RoleClient, Mode: state.ModeUser}}}})
+	if strings.Contains(m.view, "System service") {
+		t.Fatalf("a client of the user shows a service:\n%s", ansi.Strip(m.view))
 	}
 }
