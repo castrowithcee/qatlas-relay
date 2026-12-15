@@ -16,3 +16,11 @@ func (c *Client) SetTransport(t http.RoundTripper) { c.transport = t }
 
 // SetPause replaces the waiting between two attempts.
 func (c *Client) SetPause(f func(context.Context, time.Duration)) { c.pause = f }
+
+// Sees reports whether the server shows c a machine at the moment.
+func (c *Client) Sees(id protocol.MachineID) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, ok := c.last.machines[id]
+	return ok
+}

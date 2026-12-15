@@ -25,16 +25,18 @@ type Stream struct {
 	changed   *sync.Cond
 	buf       bytes.Buffer
 	allowed   int // bytes the other side may still send
-	consumed  int // bytes read and not yet given back
+	held      int // bytes taken whose room is not free yet
+	consumed  int // bytes whose room is free and that the other side does not know about
 	credit    int // bytes this side may still send
 	ended     bool
 	otherDone bool
 	err       *Error
+	cut       chan struct{} // closed with err
 }
 
 func newStream(s *Session, id uint32, kind protocol.StreamKind, body []byte) *Stream {
 	return &Stream{session: s, id: id, kind: kind, body: body, changed: sync.NewCond(&s.mu),
-		allowed: protocol.InitialWindow, credit: protocol.InitialWindow}
+		allowed: protocol.InitialWindow, credit: protocol.InitialWindow, cut: make(chan struct{})}
 }
 
 // Kind says what the stream carries.
@@ -45,6 +47,13 @@ func (st *Stream) Body() []byte { return st.body }
 
 // Read returns io.EOF after the other side ended its direction, and *Error when the stream was cut.
 func (st *Stream) Read(p []byte) (int, error) {
+	n, err := st.take(p)
+	st.giveBack(n)
+	return n, err
+}
+
+// take reads like Read, but the bytes count against the window until giveBack.
+func (st *Stream) take(p []byte) (int, error) {
 	if len(p) == 0 {
 		return 0, nil
 	}
@@ -61,16 +70,25 @@ func (st *Stream) Read(p []byte) (int, error) {
 		return 0, io.EOF
 	}
 	n, _ := st.buf.Read(p)
+	st.held += n
+	return n, nil
+}
+
+// giveBack frees the room of n bytes that take returned.
+func (st *Stream) giveBack(n int) {
+	s := st.session
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st.held -= n
 	st.consumed += n
 	if !st.otherDone && st.consumed >= s.cfg.Window/2 {
 		s.widen(st)
 	}
-	return n, nil
 }
 
 // widen gives the other side everything the window has room for. The caller holds mu.
 func (s *Session) widen(st *Stream) {
-	more := s.cfg.Window - st.allowed - st.buf.Len()
+	more := s.cfg.Window - st.allowed - st.buf.Len() - st.held
 	if more <= 0 || st.err != nil || st.otherDone {
 		return
 	}
@@ -176,6 +194,7 @@ func (st *Stream) Close() error {
 func (st *Stream) fail(e *Error) {
 	if st.err == nil {
 		st.err = e
+		close(st.cut)
 		st.buf = bytes.Buffer{}
 		st.changed.Broadcast()
 	}
