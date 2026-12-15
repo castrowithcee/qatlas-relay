@@ -59,7 +59,7 @@ auto_update_system() {
 # auto_hold <command...> starts the stand-in for a stream with the command in front of it, until $work/stream-ends
 # exists.
 auto_hold() {
-	rm -f "$work/stream-ends"
+	rm -f "$work/stream-ends" "$work/nodes/stream/log"
 	node_start stream "$@" "$standin" stream "$work/stream-ends"
 	wait_for 30 "the stream" grep -q running "$work/nodes/stream/log"
 }
