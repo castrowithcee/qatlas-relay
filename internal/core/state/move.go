@@ -106,14 +106,18 @@ func SetAside(dir string) error {
 	return nil
 }
 
-// Erase deletes the state in dir and its backups. What SetAside kept stays.
+// Erase deletes the state in dir and its backups, and then dir. What SetAside kept stays, and the folder with it. An empty
+// folder that is closed to others would look like a role to them.
 func Erase(dir string) error {
 	root, names, err := contents(dir)
 	if root == nil || err != nil {
 		return err
 	}
-	defer root.Close()
-	return eraseAll(root, names)
+	kept, err := fs.Glob(root.FS(), replacedPrefix+"*")
+	if err := errors.Join(err, eraseAll(root, names), root.Close()); err != nil || len(kept) > 0 {
+		return err
+	}
+	return os.Remove(dir)
 }
 
 func eraseAll(root *os.Root, names []string) error {

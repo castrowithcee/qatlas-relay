@@ -58,6 +58,9 @@ func TestMoveAState(t *testing.T) {
 	want(t, filepath.Join(from, "backups", "old.db"), "")
 	want(t, filepath.Join(to, dbFile), "")
 	want(t, aside[0], "db")
+	if _, err := os.Lstat(from); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("the empty folder stays: %v", err)
+	}
 }
 
 func TestCopyFollowsNoLink(t *testing.T) {
