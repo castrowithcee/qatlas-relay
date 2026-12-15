@@ -100,8 +100,13 @@ relay_server() {
 }
 relay_client() { node_start "$1" "$qrelay" service run client --mode user; }
 
-# relay_setup prepares a server on a free loopback port, in relay_addr, with its key in relay_key.
+# relay_setup prepares a server on a free loopback port, in relay_addr, with its key in relay_key. It starts without the
+# state that an earlier section left.
 relay_setup() {
+	for node in server client-a client-b; do
+		if node_alive "$node"; then fail "$node still runs"; fi
+		rm -rf "${work:?}/nodes/$node"
+	done
 	relay_addr=127.0.0.1:$(free_ports 1)
 	relay_key=$(node_run server "$standin" server-key "$relay_addr") || fail "the server was not prepared"
 }
