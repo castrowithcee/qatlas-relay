@@ -53,6 +53,9 @@ jobs:
       - name: Unit tests
         if: matrix.part == 'unit'
         run: just test
+      - name: Install Caddy
+        if: matrix.part == 'scenario' && runner.os == 'Linux'
+        run: sudo apt-get install -y -q caddy
       - name: Scenario
         if: matrix.part == 'scenario'
         run: just test-e2e

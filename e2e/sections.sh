@@ -6,6 +6,7 @@ basics:
 harness:
 connect: harness
 service:
+proxy:
 update:
 update-service: update
 '
