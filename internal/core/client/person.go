@@ -205,7 +205,7 @@ func (c *Client) waiting(code string) (*connection, protocol.MemberID, protocol.
 		return nil, protocol.MemberID{}, protocol.PublicKey{}, errOffline
 	}
 	for _, m := range c.conn.person.machines {
-		if m.Waiting && plainCode(m.Code) == plainCode(code) {
+		if m.Waiting && protocol.SameCode(m.Code, code) {
 			return c.conn, c.conn.person.id, m.key, nil
 		}
 	}
@@ -221,9 +221,4 @@ func settled(answer protocol.Message, err error) error {
 			NextStep: "See the machines with: qrelay machine list"}
 	}
 	return err
-}
-
-// plainCode drops how people write a security code.
-func plainCode(code string) string {
-	return strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(code))
 }
