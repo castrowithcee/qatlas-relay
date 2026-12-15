@@ -9,9 +9,11 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"runtime"
+	"time"
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
-	"github.com/castrowithcee/qatlas-kit/sysservice"
+	"github.com/castrowithcee/qatlas-kit/selfupdate"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
@@ -19,17 +21,38 @@ import (
 
 // host is the machine the package acts on; tests replace every part of it.
 type host struct {
+	goos       string
 	root       string // prepended to every path, empty outside of tests
 	run        func(ctx context.Context, name string, args ...string) (string, error)
-	euid       func() int
+	admin      func() bool
 	executable func() (string, error)
 	lookup     func(name string) (*user.User, error)
 	endpoint   localipc.ServiceEndpoint // channel of the client service
+	chown      func(dir *os.Root, name string, id int) error
+	poll       time.Duration // between two looks at a service that starts
+}
+
+// manager is the service manager of the system.
+type manager interface {
+	// usable refuses a machine on which the service manager does not run.
+	usable() error
+	// install sets the service up or renews it, and starts it.
+	install(ctx context.Context, role state.Role) (Installed, error)
+	// remove removes an installed service and returns the folder of its state, which stays.
+	remove(ctx context.Context, role state.Role) (string, error)
+	condition(ctx context.Context, role state.Role) Condition
+	// program is the file that the services start.
+	program() string
+	// companions are the files that an update replaces together with the program.
+	companions(role state.Role) []selfupdate.Companion
+	// restart makes a service take over an update; a stopped one stays stopped.
+	restart(ctx context.Context, role state.Role, result selfupdate.Result) error
 }
 
 func thisHost() host {
-	h := host{root: os.Getenv(state.RootEnv), run: runCommand, euid: os.Geteuid, executable: os.Executable,
-		lookup: user.Lookup, endpoint: control.ServiceEndpoint()}
+	h := host{goos: runtime.GOOS, root: os.Getenv(state.RootEnv), run: runCommand, admin: isAdmin, executable: os.Executable,
+		lookup: user.Lookup, endpoint: control.ServiceEndpoint(), poll: 500 * time.Millisecond,
+		chown: func(dir *os.Root, name string, id int) error { return dir.Lchown(name, id, id) }}
 	if h.root != "" {
 		h.endpoint.Dir = filepath.Join(h.root, h.endpoint.Dir)
 	}
@@ -50,14 +73,21 @@ func runCommand(ctx context.Context, name string, args ...string) (string, error
 	return stdout.String(), nil
 }
 
-func (h host) systemctl(ctx context.Context, args ...string) error {
-	_, err := h.run(ctx, "systemctl", args...)
-	return err
+// hasChannel says whether the client service is managed over a local channel on this system.
+func (h host) hasChannel() bool { return h.goos == "linux" }
+
+// under returns the POSIX path p below the root of h.
+func (h host) under(p string) string {
+	if h.root == "" {
+		return p
+	}
+	return filepath.Join(h.root, filepath.FromSlash(p))
 }
 
-// options make sysservice act on the same host.
-func (h host) options() []sysservice.Option {
-	return []sysservice.Option{sysservice.WithRoot(h.root), sysservice.WithRunner(h.systemctl)}
+func sameFile(a, b string) bool {
+	ia, errA := os.Stat(a)
+	ib, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(ia, ib)
 }
 
 func exists(path string) (bool, error) {

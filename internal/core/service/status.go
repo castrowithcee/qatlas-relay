@@ -3,8 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"runtime"
-	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -24,7 +22,7 @@ const (
 	Failed   Condition = "failed"
 	// NotInstalled means that the state of the role exists, but no service.
 	NotInstalled Condition = "not installed"
-	// Unknown means that the service is installed, but systemd did not tell its state.
+	// Unknown means that the service is installed, but the system did not tell its state.
 	Unknown Condition = "unknown"
 )
 
@@ -53,6 +51,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	m := h.manager()
 	var out []RoleInfo
 	for _, role := range roles {
 		hasSystem := false
@@ -62,7 +61,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 			}
 			r := RoleInfo{Info: i}
 			if i.Mode == state.ModeSystem {
-				hasSystem, r.Service = true, h.condition(ctx, role)
+				hasSystem, r.Service = true, m.condition(ctx, role)
 				h.askClient(ctx, &r)
 			}
 			out = append(out, r)
@@ -70,7 +69,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 		if hasSystem {
 			continue
 		}
-		if c := h.condition(ctx, role); c != NotInstalled {
+		if c := m.condition(ctx, role); c != NotInstalled {
 			r := RoleInfo{Info: state.Info{Role: role, Mode: state.ModeSystem}, Service: c}
 			h.askClient(ctx, &r)
 			out = append(out, r)
@@ -82,7 +81,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 // askClient completes r with the answer of the running client service, which alone reads its state for everyone who
 // may manage it.
 func (h host) askClient(ctx context.Context, r *RoleInfo) {
-	if r.Role != state.RoleClient || r.Service != Running {
+	if r.Role != state.RoleClient || r.Service != Running || !h.hasChannel() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
@@ -98,47 +97,4 @@ func (h host) askClient(ctx context.Context, r *RoleInfo) {
 	default:
 		r.Err = err
 	}
-}
-
-func (h host) installed(role state.Role) bool {
-	if runtime.GOOS != "linux" {
-		return false
-	}
-	ok, err := exists(h.paths(role).Unit)
-	return ok || err != nil
-}
-
-func (h host) condition(ctx context.Context, role state.Role) Condition {
-	if !h.installed(role) {
-		return NotInstalled
-	}
-	out, err := h.run(ctx, "systemctl", "show", "--property=ActiveState,SubState", Name(role))
-	if err != nil {
-		return Unknown
-	}
-	return conditionOf(out)
-}
-
-// conditionOf reads the properties that systemctl show prints, one "key=value" per line.
-func conditionOf(show string) Condition {
-	props := map[string]string{}
-	for _, line := range strings.Split(show, "\n") {
-		key, value, _ := strings.Cut(strings.TrimSpace(line), "=")
-		props[key] = value
-	}
-	switch props["ActiveState"] {
-	case "active":
-		return Running
-	case "activating", "reloading":
-		// Between two attempts of a service that keeps failing.
-		if strings.HasPrefix(props["SubState"], "auto-restart") {
-			return Failed
-		}
-		return Starting
-	case "failed":
-		return Failed
-	case "inactive", "deactivating":
-		return Stopped
-	}
-	return Unknown
 }

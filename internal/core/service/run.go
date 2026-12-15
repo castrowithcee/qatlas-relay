@@ -11,9 +11,11 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
-// Run is the process of a service: it opens the state of the role, the client also its local channel, tells systemd
-// that the service is ready and works until ctx ends.
-func Run(ctx context.Context, role state.Role) error { return thisHost().serve(ctx, role) }
+// Run is the process of a service: it opens the state of the role, the client also its local channel, tells the
+// service manager that the service is ready and works until ctx ends or the service manager stops it.
+func Run(ctx context.Context, role state.Role) error {
+	return underManager(ctx, func(ctx context.Context) error { return thisHost().serve(ctx, role) })
+}
 
 func (h host) serve(ctx context.Context, role state.Role) (err error) {
 	store, err := state.Open(role, state.ModeSystem)
@@ -21,7 +23,7 @@ func (h host) serve(ctx context.Context, role state.Role) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
-	if role != state.RoleClient {
+	if role != state.RoleClient || !h.hasChannel() {
 		if err := notify("READY=1"); err != nil {
 			return err
 		}

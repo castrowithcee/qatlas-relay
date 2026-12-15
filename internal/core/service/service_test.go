@@ -1,3 +1,5 @@
+//go:build !windows
+
 package service
 
 import (
@@ -40,9 +42,10 @@ func newFakeHost(t *testing.T) *fakeHost {
 	t.Setenv(state.RootEnv, root)
 	t.Setenv("HOME", filepath.Join(root, "home"))
 	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", users: map[string]string{}}
-	f.host = host{root: root, euid: func() int { return 0 }, executable: func() (string, error) { return f.program(), nil },
+	f.host = host{goos: "linux", root: root, admin: func() bool { return true },
+		executable: func() (string, error) { return f.program(), nil },
 		run: func(_ context.Context, name string, args ...string) (string, error) {
-			if args[0] == "show" {
+			if args[0] == "show" || args[0] == "print" {
 				return f.show, nil
 			}
 			call := strings.Join(append([]string{name}, args...), " ")
@@ -67,7 +70,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	return f
 }
 
-func (f *fakeHost) program() string { return f.paths(state.RoleClient).Program }
+func (f *fakeHost) program() string { return f.manager().program() }
 
 func (f *fakeHost) take() []string {
 	calls := f.calls
@@ -219,7 +222,7 @@ func TestStatus(t *testing.T) {
 	}
 }
 
-func TestConditionOf(t *testing.T) {
+func TestSystemdCondition(t *testing.T) {
 	for show, want := range map[string]Condition{
 		"ActiveState=active\nSubState=running\n":            Running,
 		"ActiveState=activating\nSubState=start\n":          Starting,
@@ -229,7 +232,7 @@ func TestConditionOf(t *testing.T) {
 		"ActiveState=deactivating\nSubState=stop-sigterm\n": Stopped,
 		"": Unknown,
 	} {
-		if got := conditionOf(show); got != want {
+		if got := systemdCondition(show); got != want {
 			t.Errorf("%q: %s, want %s", show, got, want)
 		}
 	}
@@ -245,7 +248,7 @@ func TestUpdate(t *testing.T) {
 	}
 	f.take()
 	units := f.companions(f.program())
-	if len(units) != 1 || units[0].Path != f.paths(state.RoleServer).Unit || units[0].Entry != sysservice.UnitEntry("qrelay-server") {
+	if len(units) != 1 || units[0].Path != (systemd{f.host}).paths(state.RoleServer).Unit || units[0].Entry != sysservice.UnitEntry("qrelay-server") {
 		t.Fatalf("got %+v", units)
 	}
 
