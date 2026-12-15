@@ -1,0 +1,132 @@
+package tui
+
+import (
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+)
+
+// The texts of the program. The IDs are stable and untranslated; a text names the key of an action as "{action}",
+// so a rebinding shows in every text.
+const (
+	textProduct kit.TextID = "relay.product"
+
+	textAreaClient kit.TextID = "relay.area.client"
+	textAreaServer kit.TextID = "relay.area.server"
+
+	textPageStart             kit.TextID = "relay.page.start"
+	textPageClientStatus      kit.TextID = "relay.page.client.status"
+	textPageClientShares      kit.TextID = "relay.page.client.shares"
+	textPageClientRights      kit.TextID = "relay.page.client.rights"
+	textPageClientUpdates     kit.TextID = "relay.page.client.updates"
+	textPageServerMembers     kit.TextID = "relay.page.server.members"
+	textPageServerGroups      kit.TextID = "relay.page.server.groups"
+	textPageServerConnections kit.TextID = "relay.page.server.connections"
+	textPageServerOperation   kit.TextID = "relay.page.server.operation"
+
+	textStart             kit.TextID = "relay.start"
+	textClientStatus      kit.TextID = "relay.client.status"
+	textClientShares      kit.TextID = "relay.client.shares"
+	textClientRights      kit.TextID = "relay.client.rights"
+	textClientUpdates     kit.TextID = "relay.client.updates"
+	textServerMembers     kit.TextID = "relay.server.members"
+	textServerGroups      kit.TextID = "relay.server.groups"
+	textServerConnections kit.TextID = "relay.server.connections"
+	textServerOperation   kit.TextID = "relay.server.operation"
+
+	textKeyPage     kit.TextID = "relay.key.page"
+	textKeyTheme    kit.TextID = "relay.key.theme"
+	textKeyLanguage kit.TextID = "relay.key.language"
+	textHintStep    kit.TextID = "relay.hint.step"
+
+	textStatusTheme    kit.TextID = "relay.status.theme"
+	textStatusLanguage kit.TextID = "relay.status.language"
+	textLanguageName   kit.TextID = "relay.language.name"
+	textTooSmall       kit.TextID = "relay.toosmall"
+)
+
+// catalog returns the texts of the program in English and German.
+func catalog() i18n.Catalogs[kit.TextID] {
+	return i18n.Catalogs[kit.TextID]{i18n.English: english(), i18n.German: german()}
+}
+
+func english() map[kit.TextID]string {
+	return map[kit.TextID]string{
+		textProduct:    "Qatlas Relay",
+		textAreaClient: "Client",
+		textAreaServer: "Server",
+
+		textPageStart:             "Start",
+		textPageClientStatus:      "Status",
+		textPageClientShares:      "Shared services",
+		textPageClientRights:      "Rights",
+		textPageClientUpdates:     "Updates",
+		textPageServerMembers:     "Members",
+		textPageServerGroups:      "Groups",
+		textPageServerConnections: "Connections",
+		textPageServerOperation:   "Operation",
+
+		textStart: "No role is set up on this machine yet.\n\n" +
+			"Client: connects this machine to a relay, shares the services you choose and reaches what others share with you.\n\n" +
+			"Server: runs the relay itself. It admits the members and connects their machines without seeing any content.\n\n" +
+			"Most machines are clients. A relay needs one server.",
+		textClientStatus:      "Here you will see whether this machine is connected to its relay.",
+		textClientShares:      "Here you will choose which services of this machine others may reach.\nUntil then nothing is shared.",
+		textClientRights:      "Here you will see who may reach which service of this machine, and what you may reach on others.",
+		textClientUpdates:     "Here you will see the installed version and whether a newer one is available.",
+		textServerMembers:     "Here you will see the members of this relay and their machines.",
+		textServerGroups:      "Here you will sort members into groups.",
+		textServerConnections: "Here you will see who is connected to whom at the moment, never the content.",
+		textServerOperation:   "Here you will see how this server is reached: behind a reverse proxy or directly on port 443.",
+
+		textKeyPage:     "open page",
+		textKeyTheme:    "switch theme",
+		textKeyLanguage: "switch language",
+		textHintStep:    "change page",
+
+		textStatusTheme:    "theme: %s",
+		textStatusLanguage: "language: %s",
+		textLanguageName:   "English",
+		textTooSmall:       "The terminal is too small.",
+	}
+}
+
+func german() map[kit.TextID]string {
+	return map[kit.TextID]string{
+		textProduct:    "Qatlas Relay",
+		textAreaClient: "Client",
+		textAreaServer: "Server",
+
+		textPageStart:             "Start",
+		textPageClientStatus:      "Status",
+		textPageClientShares:      "Freigaben",
+		textPageClientRights:      "Rechte",
+		textPageClientUpdates:     "Updates",
+		textPageServerMembers:     "Mitglieder",
+		textPageServerGroups:      "Gruppen",
+		textPageServerConnections: "Verbindungen",
+		textPageServerOperation:   "Betriebsart",
+
+		textStart: "Auf diesem Rechner ist noch keine Rolle eingerichtet.\n\n" +
+			"Client: verbindet diesen Rechner mit einem Relay, gibt die Dienste frei, die du auswählst, und erreicht, was andere für dich freigeben.\n\n" +
+			"Server: betreibt das Relay selbst. Er lässt die Mitglieder hinein und verbindet ihre Rechner, ohne Inhalte zu sehen.\n\n" +
+			"Die meisten Rechner sind Clients. Ein Relay braucht einen Server.",
+		textClientStatus:      "Hier siehst du künftig, ob dieser Rechner mit seinem Relay verbunden ist.",
+		textClientShares:      "Hier wählst du künftig, welche Dienste dieses Rechners andere erreichen dürfen.\nBis dahin ist nichts freigegeben.",
+		textClientRights:      "Hier siehst du künftig, wer welchen Dienst dieses Rechners erreichen darf und was du bei anderen erreichst.",
+		textClientUpdates:     "Hier siehst du künftig die installierte Version und ob es eine neuere gibt.",
+		textServerMembers:     "Hier siehst du künftig die Mitglieder dieses Relays und ihre Rechner.",
+		textServerGroups:      "Hier ordnest du Mitglieder künftig in Gruppen.",
+		textServerConnections: "Hier siehst du künftig, wer gerade mit wem verbunden ist, nie die Inhalte.",
+		textServerOperation:   "Hier siehst du künftig, wie dieser Server erreichbar ist: hinter einem Reverse Proxy oder direkt auf Port 443.",
+
+		textKeyPage:     "Seite öffnen",
+		textKeyTheme:    "Farben wechseln",
+		textKeyLanguage: "Sprache wechseln",
+		textHintStep:    "Seite wechseln",
+
+		textStatusTheme:    "Farben: %s",
+		textStatusLanguage: "Sprache: %s",
+		textLanguageName:   "Deutsch",
+		textTooSmall:       "Das Terminal ist zu klein.",
+	}
+}

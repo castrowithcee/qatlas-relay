@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
+> ║ Über Qatlas Relay                                                        ║  
+──║                                                                          ║──
+  ║ Seiten                                                                   ║  
+  ║ Qatlas Relay verbindet Rechner, die sich gegenseitig nicht erreichen,    ║  
+  ║ über einen Server, den du selbst betreibst. Ein Rechner ist Client,      ║  
+  ║ Server oder beides. Du siehst die Seiten der Rollen, die auf diesem      ║  
+  ║ Rechner eingerichtet sind.                                               ║  
+  ║                                                                          ║  
+  ║ • Öffne eine Seite mit einem Klick oder mit ihrer Nummer (1-9), oder     ║  
+  ║   gehe mit ← und → durch die Seiten.                                     ║  
+  ║ • Wechsle die Farben mit t und die Sprache mit l, oder klicke oben       ║  
+  ║   darauf. Beides gilt für dieses Gerät.                                  ║  
+  ║ • Beende mit q.                                                          ║  
+  ║                                                                          ║  
+  ║ Rollen                                                                   ║  
+  ║ • Client: verbindet diesen Rechner mit einem Relay, gibt die Dienste     ║  
+  ║   frei, die du auswählst, und erreicht, was andere für dich freigeben.   ║  
+  ║ Zeilen 1-17 von 19                                                       ║  
+  ║                                                                          ║  
+  ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
+  ╚══════════════════════════════════════════════════════════════════════════╝  
+t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden     ←/→ Seite wechseln

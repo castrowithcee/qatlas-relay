@@ -62,3 +62,49 @@ jobs:
         env:
           RESULT: ${{ needs.test.result }}
         run: test "$RESULT" = success
+
+  # Targeted scenario sections for pull requests that change a path of e2e/paths.txt. Without a match the job
+  # is skipped, which counts as green; it is not part of the required check.
+  plan:
+    name: plan
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      sections: ${{ steps.plan.outputs.sections }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sections of the changed paths
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          sections=$(git diff --name-only "$BASE" HEAD | e2e/plan.sh)
+          echo "sections=$sections" >>"$GITHUB_OUTPUT"
+          echo "sections: ${sections:-none}"
+
+  scenarios:
+    name: scenarios
+    needs: plan
+    if: ${{ needs.plan.outputs.sections != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install just
+        run: sudo apt-get update -q && sudo apt-get install -y -q just
+      - name: Dependencies
+        run: go mod download
+      - name: Scenario
+        env:
+          SECTIONS: ${{ needs.plan.outputs.sections }}
+          TEST_TIME_SCALE: "4"
+        run: just test-e2e $SECTIONS

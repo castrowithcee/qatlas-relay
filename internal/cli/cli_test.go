@@ -87,3 +87,15 @@ func TestManpageTreeEscapesRoff(t *testing.T) {
 		}
 	}
 }
+
+func TestInteractiveOnlyWithoutCommand(t *testing.T) {
+	calls := 0
+	open := func() error { calls++; return nil }
+	var out, errOut bytes.Buffer
+	if code := RunWith(nil, &out, &errOut, open); code != 0 || calls != 1 || out.Len() != 0 {
+		t.Fatalf("code %d, calls %d, output %q", code, calls, out.String())
+	}
+	if code := RunWith([]string{"version"}, &out, &errOut, open); code != 0 || calls != 1 {
+		t.Fatalf("code %d, calls %d", code, calls)
+	}
+}

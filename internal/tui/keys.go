@@ -1,0 +1,59 @@
+package tui
+
+import (
+	"slices"
+
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+)
+
+// The actions of the key table. A click on a target runs the same action as its key.
+const (
+	actQuit      = kit.ActionQuit
+	actForceQuit = kit.ActionForceQuit
+	actHelp      = kit.ActionHelp
+	actHelpF9    = kit.ActionHelpF9
+	actBack      = kit.ActionBack
+	actSearch    = kit.ActionSearch
+
+	actPage     kit.ActionID = "page"
+	actLeft     kit.ActionID = "left"
+	actRight    kit.ActionID = "right"
+	actUp       kit.ActionID = "up"
+	actDown     kit.ActionID = "down"
+	actPageUp   kit.ActionID = "page.up"
+	actPageDown kit.ActionID = "page.down"
+	actFirst    kit.ActionID = "first"
+	actLast     kit.ActionID = "last"
+	actEnter    kit.ActionID = "enter"
+	actOutline  kit.ActionID = "help.outline"
+	actTheme    kit.ActionID = "set.theme"
+	actLanguage kit.ActionID = "set.language"
+)
+
+func keyTable() []kit.Action {
+	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
+		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
+	}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch}
+	var table []kit.Action
+	for _, a := range kit.StandardActions() {
+		if slices.Contains(shared, a.ID) {
+			table = append(table, a)
+		}
+	}
+	return append(table,
+		act(actPage, kit.LevelGlobal, textKeyPage, "1", "2", "3", "4", "5", "6", "7", "8", "9"),
+		act(actLeft, kit.LevelMove, kit.TextKeyLeft, "left"),
+		act(actRight, kit.LevelMove, kit.TextKeyRight, "right"),
+		act(actUp, kit.LevelMove, kit.TextKeyUp, "up"),
+		act(actDown, kit.LevelMove, kit.TextKeyDown, "down"),
+		act(actPageUp, kit.LevelMove, kit.TextKeyPageUp, "pgup"),
+		act(actPageDown, kit.LevelMove, kit.TextKeyPageDown, "pgdown"),
+		act(actFirst, kit.LevelMove, kit.TextKeyFirst, "home"),
+		act(actLast, kit.LevelMove, kit.TextKeyLast, "end"),
+		act(actEnter, kit.LevelMove, kit.TextKeyEnter, "enter"),
+		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
+		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
+		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
+	)
+}
