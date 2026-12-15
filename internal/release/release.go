@@ -31,7 +31,9 @@ const (
 // trustedKeyLines lists the public keys that may sign a release, in authorized_keys format. A successor key is
 // added one release before a rotation so that installed programs already trust it. The list is fixed at build
 // time and must match .github/release-allowed-signers. While it is empty, the release workflow refuses to release.
-var trustedKeyLines = []string{}
+var trustedKeyLines = []string{
+	"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK0PoytJcVxLSVC63oGaNh7xuoXlQcgXlpz+VFhosPZu",
+}
 
 // testKeyLines is set only with -ldflags -X, to build a program for the scenario that trusts a test key and may
 // take its release API from the environment. A release build leaves it empty.
