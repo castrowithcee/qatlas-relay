@@ -39,11 +39,9 @@ func TestServiceRunsTheTransitionsAtItsStart(t *testing.T) {
 			Apply: func(context.Context, transition.Host) error { dirs = append(dirs, dir); return nil },
 		}}
 	}
-	h := thisHost()
-	// The client without a channel, as under macOS and Windows, works until it is stopped.
-	h.goos = "darwin"
 	done := make(chan error, 1)
-	go func() { done <- h.serve(ctx, state.RoleClient, state.ModeSystem) }()
+	// Without the account of the service it ends at its channel, which it opens after its state.
+	go func() { done <- thisHost().serve(ctx, state.RoleClient, state.ModeSystem) }()
 	testwait.Until(t, 10*time.Second, "the state of the service", func() bool {
 		ok, err := exists(filepath.Join(want, "state.db"))
 		return ok && err == nil

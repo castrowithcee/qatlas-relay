@@ -18,8 +18,6 @@ func TestManagedClient(t *testing.T) {
 		}
 		return i
 	}
-	noChannel := role(state.RoleClient, state.ModeSystem, "")
-	noChannel.Service = Running
 	silent := role(state.RoleClient, state.ModeUser, "")
 	silent.Service = Running
 	server := role(state.RoleServer, state.ModeSystem, "")
@@ -30,8 +28,6 @@ func TestManagedClient(t *testing.T) {
 	}{
 		{nil, "", output.CodeUnreachable},
 		{[]RoleInfo{silent}, "", output.CodeUnreachable},
-		{[]RoleInfo{noChannel}, "", output.CodeInvalidRequest},
-		{[]RoleInfo{role(state.RoleClient, state.ModeUser, Manage), noChannel}, state.ModeUser, ""},
 		{[]RoleInfo{server, role(state.RoleClient, state.ModeUser, "")}, "", output.CodeUnreachable},
 		{[]RoleInfo{role(state.RoleClient, state.ModeUser, ""), role(state.RoleClient, state.ModeSystem, Denied)}, "", output.CodePermission},
 		{[]RoleInfo{role(state.RoleClient, state.ModeUser, Manage), role(state.RoleClient, state.ModeSystem, Denied), server}, state.ModeUser, ""},

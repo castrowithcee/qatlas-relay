@@ -15,6 +15,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
@@ -260,7 +261,8 @@ func TestServiceFollowsTheMachine(t *testing.T) {
 	if !strings.Contains(m.view, "System service: failed") {
 		t.Fatalf("the status did not change:\n%s", ansi.Strip(m.view))
 	}
-	for access, want := range map[service.Access]string{service.Manage: "You may manage", service.Denied: "sudo usermod -aG qrelay"} {
+	group, _ := control.Access(state.RoleClient)
+	for access, want := range map[service.Access]string{service.Manage: "You may manage", service.Denied: "members of the group " + group} {
 		info.Access = access
 		if m.Update(statusMsg{infos: []service.RoleInfo{info}}); !strings.Contains(m.view, want) {
 			t.Fatalf("%s: %q is missing:\n%s", access, want, ansi.Strip(m.view))

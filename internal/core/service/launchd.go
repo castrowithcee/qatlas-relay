@@ -9,9 +9,11 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"syscall"
 
+	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	"github.com/castrowithcee/qatlas-kit/sysservice/launchd"
 
@@ -70,8 +72,14 @@ func (h daemons) install(ctx context.Context, role state.Role) (Installed, error
 	if err != nil {
 		return Installed{}, err
 	}
-	if err := h.own(p.State, int(info.Sys().(*syscall.Stat_t).Uid)); err != nil {
+	uid := int(info.Sys().(*syscall.Stat_t).Uid)
+	if err := h.own(p.State, uid); err != nil {
 		return Installed{}, err
+	}
+	for _, e := range h.channels(role) {
+		if err := h.openChannel(ctx, e, uid); err != nil {
+			return Installed{}, err
+		}
 	}
 	err = launchd.Start(ctx, daemon(role), h.options()...)
 	if err == nil {
@@ -83,10 +91,68 @@ func (h daemons) install(ctx context.Context, role state.Role) (Installed, error
 	return Installed{Unit: p.Plist, State: p.State}, nil
 }
 
+// channels are the local channels of the service of a role.
+func (h daemons) channels(role state.Role) []localipc.ServiceEndpoint {
+	return []localipc.ServiceEndpoint{h.endpoint(role), h.users()}
+}
+
+const (
+	dscl        = "/usr/bin/dscl"
+	dseditgroup = "/usr/sbin/dseditgroup"
+)
+
+// openChannel prepares the group and the folder of a channel for the service with the user ID uid. The account joins the
+// group, because only a member can give the socket to it.
+func (h daemons) openChannel(ctx context.Context, e localipc.ServiceEndpoint, uid int) error {
+	gid, err := h.groupID(ctx, e.Group)
+	if err != nil {
+		if _, err := h.run(ctx, dseditgroup, "-o", "create", e.Group); err != nil {
+			return err
+		}
+		if gid, err = h.groupID(ctx, e.Group); err != nil {
+			return err
+		}
+	}
+	if _, err := h.run(ctx, dseditgroup, "-o", "checkmember", "-m", e.ServiceUser, e.Group); err != nil {
+		if _, err := h.run(ctx, dseditgroup, "-o", "edit", "-a", e.ServiceUser, "-t", "user", e.Group); err != nil {
+			return err
+		}
+	}
+	// Only root can change the folder above, so this one is no link of somebody else.
+	if err := os.Mkdir(e.Dir, 0o750); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	dir, err := os.OpenRoot(e.Dir)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	return errors.Join(h.chown(dir, ".", uid, gid), dir.Chmod(".", 0o750))
+}
+
+// groupID asks the directory itself: the system remembers for a while that it did not find a group.
+func (h daemons) groupID(ctx context.Context, name string) (int, error) {
+	out, err := h.run(ctx, dscl, ".", "-read", "/Groups/"+name, "PrimaryGroupID")
+	if err != nil {
+		return 0, err
+	}
+	_, id, _ := strings.Cut(out, "PrimaryGroupID:")
+	return strconv.Atoi(strings.TrimSpace(id))
+}
+
 // remove gives the state to root, because the account of the service goes away and its ID becomes free for others.
 func (h daemons) remove(ctx context.Context, role state.Role) (string, error) {
+	for _, e := range h.channels(role) {
+		// A membership that outlives the account does no harm, and the next setup renews it.
+		_, _ = h.run(ctx, dseditgroup, "-o", "edit", "-d", e.ServiceUser, "-t", "user", e.Group)
+	}
 	if err := launchd.Remove(ctx, Name(role), h.options()...); err != nil {
 		return "", err
+	}
+	for _, e := range h.channels(role) {
+		if err := os.RemoveAll(e.Dir); err != nil {
+			return "", err
+		}
 	}
 	dir := h.paths(role).State
 	return dir, h.own(dir, 0)
@@ -116,7 +182,7 @@ func (h host) own(dir string, id int) error {
 			linked = errors.Join(linked, fmt.Errorf("%s in %s has several names", name, dir))
 			return nil
 		}
-		return h.chown(root, name, id)
+		return h.chown(root, name, id, id)
 	})
 	return errors.Join(err, linked)
 }

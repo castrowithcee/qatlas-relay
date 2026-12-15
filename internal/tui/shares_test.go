@@ -173,12 +173,13 @@ func TestSharesNeedAClientToManage(t *testing.T) {
 	src := twoShares()
 	m := newTestModel(t, state.RoleClient)
 	m.shares.src = src
+	group, _ := control.Access(state.RoleClient)
 	for _, c := range []struct {
 		service service.Condition
 		access  service.Access
 		want    string
-	}{{service.Stopped, "", "The client does not run."}, {service.Running, "", "managed only under"},
-		{service.Running, service.Denied, "sudo usermod -aG qrelay"}} {
+	}{{service.Stopped, "", "The client does not run."},
+		{service.Running, service.Denied, "members of the group " + group}} {
 		m.infos[0].Service, m.infos[0].Access = c.service, c.access
 		settle(m, press(m, "1"))
 		settle(m, press(m, "2"))

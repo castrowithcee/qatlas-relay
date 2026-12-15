@@ -32,7 +32,7 @@ type host struct {
 	lookupID   func(id string) (*user.User, error)
 	groups     func(name string) (*user.Group, error)
 	memberOf   func(u *user.User) ([]string, error) // IDs of the groups of u
-	chown      func(dir *os.Root, name string, id int) error
+	chown      func(dir *os.Root, name string, uid, gid int) error
 	poll       time.Duration           // between two looks at a service that starts
 	secure     func(path string) error // refuses a file that others than administrators can replace
 	user       func() (userManager, error)
@@ -72,7 +72,7 @@ type manager interface {
 func thisHost() host {
 	h := host{goos: runtime.GOOS, root: os.Getenv(state.RootEnv), run: runCommand, admin: isAdmin, executable: os.Executable,
 		lookup: user.Lookup, lookupID: user.LookupId, endpoint: control.ServiceEndpoint, users: control.UsersEndpoint, groups: user.LookupGroup, memberOf: (*user.User).GroupIds, poll: 500 * time.Millisecond, secure: onlyAdminsChange, replaced: ownReplaced, user: signedIn, installAs: installAsUser, elevate: runElevated,
-		chown: func(dir *os.Root, name string, id int) error { return dir.Lchown(name, id, id) }}
+		chown: func(dir *os.Root, name string, uid, gid int) error { return dir.Lchown(name, uid, gid) }}
 	if h.root != "" {
 		h.endpoint = func(role state.Role) localipc.ServiceEndpoint {
 			e := control.ServiceEndpoint(role)
@@ -101,9 +101,6 @@ func runCommand(ctx context.Context, name string, args ...string) (string, error
 	}
 	return stdout.String(), nil
 }
-
-// hasChannel says whether the services are managed over a local channel on this system.
-func (h host) hasChannel() bool { return h.goos == "linux" }
 
 // under returns the POSIX path p below the root of h.
 func (h host) under(p string) string {

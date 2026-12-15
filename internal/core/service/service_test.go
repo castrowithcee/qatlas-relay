@@ -82,14 +82,6 @@ func (f *fakeHost) take() []string {
 	return calls
 }
 
-func wantCode(t *testing.T, err error, code output.Code) {
-	t.Helper()
-	var e *core.Error
-	if !errors.As(err, &e) || e.Code != code || e.NextStep == "" {
-		t.Fatalf("want the code %s with a next step, got %v", code, err)
-	}
-}
-
 func TestUnitsPassTheRules(t *testing.T) {
 	for _, role := range roles {
 		text, err := unit(role)

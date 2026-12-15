@@ -3,6 +3,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	"github.com/castrowithcee/qatlas-kit/sysservice/launchd"
@@ -52,8 +54,12 @@ func daemonHost(t *testing.T) (*fakeHost, launchd.Paths) {
 	t.Helper()
 	f := newFakeHost(t)
 	f.goos, f.show = "darwin", launchdRunning
-	f.chown = func(_ *os.Root, name string, id int) error {
-		f.calls = append(f.calls, "chown "+strconv.Itoa(id)+" "+name)
+	f.chown = func(_ *os.Root, name string, uid, gid int) error {
+		call := "chown " + strconv.Itoa(uid)
+		if gid != uid {
+			call += ":" + strconv.Itoa(gid)
+		}
+		f.calls = append(f.calls, call+" "+name)
 		return nil
 	}
 	p := daemons{f.host}.paths(state.RoleClient)
@@ -83,6 +89,50 @@ func TestLaunchdUpdate(t *testing.T) {
 	}
 	if got, want := f.take(), []string{"/bin/launchctl kickstart -k system/qrelay"}; !slices.Equal(got, want) {
 		t.Fatalf("commands %q, want %q", got, want)
+	}
+}
+
+func TestLaunchdChannel(t *testing.T) {
+	f, _ := daemonHost(t)
+	e := localipc.ServiceEndpoint{Dir: filepath.Join(f.root, "var", "db", "qrelay-admins"), ServiceUser: "_qrelay", Group: "qrelay-admins"}
+	var group string
+	record := f.run
+	f.run = func(ctx context.Context, name string, args ...string) (string, error) {
+		_, _ = record(ctx, name, args...)
+		switch {
+		case name == dscl && group == "", args[1] == "checkmember" && !strings.Contains(group, "member"):
+			return "", errors.New("exit status 64")
+		case name == dscl:
+			return "PrimaryGroupID: 501\n", nil
+		case args[1] == "create":
+			group = "empty"
+		case args[1] == "edit":
+			group = "with member"
+		}
+		return "", nil
+	}
+	const read, check = dscl + " . -read /Groups/qrelay-admins PrimaryGroupID", dseditgroup + " -o checkmember -m _qrelay qrelay-admins"
+	for _, want := range [][]string{
+		{read, dseditgroup + " -o create qrelay-admins", read, check,
+			dseditgroup + " -o edit -a _qrelay -t user qrelay-admins", "chown 300:501 ."},
+		{read, check, "chown 300:501 ."},
+	} {
+		if err := (daemons{f.host}).openChannel(t.Context(), e, 300); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.take(); !slices.Equal(got, want) {
+			t.Fatalf("commands %q, want %q", got, want)
+		}
+		if info, err := os.Stat(e.Dir); err != nil || info.Mode().Perm() != 0o750 {
+			t.Fatalf("folder %v, err %v", info, err)
+		}
+	}
+	f.endpoint = func(state.Role) localipc.ServiceEndpoint { return e }
+	if _, err := f.remove(t.Context(), state.RoleClient); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := exists(e.Dir); ok || err != nil {
+		t.Fatalf("the folder of the channel is left, err %v", err)
 	}
 }
 

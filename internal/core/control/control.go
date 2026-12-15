@@ -8,6 +8,7 @@ package control
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -200,12 +201,11 @@ func ask(conn net.Conn, in *bufio.Reader, op Operation, arguments any) (json.Raw
 			return nil, err
 		}
 	}
-	if err := write(conn, req); err != nil {
-		return nil, noAnswer(err)
-	}
+	// A role that refuses the caller answers without reading the request.
+	unsent := write(conn, req)
 	var got answer
 	if err := read(in, &got); err != nil {
-		return nil, noAnswer(err)
+		return nil, noAnswer(cmp.Or(unsent, err))
 	}
 	if got.Error != nil {
 		return nil, got.Error

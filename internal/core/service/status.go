@@ -136,7 +136,7 @@ func (h host) askService(ctx context.Context, r *RoleInfo) {
 	if r.Service != NotInstalled {
 		r.Start = AtBoot
 	}
-	if r.Service != Running || !h.hasChannel() {
+	if r.Service != Running {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
