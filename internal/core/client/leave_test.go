@@ -1,12 +1,16 @@
 package client_test
 
 import (
+	"context"
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/handshake"
+	"github.com/castrowithcee/qatlas-relay/internal/core/link"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
@@ -16,8 +20,15 @@ import (
 // wantOutside checks that the server turns the key of a machine away.
 func wantOutside(t *testing.T, r *relay, key protocol.PrivateKey) {
 	t.Helper()
-	session, _ := open(t, r, key, protocol.IntentLogin)
-	<-session.Done()
+	ctx, cancel := context.WithTimeout(t.Context(), testwait.Scaled(wait))
+	defer cancel()
+	conn, _, err := link.Dial(ctx, "http://"+r.addr, http.DefaultTransport, handshake.Config{Key: key, Intent: protocol.IntentLogin})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The refusal may arrive before anything can be sent.
+	session := mux.New(conn, mux.Config{Client: true})
+	testwait.Until(t, wait, "the refusal", func() bool { return session.Err() != nil })
 	var ended *mux.Error
 	if err := session.Err(); !errors.As(err, &ended) || !ended.Remote || ended.Code != protocol.CodeNotAdmitted {
 		t.Fatalf("got %v", err)
