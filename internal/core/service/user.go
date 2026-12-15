@@ -118,15 +118,26 @@ func (h host) setUpForUser(ctx context.Context, m userManager) error {
 		}
 		return e
 	}
-	if err := m.Restart(ctx); err != nil {
+	if err := h.startUserClient(ctx, m); err != nil {
 		return userSetupFailed(err)
 	}
 	return nil
 }
 
+// startUserClient starts the client or starts it again.
+func (h host) startUserClient(ctx context.Context, m userManager) error {
+	if h.goos == "linux" {
+		// systemd refuses the sixth start within ten seconds. It reports an error for a unit without starts.
+		_, _ = h.run(ctx, "systemctl", "--user", "reset-failed", program+".service")
+	}
+	return m.Restart(ctx)
+}
+
 func (h host) awaitUserClient(ctx context.Context) error {
 	for range 60 {
-		if h.userClientAnswers(ctx) {
+		// A client that found an update goes on as the new program, which does not answer this one. Nothing but a client
+		// that runs replaces the program here.
+		if h.userClientAnswers(ctx) || h.replaced() {
 			return nil
 		}
 		select {
@@ -194,7 +205,7 @@ func (h host) restartUserClient(ctx context.Context, executable string) error {
 	if !s.Installed || !s.Running {
 		return nil
 	}
-	if err := m.Restart(ctx); err != nil {
+	if err := h.startUserClient(ctx, m); err != nil {
 		return fmt.Errorf("restart the client of the signed-in user: %w", err)
 	}
 	return nil

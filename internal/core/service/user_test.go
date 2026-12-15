@@ -23,6 +23,7 @@ type fakeUser struct {
 	stop      func() // nil while the client does not run
 	starts    int
 	fail      error
+	silent    bool // the client runs, but does not answer this program
 }
 
 func (f *fakeUser) Paths() userservice.Paths { return f.paths }
@@ -37,6 +38,10 @@ func (f *fakeUser) Install(context.Context) error {
 
 func (f *fakeUser) Restart(context.Context) error {
 	f.end()
+	if f.silent {
+		f.starts++
+		return nil
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- Run(ctx, state.RoleClient, state.ModeUser) }()
@@ -79,6 +84,7 @@ func userClientHost(t *testing.T) (host, *fakeUser) {
 	}
 	t.Cleanup(f.end)
 	h := thisHost()
+	h.run = func(context.Context, string, ...string) (string, error) { return "", nil }
 	h.poll = 20 * time.Millisecond
 	h.executable = func() (string, error) { return f.paths.Program, nil }
 	h.replaced = func() bool { return false }
@@ -153,6 +159,15 @@ func TestUpdateRestartsTheClientOfTheUser(t *testing.T) {
 	f.end()
 	updated(f.paths.Program, 2) // a stopped one stays stopped
 	wantOwn(t, h, Stopped, AtSignIn, "")
+}
+
+func TestTheClientUpdatesItselfDuringItsSetup(t *testing.T) {
+	h, f := userClientHost(t)
+	f.silent = true
+	h.replaced = func() bool { return f.starts > 0 }
+	if _, err := h.installForUser(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestRefusedSetupForTheUser(t *testing.T) {
