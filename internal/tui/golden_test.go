@@ -11,14 +11,14 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-var update = flag.Bool("update", false, "rewrite the golden files")
+var updateGoldens = flag.Bool("update", false, "rewrite the golden files")
 
 // checkGolden compares the screen of m, without escape sequences, with the golden file name.
 func checkGolden(t *testing.T, name string, m *model) {
 	t.Helper()
 	got := ansi.Strip(m.view) + "\n"
 	golden := filepath.Join("testdata", name+".golden")
-	if *update {
+	if *updateGoldens {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
 			t.Fatal(err)
 		}

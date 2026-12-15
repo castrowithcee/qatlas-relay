@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/castrowithcee/qatlas-relay/internal/version"
 )
 
 func run(t *testing.T, args ...string) (int, string, string) {
@@ -20,12 +22,12 @@ func run(t *testing.T, args ...string) (int, string, string) {
 
 func TestVersion(t *testing.T) {
 	code, out, _ := run(t, "version")
-	if code != 0 || out != "qrelay "+version+"\n" {
+	if code != 0 || out != "qrelay "+version.Version+"\n" {
 		t.Fatalf("code %d, output %q", code, out)
 	}
 	code, out, _ = run(t, "--output", "json", "version")
 	var got map[string]string
-	if err := json.Unmarshal([]byte(out), &got); code != 0 || err != nil || got["version"] != version {
+	if err := json.Unmarshal([]byte(out), &got); code != 0 || err != nil || got["version"] != version.Version {
 		t.Fatalf("code %d, output %q, err %v", code, out, err)
 	}
 }

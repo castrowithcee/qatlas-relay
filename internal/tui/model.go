@@ -44,6 +44,7 @@ type model struct {
 
 	width, height int
 	help          *kit.Help
+	updates       updates
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -88,7 +89,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame = text, kit.NewFrame(m.keys, text)
-	return nil
+	return m.rebuildUpdates()
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -102,14 +103,15 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
+	load := m.loadUpdates()
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.nextStatus())
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.nextStatus(), load)
 	}
-	return m.nextStatus()
+	return tea.Batch(m.nextStatus(), load)
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cmd := m.handle(msg)
+	cmd := tea.Batch(m.handle(msg), m.loadUpdates())
 	m.refresh()
 	return m, cmd
 }
@@ -141,6 +143,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if m.help != nil {
 			m.help.Paste(msg.Content)
 		}
+	case releasesMsg, targetMsg, installedMsg:
+		return m.handleUpdates(msg)
 	case tea.MouseMsg:
 		if res := m.mouse.Handle(msg); res.Handled {
 			return m.pointer(res)
@@ -159,10 +163,19 @@ func (m *model) takeTerminalColors() {
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	if m.help != nil {
 		if msg.String() == "ctrl+c" {
-			return tea.Quit
+			return m.quitNow()
 		}
 		m.helpDone(m.help.Update(msg))
 		return nil
+	}
+	if m.updates.ask != nil {
+		if msg.String() == "ctrl+c" {
+			return m.quitNow()
+		}
+		return m.answerUpdate(m.updates.ask.Update(msg))
+	}
+	if open, handled := m.listKey(msg); handled {
+		return m.chooseRelease(open)
 	}
 	if action, ok := m.keys.Match(msg, kit.InputNavigation); ok {
 		return m.run(action, kit.KeyName(msg))
@@ -176,6 +189,8 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 		m.help.Wheel(res.WheelSteps)
 	case m.help != nil:
 		m.helpDone(m.help.Click(res))
+	case m.updates.ask != nil || m.listActive() && (res.WheelSteps != 0 || res.Item != ""):
+		return m.updatesPointer(res)
 	case res.Action != "":
 		return m.run(res.Action, "")
 	case res.Tab != "":
@@ -196,7 +211,9 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	m.message = nil
 	switch action {
 	case actQuit, actForceQuit:
-		return tea.Quit
+		return m.quitNow()
+	case actReload, actEnter:
+		return m.updatesAction(action)
 	case actPage:
 		if n, err := strconv.Atoi(key); err == nil && n >= 1 && n <= len(m.shown) {
 			m.open(m.shown[n-1].id)
@@ -260,17 +277,19 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := []kit.Hint{
-		{Action: actTheme, Label: textKeyTheme, Priority: 2},
-		{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
-		{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
-		{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways},
-	}
+	footer := append(m.updatesHints(),
+		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
+		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
+		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
+		kit.Hint{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways})
 	focus := kit.ZoneTabs
 	if len(m.shown) > 1 {
 		focus = kit.ZoneSubtabs
 		footer = append(footer, kit.Hint{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
 			kit.Hint{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation})
+	}
+	if m.listActive() {
+		focus = kit.ZoneRows
 	}
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
@@ -292,20 +311,30 @@ func (m *model) refresh() {
 		return
 	}
 	spec := m.frameSpec()
-	spec.Workspace = m.pageText(m.frame.Workspace(spec).Width)
+	room := m.frame.Workspace(spec)
+	var inside []kit.Target
+	if showsUpdates(m.page) {
+		spec.Workspace, inside = m.updatesPage(room)
+	} else {
+		p := m.shown[m.index()]
+		spec.Workspace = m.wrapped(m.text.Lookup(p.text)+m.serviceText(p), room.Width)
+	}
 	view, targets := m.frame.Render(m.styles, spec)
-	if m.help != nil {
-		view, targets = m.drawHelp(spec, view)
+	targets = append(targets, inside...)
+	switch {
+	case m.help != nil:
+		view, targets = m.drawOver(m.help, m.help.Input(), spec, view)
+	case m.updates.ask != nil:
+		view, targets = m.drawOver(m.updates.ask, m.updates.ask.Input(), spec, view)
 	}
 	m.view = m.styles.Paint(view, m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
 }
 
-// pageText is the text of the open page, wrapped with a margin.
-func (m *model) pageText(width int) string {
+// wrapped is the text of a page, wrapped with a margin.
+func (m *model) wrapped(text string, width int) string {
 	lines := []string{""}
-	p := m.shown[m.index()]
-	for _, par := range strings.Split(m.text.Lookup(p.text)+m.serviceText(p), "\n") {
+	for _, par := range strings.Split(text, "\n") {
 		for _, line := range kit.Wrap(par, width-4) {
 			lines = append(lines, "  "+line)
 		}
