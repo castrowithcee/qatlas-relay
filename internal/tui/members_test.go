@@ -176,3 +176,16 @@ func TestGoldenMembers(t *testing.T) {
 		}
 	}
 }
+
+// Moving the mark leaves the list open; only enter goes on to the rights.
+func TestMarkAnotherMember(t *testing.T) {
+	m := membersModel(t, ada(), "1")
+	typed(m, tea.KeyDown)
+	if id, _ := m.members.people.Selected(); m.showsMemberRights() || id != "FFFFF-GGGGG-HHHHH-IIIII-JJJJJ" {
+		t.Fatalf("the mark is on %s, the rights show: %v", id, m.showsMemberRights())
+	}
+	typed(m, tea.KeyEnter)
+	if !m.showsMemberRights() {
+		t.Fatal("enter does not open the rights")
+	}
+}

@@ -266,8 +266,10 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	action, ok := m.keys.Match(msg, kit.InputNavigation)
 	// Left and right change the page, since no list has groups.
 	if list, open := m.rows(); list != nil && action != actLeft && action != actRight {
-		if id, handled := list.Update(msg); handled {
+		if id, handled := list.Update(msg); handled && id != "" {
 			return open(id)
+		} else if handled {
+			return nil
 		}
 	}
 	if ok {
@@ -287,8 +289,9 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 	case list != nil && res.WheelSteps != 0:
 		list.Wheel(res.WheelSteps)
 	case list != nil && res.Item != "":
-		id, _ := list.Click(res)
-		return open(id)
+		if id, _ := list.Click(res); id != "" {
+			return open(id)
+		}
 	case res.Action != "":
 		return m.run(res.Action, "")
 	case res.Tab != "":
