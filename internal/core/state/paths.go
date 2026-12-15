@@ -7,6 +7,8 @@ import (
 	"runtime"
 
 	"github.com/castrowithcee/qatlas-kit/sysservice"
+	"github.com/castrowithcee/qatlas-kit/sysservice/launchd"
+	"github.com/castrowithcee/qatlas-kit/sysservice/winservice"
 )
 
 // RootEnv names a folder that is prepended to every state path, for tests and scenarios.
@@ -68,35 +70,40 @@ func Dir(role Role, mode Mode) (string, error) {
 		return "", fmt.Errorf("unknown role %q", role)
 	}
 	var dir string
+	var err error
 	switch mode {
 	case ModeUser:
-		base, err := userDir()
-		if err != nil {
-			return "", err
-		}
-		dir = filepath.Join(base, string(role))
+		dir, err = userDir()
+		dir = filepath.Join(dir, string(role))
 	case ModeSystem:
-		dir = systemDir(runtime.GOOS, role, os.Getenv("ProgramData"))
+		dir, err = systemDir(runtime.GOOS, role)
 	default:
 		return "", fmt.Errorf("unknown mode %q", mode)
+	}
+	if err != nil {
+		return "", err
 	}
 	return underRoot(dir)
 }
 
-// systemDir returns the folder of a system service. Under Linux the roles are two services with their own
-// users, so each has the state folder that systemd manages for its service.
-func systemDir(goos string, role Role, programData string) string {
+// ServiceName returns the name of the system service of a role. Its account and its folders are named after it.
+func ServiceName(role Role) string {
+	if role == RoleServer {
+		return program + "-server"
+	}
+	return program
+}
+
+// systemDir returns the state folder of a system service. The roles are two services with their own accounts, so
+// each has the folder that the kit gives its service.
+func systemDir(goos string, role Role) (string, error) {
+	name := ServiceName(role)
 	switch goos {
 	case "windows":
-		if programData == "" {
-			programData = `C:\ProgramData`
-		}
-		return filepath.Join(programData, program, string(role))
+		p, err := winservice.ServicePaths(program, name)
+		return p.State, err
 	case "darwin":
-		return filepath.Join("/Library/Application Support", program, string(role))
+		return filepath.FromSlash(launchd.ServicePaths(program, name).State), nil
 	}
-	if role == RoleServer {
-		return filepath.FromSlash(sysservice.ServicePaths(program, program+"-server").State)
-	}
-	return filepath.FromSlash(sysservice.InstallPaths(program).State)
+	return filepath.FromSlash(sysservice.ServicePaths(program, name).State), nil
 }

@@ -316,8 +316,14 @@ func (m *model) sharesText() string {
 	p := &m.shares
 	if _, ok := m.managedClient(); !ok {
 		for _, i := range m.infos {
-			if i.Role == state.RoleClient && i.Access == service.Denied {
+			switch {
+			case i.Role != state.RoleClient:
+			case i.Access == service.Denied:
 				return text + "\n\n" + m.text.Lookup(textManageDenied, control.Group, control.JoinCommand)
+			case i.Service == service.Running && i.Err != nil:
+				return text + "\n\n" + m.text.Lookup(textSharesFailed, i.Err.Error())
+			case i.Service == service.Running:
+				return text + "\n\n" + m.text.Lookup(textSharesNoChannel)
 			}
 		}
 		return text + "\n\n" + m.text.Lookup(textSharesNoClient)

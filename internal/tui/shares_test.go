@@ -173,12 +173,17 @@ func TestSharesNeedAClientToManage(t *testing.T) {
 	src := twoShares()
 	m := newTestModel(t, state.RoleClient)
 	m.shares.src = src
-	for access, want := range map[service.Access]string{"": "The client does not run.", service.Denied: "sudo usermod -aG qrelay"} {
-		m.infos[0].Access = access
+	for _, c := range []struct {
+		service service.Condition
+		access  service.Access
+		want    string
+	}{{service.Stopped, "", "The client does not run."}, {service.Running, "", "managed only under"},
+		{service.Running, service.Denied, "sudo usermod -aG qrelay"}} {
+		m.infos[0].Service, m.infos[0].Access = c.service, c.access
 		settle(m, press(m, "1"))
 		settle(m, press(m, "2"))
 		press(m, "n")
-		wantScreen(t, m, want)
+		wantScreen(t, m, c.want)
 	}
 	if src.lists != 0 || m.shares.form != nil {
 		t.Fatal("a client out of reach was asked")

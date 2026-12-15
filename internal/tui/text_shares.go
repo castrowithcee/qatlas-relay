@@ -6,6 +6,7 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 const (
 	textSharesNone        kit.TextID = "relay.shares.none"
 	textSharesNoClient    kit.TextID = "relay.shares.noclient"
+	textSharesNoChannel   kit.TextID = "relay.shares.nochannel"
 	textSharesFailed      kit.TextID = "relay.shares.failed"
 	textShareName         kit.TextID = "relay.share.name"
 	textShareNameHint     kit.TextID = "relay.share.name.hint"
@@ -29,6 +30,7 @@ func englishShares() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textSharesNone:        "This machine shares nothing.",
 		textSharesNoClient:    "The client does not run. Start it to see and change what it shares.",
+		textSharesNoChannel:   "A client that runs as a service of the system can be managed only under Linux so far.",
 		textSharesFailed:      "The shared services cannot be read: %s\nTry again with {reload}.",
 		textShareName:         "Name",
 		textShareNameHint:     "Use lower-case letters, digits and single hyphens, such as ssh or web-2.",
@@ -53,6 +55,7 @@ func germanShares() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textSharesNone:        "Dieser Rechner gibt nichts frei.",
 		textSharesNoClient:    "Der Client läuft nicht. Starte ihn, um Freigaben zu sehen und zu ändern.",
+		textSharesNoChannel:   "Ein Client, der als Systemdienst läuft, lässt sich bisher nur unter Linux verwalten.",
 		textSharesFailed:      "Die Freigaben lassen sich nicht lesen: %s\nVersuche es mit {reload} erneut.",
 		textShareName:         "Name",
 		textShareNameHint:     "Nutze Kleinbuchstaben, Ziffern und einzelne Bindestriche, etwa ssh oder web-2.",

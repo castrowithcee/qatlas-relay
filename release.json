@@ -5,7 +5,8 @@
   "manpageCommand": ["go", "run", ".", "manpage", "--dir", "{dir}"],
   "files": [
     {"source": "internal/core/service/units/qrelay.service", "path": "lib/systemd/system/qrelay.service"},
-    {"source": "internal/core/service/units/qrelay-server.service", "path": "lib/systemd/system/qrelay-server.service"}
+    {"source": "internal/core/service/units/qrelay-server.service", "path": "lib/systemd/system/qrelay-server.service"},
+    {"source": "internal/core/service/units/qrelay.plist", "path": "Library/LaunchDaemons/qrelay.plist"}
   ],
   "installer": {
     "displayName": "Qatlas Relay",

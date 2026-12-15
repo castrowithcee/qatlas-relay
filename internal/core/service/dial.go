@@ -11,11 +11,19 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
+// errNoChannel refuses to manage a client service on a system where it has no local channel.
+var errNoChannel = &core.Error{Code: output.CodeInvalidRequest,
+	Message:  "a client that runs as a service of the system can be managed only under Linux so far",
+	NextStep: "Run the client for the signed-in user to manage it."}
+
 // DialClient returns the way to the running client of mode.
 func DialClient(mode state.Mode) control.Dialer { return thisHost().dialClient(mode) }
 
 func (h host) dialClient(mode state.Mode) control.Dialer {
-	if mode == state.ModeSystem {
+	switch {
+	case mode == state.ModeSystem && !h.hasChannel():
+		return func(context.Context) (net.Conn, error) { return nil, errNoChannel }
+	case mode == state.ModeSystem:
 		return control.DialService(h.endpoint)
 	}
 	return func(ctx context.Context) (net.Conn, error) {
@@ -51,6 +59,8 @@ func managed(infos []RoleInfo) (state.Mode, error) {
 			modes = append(modes, i.Mode)
 		case i.Access == Denied:
 			refused = i.Err
+		case i.Service == Running && i.Err == nil && refused == nil:
+			refused = errNoChannel
 		}
 	}
 	switch {
