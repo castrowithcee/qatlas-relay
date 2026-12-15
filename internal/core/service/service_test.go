@@ -349,17 +349,9 @@ func TestServe(t *testing.T) {
 // listenAnywhere makes the server take a free port of loopback.
 func listenAnywhere(t *testing.T, mode state.Mode) {
 	t.Helper()
-	store, err := state.Open(state.RoleServer, mode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer store.Close()
-	settings, err := server.LoadSettings(t.Context(), store)
-	if err == nil {
-		settings.Listen = "127.0.0.1:0"
-		err = server.SaveSettings(t.Context(), store, settings)
-	}
-	if err != nil {
+	config := server.DefaultConfig()
+	config.Listen = "127.0.0.1:0"
+	if err := server.SaveConfig(mode, config); err != nil {
 		t.Fatal(err)
 	}
 }

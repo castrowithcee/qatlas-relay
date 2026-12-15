@@ -108,7 +108,8 @@ relay_setup() {
 		rm -rf "${work:?}/nodes/$node"
 	done
 	relay_addr=127.0.0.1:$(free_ports 1)
-	relay_key=$(node_run server "$standin" server-key "$relay_addr") || fail "the server was not prepared"
+	node_run server "$standin" listen "$relay_addr" || fail "the server got no address"
+	relay_key=$(node_run server "$standin" server-key) || fail "the server was not prepared"
 }
 
 # relay_join <client> ties a client to the server and prints its key; relay_admit <client> <key> lets it in.

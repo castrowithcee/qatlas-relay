@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -43,6 +44,10 @@ func Open(role Role, mode Mode) (*Store, error) {
 
 func open(dir string, role Role, migrations fs.FS) (*Store, error) {
 	path := filepath.Join(dir, dbFile)
+	// Before the migrations, which would change a database of the other role.
+	if err := checkExisting(path, role); err != nil {
+		return nil, err
+	}
 	opts := sqlite.Options{Migrations: migrations, Label: string(role)}
 	db, err := sqlite.Open(path, opts)
 	// Two first calls can race for the same new folder; the loser finds it on the next try.
@@ -59,6 +64,23 @@ func open(dir string, role Role, migrations fs.FS) (*Store, error) {
 		return nil, errors.Join(err, db.Close())
 	}
 	return &Store{db: db, dir: dir}, nil
+}
+
+// checkExisting refuses a database that says it belongs to the other role. Whatever cannot be read is left to Open.
+func checkExisting(path string, role Role) error {
+	if _, err := os.Stat(path); err != nil {
+		return nil
+	}
+	db, err := sql.Open("sqlite", readOnlyURI(path))
+	if err != nil {
+		return nil
+	}
+	defer db.Close()
+	var refused *sqlite.Error
+	if err := checkRole(context.Background(), db, role); errors.As(err, &refused) {
+		return err
+	}
+	return nil
 }
 
 // checkRole refuses a database that belongs to the other role, for example after a file was copied by hand.

@@ -83,6 +83,18 @@ func Dir(role Role, mode Mode) (string, error) {
 	return underRoot(dir)
 }
 
+// ConfigDir returns the folder with the configuration of a role, which a service only reads. Where the system has no
+// folder of its own for it, it is the folder of the state.
+func ConfigDir(role Role, mode Mode) (string, error) {
+	if mode != ModeSystem || runtime.GOOS != "linux" {
+		return Dir(role, mode)
+	}
+	if role == RoleServer {
+		return underRoot(filepath.FromSlash(sysservice.ServicePaths(program, program+"-server").Config))
+	}
+	return underRoot(filepath.FromSlash(sysservice.InstallPaths(program).Config))
+}
+
 // systemDir returns the folder of a system service. Under Linux the roles are two services with their own
 // users, so each has the state folder that systemd manages for its service.
 func systemDir(goos string, role Role, programData string) string {
