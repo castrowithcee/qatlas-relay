@@ -73,14 +73,19 @@ func TestSystemDir(t *testing.T) {
 	}{
 		{"linux", RoleClient, "/var/lib/qrelay"},
 		{"linux", RoleServer, "/var/lib/qrelay-server"},
-		{"darwin", RoleClient, "/Library/Application Support/qrelay/client"},
-		{"darwin", RoleServer, "/Library/Application Support/qrelay/server"},
-		{"windows", RoleClient, "/data/qrelay/client"},
-		{"windows", RoleServer, "/data/qrelay/server"},
+		{"darwin", RoleClient, "/var/db/qrelay"},
+		{"darwin", RoleServer, "/var/db/qrelay-server"},
+		// Only Windows itself knows where its folders lie.
+		{"windows", RoleClient, "/ProgramData/qrelay/state"},
+		{"windows", RoleServer, "/ProgramData/qrelay-server/state"},
 	}
 	for _, c := range cases {
-		if got := filepath.ToSlash(systemDir(c.goos, c.role, "/data")); got != c.want {
-			t.Errorf("%s %s: got %s, want %s", c.goos, c.role, got, c.want)
+		if c.goos == "windows" && runtime.GOOS != "windows" {
+			continue
+		}
+		got, err := systemDir(c.goos, c.role)
+		if got = filepath.ToSlash(got[len(filepath.VolumeName(got)):]); err != nil || got != c.want {
+			t.Errorf("%s %s: got %s, want %s, err %v", c.goos, c.role, got, c.want, err)
 		}
 	}
 }

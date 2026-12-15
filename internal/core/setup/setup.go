@@ -54,7 +54,7 @@ type Result struct {
 type machine struct {
 	proxies    proxy.Host
 	changeable func() error
-	installed  func() bool
+	installed  func(ctx context.Context) bool
 	install    func(ctx context.Context) error // also restarts a service that runs
 	remove     func(ctx context.Context) (string, error)
 	freePort   func(ip string) (string, error)
@@ -65,8 +65,8 @@ type machine struct {
 }
 
 func thisMachine() machine {
-	return machine{proxies: proxy.ThisHost(), changeable: service.Changeable,
-		installed: func() bool { return service.IsInstalled(state.RoleServer) },
+	return machine{proxies: proxy.ThisHost(), changeable: Check,
+		installed: func(ctx context.Context) bool { return service.IsInstalled(ctx, state.RoleServer) },
 		install: func(ctx context.Context) error {
 			_, err := service.Install(ctx, state.RoleServer, true)
 			return err
@@ -76,7 +76,7 @@ func thisMachine() machine {
 }
 
 // Check reports why the server cannot be set up here by the person who asks, or nil.
-func Check() error { return service.Changeable() }
+func Check() error { return service.Changeable(state.RoleServer) }
 
 // Prepare works out the setup and changes nothing.
 func Prepare(ctx context.Context, r Request) (Plan, error) { return thisMachine().prepare(ctx, r) }
@@ -108,7 +108,7 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 	}
 	next := old
 	next.Domain, next.Proxies = r.Domain, p.Sources
-	if next.Listen, err = m.listen(old, p.Listen); err != nil {
+	if next.Listen, err = m.listen(ctx, old, p.Listen); err != nil {
 		return Plan{}, err
 	}
 	for _, name := range []struct {
@@ -142,8 +142,8 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 }
 
 // listen keeps the port of a server that is set up already; another program has not taken that one.
-func (m machine) listen(old server.Config, ip string) (string, error) {
-	if host, port, err := net.SplitHostPort(old.Listen); err == nil && host == ip && m.installed() {
+func (m machine) listen(ctx context.Context, old server.Config, ip string) (string, error) {
+	if host, port, err := net.SplitHostPort(old.Listen); err == nil && host == ip && m.installed(ctx) {
 		return net.JoinHostPort(ip, port), nil
 	}
 	return m.freePort(ip)
@@ -170,7 +170,7 @@ func (m machine) apply(ctx context.Context, p Plan, confirmed bool) (Result, err
 	if err := m.changeable(); err != nil {
 		return Result{}, err
 	}
-	first := !m.installed()
+	first := !m.installed(ctx)
 	back := func(reason error) error { return m.back(context.WithoutCancel(ctx), p, first, reason) }
 	if err := server.SaveConfig(state.ModeSystem, p.Config); err != nil {
 		return Result{}, err

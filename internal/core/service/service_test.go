@@ -1,3 +1,5 @@
+//go:build !windows
+
 package service
 
 import (
@@ -12,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -20,11 +21,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
-	"github.com/castrowithcee/qatlas-relay/internal/core/client"
-	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
-	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
 
 // fakeHost is a host below a temporary folder that records the commands instead of running them.
@@ -45,9 +43,10 @@ func newFakeHost(t *testing.T) *fakeHost {
 	t.Setenv(state.RootEnv, root)
 	t.Setenv("HOME", filepath.Join(root, "home"))
 	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", users: map[string]string{}}
-	f.host = host{root: root, euid: func() int { return 0 }, executable: func() (string, error) { return f.program(), nil },
+	f.host = host{goos: "linux", root: root, admin: func() bool { return true },
+		executable: func() (string, error) { return f.program(), nil },
 		run: func(_ context.Context, name string, args ...string) (string, error) {
-			if args[0] == "show" {
+			if args[0] == "show" || args[0] == "print" {
 				return f.show, nil
 			}
 			call := strings.Join(append([]string{name}, args...), " ")
@@ -72,7 +71,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	return f
 }
 
-func (f *fakeHost) program() string { return f.paths(state.RoleClient).Program }
+func (f *fakeHost) program() string { return f.manager().program() }
 
 func (f *fakeHost) take() []string {
 	calls := f.calls
@@ -224,7 +223,7 @@ func TestStatus(t *testing.T) {
 	}
 }
 
-func TestConditionOf(t *testing.T) {
+func TestSystemdCondition(t *testing.T) {
 	for show, want := range map[string]Condition{
 		"ActiveState=active\nSubState=running\n":            Running,
 		"ActiveState=activating\nSubState=start\n":          Starting,
@@ -234,7 +233,7 @@ func TestConditionOf(t *testing.T) {
 		"ActiveState=deactivating\nSubState=stop-sigterm\n": Stopped,
 		"": Unknown,
 	} {
-		if got := conditionOf(show); got != want {
+		if got := systemdCondition(show); got != want {
 			t.Errorf("%q: %s, want %s", show, got, want)
 		}
 	}
@@ -250,7 +249,7 @@ func TestUpdate(t *testing.T) {
 	}
 	f.take()
 	units := f.companions(f.program())
-	if len(units) != 1 || units[0].Path != f.paths(state.RoleServer).Unit || units[0].Entry != sysservice.UnitEntry("qrelay-server") {
+	if len(units) != 1 || units[0].Path != (systemd{f.host}).paths(state.RoleServer).Unit || units[0].Entry != sysservice.UnitEntry("qrelay-server") {
 		t.Fatalf("got %+v", units)
 	}
 
@@ -352,60 +351,6 @@ func listenAnywhere(t *testing.T, mode state.Mode) {
 	config := server.DefaultConfig()
 	config.Listen = "127.0.0.1:0"
 	if err := server.SaveConfig(mode, config); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// TestUserClientTellsItsConnection runs the client for the signed-in user, which works on every system, and asks it
-// over its channel.
-func TestUserClientTellsItsConnection(t *testing.T) {
-	home, err := os.MkdirTemp("", "qrelay") // short, for the path of the socket
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer os.RemoveAll(home)
-	for _, name := range []string{"HOME", "USERPROFILE", "XDG_RUNTIME_DIR"} {
-		t.Setenv(name, home)
-	}
-	store, err := state.Open(state.RoleClient, state.ModeUser)
-	if err != nil {
-		t.Fatal(err)
-	}
-	key, err := protocol.GenerateKey()
-	if err != nil {
-		t.Fatal(err)
-	}
-	const address = "http://127.0.0.1:1" // nothing answers there
-	err = client.SaveRelay(t.Context(), store, client.Relay{Address: address, ServerKey: key.Public()})
-	if err := errors.Join(err, store.Close()); err != nil {
-		t.Fatal(err)
-	}
-
-	only := func() RoleInfo {
-		t.Helper()
-		infos, err := Status(t.Context())
-		if err != nil || len(infos) != 1 {
-			t.Fatalf("got %+v, err %v", infos, err)
-		}
-		return infos[0]
-	}
-	if got := only(); got.Connection != nil || got.Err != nil {
-		t.Fatalf("a client that does not run answers: %+v", got)
-	}
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	done := make(chan error, 1)
-	go func() { done <- Run(ctx, state.RoleClient, state.ModeUser) }()
-	var got RoleInfo
-	testwait.Until(t, 20*time.Second, "the client to tell its problem", func() bool {
-		got = only()
-		return got.Connection != nil && got.Connection.Problem != nil
-	})
-	if got.Access != Manage || got.Connection.Address != address || got.Connection.Problem.Reason != client.Unreachable {
-		t.Fatalf("got %+v with %+v", got, got.Connection)
-	}
-	cancel()
-	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
 }

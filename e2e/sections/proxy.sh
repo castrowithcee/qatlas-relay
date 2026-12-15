@@ -2,13 +2,13 @@
 # was, and the removal leaves no trace. The workflow installs Caddy. Changes the system itself, so it runs only on a CI
 # machine under Linux.
 section_proxy() {
-	if [ "$(uname -s)" != Linux ]; then
+	if [ "$system" != linux ]; then
 		echo "e2e: skipped, the server role is supported only under Linux"
 		return 0
 	fi
-	[ "${CI:-}" = true ] || fail "the section proxy changes the system and runs only in CI"
+	system_only_ci proxy
 	command -v caddy >/dev/null || fail "Caddy is not installed"
-	system_install
+	sudo install -m 0755 "$qrelay" "$system_qrelay"
 	domain=relay.localhost # Caddy makes its own certificate for such a name
 	echo "127.0.0.1 $domain" | sudo tee -a /etc/hosts >/dev/null
 	other=127.0.0.1:$(free_ports 1)

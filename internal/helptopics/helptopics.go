@@ -50,8 +50,8 @@ For one version, such as a release candidate, set QRELAY_VERSION, for example
 QRELAY_VERSION=v1.2.3-rc.1, in front of sh or as $env:QRELAY_VERSION.
 
 For the whole system, only if every user of the machine shall have qrelay or it
-runs as a service of the system. This needs administrator rights, also for every
-update:
+runs as a service of the system under Linux. This needs administrator rights,
+also for every update:
 
   curl -fsSL https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.sh | sudo env QRELAY_INSTALL_PREFIX=/usr/local sh
 

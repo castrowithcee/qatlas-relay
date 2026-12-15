@@ -67,7 +67,7 @@ func newFakeMachine(t *testing.T) *fakeMachine {
 				return "", nil
 			}},
 		changeable: func() error { return nil },
-		installed:  func() bool { return f.isSetUp },
+		installed:  func(context.Context) bool { return f.isSetUp },
 		install: func(context.Context) error {
 			f.calls = append(f.calls, "install")
 			if f.failStart {

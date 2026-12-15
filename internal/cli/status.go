@@ -28,8 +28,8 @@ the system; the column service then says what that service does. The state of a
 service is readable for its own user and the administrator only; for anyone
 else the column error says so.
 
-The column manage says whether you may manage the client service. Root may, and
-every member of the group ` + control.Group + `. Join it and sign in again:
+The column manage says, under Linux, whether you may manage the client service.
+Root may, and every member of the group ` + control.Group + `. Join it and sign in again:
 
   ` + control.JoinCommand + `
 
