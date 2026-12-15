@@ -21,6 +21,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 )
 
 const (
@@ -39,6 +40,8 @@ const OpStatus Operation = "status"
 type Status struct {
 	// Format is the version of the database format in use.
 	Format int `json:"format"`
+	// Connection is what the client does about its connection to the relay.
+	Connection client.Status `json:"connection"`
 }
 
 type request struct {

@@ -111,20 +111,31 @@ it. A later install continues with it.`,
 }
 
 func newServiceRunCommand() *cobra.Command {
-	return &cobra.Command{
+	var modeName string
+	cmd := &cobra.Command{
 		Use:   "run client|server",
 		Short: "Work as the service of a role; systemd calls this",
-		Args:  cobra.ExactArgs(1),
+		Long: `Work as the service of a role until it is stopped. systemd calls this.
+
+With --mode user it runs in the foreground for the signed-in user, with the
+state of that user and without administrator rights.`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
 			if err != nil {
 				return failure(err)
 			}
+			mode, err := service.ParseMode(modeName)
+			if err != nil {
+				return failure(err)
+			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return service.Run(ctx, role)
+			return service.Run(ctx, role, mode)
 		},
 	}
+	cmd.Flags().StringVar(&modeName, "mode", string(state.ModeSystem), "On whose behalf the role runs: system or user")
+	return cmd
 }
 
 // failure gives an error of the core its code and next step in the diagnostic.

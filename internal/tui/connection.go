@@ -1,0 +1,70 @@
+package tui
+
+import (
+	kit "github.com/castrowithcee/qatlas-kit/tui"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+)
+
+// statusText is what the status page of the client shows: its connection, or what will be here without a running client.
+func (m *model) statusText(p page) string {
+	if p.id == "client-status" {
+		for _, i := range m.infos {
+			if i.Role == p.role && i.Connection != nil {
+				return m.connectionText(*i.Connection)
+			}
+		}
+	}
+	return m.text.Lookup(p.text)
+}
+
+func (m *model) connectionText(s client.Status) string {
+	text := m.text.Lookup(textConnectionUnset)
+	switch s.Phase {
+	case client.Connected:
+		return m.text.Lookup(textConnectionConnected, s.Relay) + "\n" + m.text.Lookup(textConnectionAddress, s.Address)
+	case client.Connecting:
+		text = m.text.Lookup(textConnectionConnecting, s.Address)
+	case client.Waiting, client.Removed:
+		text = m.text.Lookup(textConnectionLost, s.Address)
+	}
+	if s.Problem != nil {
+		text += "\n\n" + m.problemText(*s.Problem)
+	}
+	if s.Retry != nil {
+		text += "\n" + m.text.Lookup(textConnectionRetry, s.Retry.Local().Format("15:04:05"))
+	}
+	return text
+}
+
+func (m *model) problemText(p client.Problem) string {
+	switch p.Reason {
+	case client.Unreachable:
+		return m.text.Lookup(textProblemUnreachable, p.Detail)
+	case client.WrongServer:
+		return m.text.Lookup(textProblemWrongServer)
+	case client.NotAdmitted:
+		return m.text.Lookup(textProblemNotAdmitted)
+	case client.TooMany:
+		return m.text.Lookup(textProblemTooMany)
+	case client.ClientTooOld:
+		return m.neededRelease(textProblemClientTooOld, p)
+	case client.ServerTooOld:
+		return m.neededRelease(textProblemServerTooOld, p)
+	case client.Replaced:
+		return m.text.Lookup(textProblemReplaced)
+	case client.Gone:
+		return m.text.Lookup(textProblemRemoved)
+	case client.Stopping:
+		return m.text.Lookup(textProblemStopping)
+	}
+	return m.text.Lookup(textProblemOther, p.Detail)
+}
+
+func (m *model) neededRelease(id kit.TextID, p client.Problem) string {
+	text := m.text.Lookup(id)
+	if p.Release != "" {
+		text += "\n" + m.text.Lookup(textNeededRelease, p.Release)
+	}
+	return text
+}
