@@ -40,7 +40,7 @@ These commands need the running client and the right to manage it, see
 qrelay status.`,
 	}
 	dial := clientFlag(cmd)
-	cmd.AddCommand(newRightListCommand(program, dial), newRightGiveCommand(program, dial),
+	cmd.AddCommand(newRightListCommand(program, dial), newPeopleCommand(program, dial), newRightGiveCommand(program, dial), newGiveGroupCommand(program, dial),
 		newRevokeCommand(program, dial, state.RoleClient), newComparedCommand(program, dial))
 	return cmd
 }
@@ -125,8 +125,8 @@ func newRightGiveCommand(program *cobracli.Program, dial finder) *cobra.Command 
 from one of them.
 
 PERSON is the contact text that the other person sends you; "qrelay contact"
-shows it there. Somebody you see already, because a right connects you, you can
-also name by the name or the security code.
+shows it there. Somebody you see already, see "qrelay right people", you can also
+name by the name or the security code.
 
   qrelay right give ssh qrelayperson1.AbC...
   qrelay right give web Ada --machine laptop

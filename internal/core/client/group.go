@@ -4,6 +4,10 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 )
 
 // Person is somebody else whom this machine sees: the operator, or a person whom a right or a group connects with it.
@@ -18,6 +22,24 @@ type Group struct {
 	Name string `json:"name"`
 	// People are the persons in the group except the own one.
 	People []Party `json:"people"`
+}
+
+// Group finds a group by its name that has somebody to give a right to.
+func (r Rights) Group(name string) (Group, error) {
+	var found []Group
+	for _, g := range r.Groups {
+		if g.Name == strings.TrimSpace(name) {
+			found = append(found, g)
+		}
+	}
+	switch {
+	case len(found) != 1:
+		return Group{}, &core.Error{Code: output.CodeNotFound, Message: "there is no group by this name that you can choose",
+			NextStep: "See the groups with: qrelay right people"}
+	case len(found[0].People) == 0:
+		return Group{}, &core.Error{Code: output.CodeNotFound, Message: "nobody else is in this group", NextStep: "Choose another group or a person."}
+	}
+	return found[0], nil
 }
 
 func byName(a, b Party) int {
