@@ -117,7 +117,7 @@ func (h Host) installable(ctx context.Context, kind Kind) error {
 			NextStep: "Install and start Caddy, Traefik or nginx yourself, then repeat the command without --install."}
 	}
 	for _, port := range []string{"443", "80"} {
-		if owners := h.owners(ctx, port); len(owners) > 0 {
+		if owners := h.Owners(ctx, port); len(owners) > 0 {
 			return &core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("port %s is in use by %s", port, strings.Join(owners, ", ")),
 				NextStep: "A reverse proxy needs the ports 80 and 443. Stop this program, then repeat the command."}
 		}

@@ -24,8 +24,23 @@ type Config struct {
 	// Proxies are the networks of the reverse proxy in front of the server. Only its word about the source of a
 	// connection counts.
 	Proxies []netip.Prefix `json:"proxies"`
+	// Direct is a server that has port 443 to itself and gets its certificate on its own.
+	Direct bool `json:"direct,omitempty"`
 	// Route is what the setup changed in the reverse proxy, nil without one.
 	Route *proxy.Record `json:"route,omitempty"`
+	// Parked is the way through the proxy that lost port 443, kept to switch back.
+	Parked *Parked `json:"parked,omitempty"`
+}
+
+// Parked is a stopped proxy whose route to the relay is still in place, with the part of the configuration for it.
+type Parked struct {
+	Proxy   proxy.Stopped  `json:"proxy"`
+	Domain  string         `json:"domain"`
+	Listen  string         `json:"listen"`
+	Sources []netip.Prefix `json:"sources"`
+	// Entry is the address on which the proxy takes HTTPS connections.
+	Entry string       `json:"entry"`
+	Route proxy.Record `json:"route"`
 }
 
 // configFormat is the version of the file. A newer one is not read.
@@ -40,6 +55,9 @@ const configName = "server.json"
 
 // DefaultPort is the port of the listener unless another program has it.
 const DefaultPort = 4480
+
+// DirectListen is the address of a server that has port 443 to itself.
+const DirectListen = ":443"
 
 // DefaultConfig makes a server that only this machine reaches.
 func DefaultConfig() Config {

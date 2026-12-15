@@ -40,7 +40,7 @@ auto_update, update_waiting_since, while streams run through this machine, and
 update_problem. "qrelay update auto" switches the automatic updates.
 
 For a server it tells how the clients reach it, in JSON in the columns domain,
-proxy and listen.`
+port_443, proxy and listen. port_443 is relay or proxy.`
 
 func newStatusCommand(program *cobracli.Program) *cobra.Command {
 	return &cobra.Command{
@@ -60,7 +60,7 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 			if program.Format() != output.FormatTable {
 				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
 					"update_needed", "update", "auto_update", "update_waiting_since", "update_problem",
-					"domain", "proxy", "listen")
+					"domain", "port_443", "proxy", "listen")
 			}
 			for _, i := range infos {
 				row := statusRow(i)
@@ -178,8 +178,11 @@ func addServer(row output.Row, s *server.Config) {
 	if s.Domain != "" {
 		row["domain"] = s.Domain
 	}
-	if s.Route != nil {
-		row["proxy"] = string(s.Route.Kind)
+	switch {
+	case s.Direct:
+		row["port_443"] = port443("")
+	case s.Route != nil:
+		row["proxy"], row["port_443"] = string(s.Route.Kind), port443(string(s.Route.Kind))
 	}
 }
 
@@ -190,7 +193,9 @@ func writeServers(w io.Writer, infos []service.RoleInfo) error {
 			continue
 		}
 		text := "The server has no domain yet. Set it up with: sudo qrelay server setup <domain>"
-		if s := i.Server; s.Domain != "" && s.Route != nil {
+		if s := i.Server; s.Domain != "" && s.Direct {
+			text = fmt.Sprintf("Clients reach the server at https://%s. It has port 443 to itself.", s.Domain)
+		} else if s.Domain != "" && s.Route != nil {
 			text = fmt.Sprintf("Clients reach the server at https://%s through %s. It listens on %s.", s.Domain, s.Route.Kind, s.Listen)
 		}
 		if _, err := fmt.Fprintf(w, "\n%s\n", text); err != nil {

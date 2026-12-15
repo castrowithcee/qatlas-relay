@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -29,21 +30,23 @@ const (
 	Caddy   Kind = "caddy"
 	Traefik Kind = "traefik"
 	Nginx   Kind = "nginx"
+	// Any stands for whichever proxy there is.
+	Any Kind = "any"
 )
 
 var kinds = []Kind{Caddy, Traefik, Nginx}
 
-// ParseKind returns the proxy named s; empty stands for whichever runs.
+// ParseKind returns the proxy named s; empty stands for no choice.
 func ParseKind(s string) (Kind, error) {
 	if s == "" {
 		return "", nil
 	}
-	for _, k := range kinds {
+	for _, k := range append([]Kind{Any}, kinds...) {
 		if string(k) == s {
 			return k, nil
 		}
 	}
-	return "", &core.Error{Code: output.CodeUsage, Message: "unknown reverse proxy \"" + s + "\"", NextStep: "Use caddy, traefik or nginx."}
+	return "", &core.Error{Code: output.CodeUsage, Message: "unknown reverse proxy \"" + s + "\"", NextStep: "Use caddy, traefik, nginx or any."}
 }
 
 // Process is a running program as the kernel shows it.
@@ -75,6 +78,8 @@ type Host struct {
 	Processes func() ([]Process, error)
 	// Cgroup returns the control group of any process.
 	Cgroup func(pid int) (string, error)
+	// Leaving are programs that give up their ports before a proxy starts, so they do not count as their owners.
+	Leaving []string
 	// Releases is where Traefik publishes its program, and HTTP fetches it.
 	Releases string
 	HTTP     *http.Client
@@ -134,8 +139,7 @@ func processes() ([]Process, error) {
 }
 
 func isProxy(name string) bool {
-	k, err := ParseKind(name)
-	return err == nil && k != ""
+	return slices.Contains(kinds, Kind(name))
 }
 
 func readProcess(dir string, pid int, name string) (Process, error) {

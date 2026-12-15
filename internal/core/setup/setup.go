@@ -24,13 +24,15 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
-// Request is what a person decides about the server. Only Domain is needed.
+// Request is what a person decides about the server. The first setup needs only Domain, a later one keeps what is not
+// given. At most one of Proxy, Install and Direct says who serves port 443.
 type Request struct {
 	Domain   string
 	Relay    string // name of the relay; the domain where empty
 	Operator string
-	Proxy    proxy.Kind // whichever runs where empty
-	Install  proxy.Kind // installs this one where none runs
+	Proxy    proxy.Kind // the one that runs or was stopped for another way
+	Install  proxy.Kind // installs this one
+	Direct   bool       // the relay has port 443 to itself
 	// Certificate, Key and Resolver are for proxy.Route.
 	Certificate, Key, Resolver string
 }
@@ -38,15 +40,20 @@ type Request struct {
 // Plan is a server that is not set up yet. Nobody but this package makes one.
 type Plan struct {
 	Config server.Config
-	Route  proxy.Plan
-	old    server.Config
-	route  proxy.Route
+	// Route is empty for a server that has port 443 to itself and for a proxy that starts again.
+	Route proxy.Plan
+	// Stops is the proxy that gives up port 443, and Starts one that takes it again.
+	Stops, Starts *proxy.Stopped
+
+	old   server.Config
+	route proxy.Route
+	entry string // address on which this machine reaches port 443
 }
 
 // Result is a server after its setup.
 type Result struct {
 	Address string
-	Proxy   string
+	Proxy   string // empty for a server that has port 443 to itself
 	Listen  string
 	// Warning is why the route could not be checked up to the relay, empty after a full check.
 	Warning string
@@ -95,37 +102,37 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 	if err := m.changeable(); err != nil {
 		return Plan{}, err
 	}
-	r.Domain = strings.ToLower(strings.TrimSpace(r.Domain))
-	route := proxy.Route{Domain: r.Domain, Certificate: r.Certificate, Key: r.Key, Resolver: r.Resolver}
-	if err := route.Check(); err != nil {
-		return Plan{}, err
-	}
 	old, err := server.LoadConfig(state.ModeSystem)
 	if err != nil {
 		return Plan{}, err
 	}
-	next := old
-	next.Domain = r.Domain
-	if err := r.names(old, &next); err != nil {
+	if r.Domain = strings.ToLower(strings.TrimSpace(r.Domain)); r.Domain == "" {
+		r.Domain = old.Domain
+	}
+	route := proxy.Route{Domain: r.Domain, Certificate: r.Certificate, Key: r.Key, Resolver: r.Resolver}
+	if err := route.Check(); err != nil {
 		return Plan{}, err
 	}
-	plan, err := m.planRoute(ctx, r, old, &route)
-	if err != nil {
+	p := Plan{Config: old, old: old, route: route}
+	p.Config.Domain = r.Domain
+	if err := r.names(old, &p.Config); err != nil {
 		return Plan{}, err
 	}
-	next.Listen, next.Proxies, next.Route = route.Target, plan.Proxy.Sources, &plan.Record
-	if plan.Install != nil {
-		next.Route = nil // known as soon as the proxy runs
+	if err := m.choose(ctx, r, &p); err != nil {
+		return Plan{}, err
 	}
-	return Plan{Config: next, Route: plan, old: old, route: route}, nil
+	return p, nil
 }
 
 // planRoute finds the proxy or plans its installation, and sets the target of the route.
 func (m machine) planRoute(ctx context.Context, r Request, old server.Config, route *proxy.Route) (proxy.Plan, error) {
-	if r.Install != "" && r.Proxy != "" {
-		return proxy.Plan{}, &core.Error{Code: output.CodeUsage, Message: "a proxy is either used or installed", NextStep: "Use --proxy or --install, not both."}
-	}
 	p, err := m.proxies.Find(ctx, r.Proxy)
+	if err == nil && old.Route != nil && p.Kind == old.Route.Kind && p.Container == old.Route.Container && r.Install != "" {
+		if p.Kind == r.Install {
+			return proxy.Plan{}, &core.Error{Code: output.CodeInvalidRequest, Message: p.String() + " serves the relay already", NextStep: "Nothing has to be installed."}
+		}
+		err = &proxy.NoneError{} // it makes room
+	}
 	if r.Install == "" {
 		if err == nil {
 			route.Target, err = m.listen(ctx, old, p.Listen)
@@ -218,32 +225,29 @@ func (m machine) apply(ctx context.Context, p Plan, confirmed bool) (Result, err
 
 // carryOut makes the changes of a plan and adds the way back of each one to done.
 func (m machine) carryOut(ctx context.Context, p Plan, done *proxy.Steps) (Result, error) {
+	if p.Stops != nil {
+		if err := m.proxies.Stop(ctx, *p.Stops); err != nil {
+			return Result{}, err
+		}
+		done.Add(func(ctx context.Context) error { return m.proxies.Start(ctx, *p.Stops) })
+	}
 	key, err := m.start(ctx, p, done)
 	if err != nil {
 		return Result{}, err
 	}
-	if p.Route.Install != nil {
-		if p, err = m.bringProxy(ctx, p, done); err != nil {
-			return Result{}, err
-		}
-	}
-	if err := m.proxies.Apply(ctx, p.Route); err != nil {
+	if p, err = m.enter(ctx, p, done); err != nil {
 		return Result{}, err
 	}
-	done.Add(func(ctx context.Context) error { return m.proxies.Undo(ctx, p.Route) })
-	out := Result{Address: "https://" + p.Config.Domain, Proxy: p.Route.Proxy.String(), Listen: p.Config.Listen}
-	if out.Warning, err = m.checkRoute(ctx, p, key); err != nil {
+	out := Result{Address: "https://" + p.Config.Domain, Proxy: p.Way(), Listen: p.Config.Listen}
+	if out.Warning, err = m.checkWay(ctx, p, key); err != nil {
 		return Result{}, err
 	}
-	if old := p.old.Route; old != nil && old.File != p.Config.Route.File {
-		if err := m.proxies.Remove(ctx, *old); err != nil {
-			out.Warning = strings.TrimSpace(out.Warning + fmt.Sprintf(" The route in %s could not be removed: %v", old.Kind, err))
-		}
-	}
+	out.Warning = strings.TrimSpace(out.Warning + " " + m.dropRoutes(ctx, p.old, p.Config))
 	return out, nil
 }
 
-// start brings the service up with the new configuration and returns the key of the relay.
+// start brings the service up with the new configuration and returns the key of the relay. A server that has port 443
+// to itself tells its key only there.
 func (m machine) start(ctx context.Context, p Plan, done *proxy.Steps) (protocol.PublicKey, error) {
 	if m.installed(ctx) {
 		done.Add(func(ctx context.Context) error {
@@ -257,6 +261,9 @@ func (m machine) start(ctx context.Context, p Plan, done *proxy.Steps) (protocol
 	}
 	if err := m.install(ctx); err != nil {
 		return protocol.PublicKey{}, err
+	}
+	if p.Config.Direct {
+		return protocol.PublicKey{}, nil
 	}
 	key, err := m.await(ctx, "http://"+p.Config.Listen, "")
 	if err != nil {
@@ -293,17 +300,24 @@ func (m machine) bringProxy(ctx context.Context, p Plan, done *proxy.Steps) (Pla
 	return p, server.SaveConfig(state.ModeSystem, p.Config)
 }
 
-// checkRoute connects to the relay through the proxy. Without a certificate it only returns a warning.
-func (m machine) checkRoute(ctx context.Context, p Plan, key protocol.PublicKey) (warning string, err error) {
-	found, err := m.await(ctx, "https://"+p.Config.Domain, p.Route.Proxy.Entry)
+// checkWay connects to the relay as a client does. Without a certificate it only returns a warning.
+func (m machine) checkWay(ctx context.Context, p Plan, key protocol.PublicKey) (warning string, err error) {
+	found, err := m.await(ctx, "https://"+p.Config.Domain, p.entry)
 	if err != nil && untested(err) {
+		if p.Config.Direct {
+			return "The relay runs, but there is no certificate for " + p.Config.Domain +
+				" yet. Make sure that the domain leads to this machine and that port 443 is open, then run the setup again to check.", nil
+		}
 		return "The route is in place, but the proxy has no certificate for " + p.Config.Domain +
 			" yet. Make sure that the domain leads to this machine, then run the setup again to check.", nil
 	}
-	if err == nil && found == key {
+	if err == nil && (found == key || p.Config.Direct) {
 		return "", nil
 	}
-	reason := &core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("%s does not pass WebSocket connections on to the relay", p.Route.Proxy),
+	if p.Config.Direct {
+		return "", fmt.Errorf("the relay does not answer on port 443: %w", err)
+	}
+	reason := &core.Error{Code: output.CodeInvalidRequest, Message: p.Way() + " does not pass WebSocket connections on to the relay",
 		NextStep: "The route was removed again. Make sure that the proxy reaches " + p.Config.Listen + ", also through a firewall, then repeat the command."}
 	if err != nil {
 		reason.Message += ": " + err.Error()
@@ -372,18 +386,45 @@ func (m machine) removeAll(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if config.Route != nil {
-		if err := m.proxies.Remove(ctx, *config.Route); err != nil {
-			return "", err
+	if config.Direct && config.Parked != nil {
+		return m.removeDirect(ctx, config)
+	}
+	if left := routes(config); len(left) > 0 {
+		for _, r := range left {
+			if err := m.proxies.Remove(ctx, r); err != nil {
+				return "", err
+			}
 		}
-		// A later attempt must not look for the route again.
-		config.Route = nil
+		// A later attempt must not look for the routes again.
+		config.Route, config.Parked = nil, nil
 		if err := server.SaveConfig(state.ModeSystem, config); err != nil {
 			return "", err
 		}
 	}
 	dir, err := m.remove(ctx)
 	if err != nil {
+		return "", err
+	}
+	return dir, server.RemoveConfig(state.ModeSystem)
+}
+
+// removeDirect removes a server that took port 443 from a proxy, and gives the port back. The configuration goes last,
+// so a proxy that does not start can be fixed and the removal repeated.
+func (m machine) removeDirect(ctx context.Context, config server.Config) (string, error) {
+	dir, err := state.Dir(state.RoleServer, state.ModeSystem)
+	if err != nil {
+		return "", err
+	}
+	if m.installed(ctx) {
+		if dir, err = m.remove(ctx); err != nil {
+			return "", err
+		}
+	}
+	if err := m.proxies.Start(ctx, config.Parked.Proxy); err != nil {
+		return "", &core.Error{Code: output.CodeRuntime, Message: fmt.Sprintf("the server is removed, but the proxy that had port 443 before did not come back: %v", err),
+			NextStep: "Fix the cause, then repeat the command. It also takes the route to the relay out of the proxy."}
+	}
+	if err := m.proxies.Remove(ctx, config.Parked.Route); err != nil {
 		return "", err
 	}
 	return dir, server.RemoveConfig(state.ModeSystem)

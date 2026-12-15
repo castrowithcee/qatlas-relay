@@ -1,5 +1,5 @@
 # proxy: the server is set up behind the Caddy of the machine, a client logs in through it, a refusing Caddy stays as it
-# was, and the removal leaves no trace. The workflow installs Caddy. Changes the system itself, so it runs only on a CI
+# was, the server takes port 443 itself and gives it back, and the removal leaves no trace. The workflow installs Caddy. Changes the system itself, so it runs only on a CI
 # machine under Linux.
 section_proxy() {
 	if [ "$system" != linux ]; then
@@ -16,6 +16,8 @@ section_proxy() {
 	sudo install -m 0644 "$work/Caddyfile" /etc/caddy/Caddyfile
 	sudo systemctl restart caddy || fail "Caddy does not start"
 
+	proxy_authority
+
 	expect_fail sudo "$system_qrelay" server setup "$domain" </dev/null
 	[ ! -e /var/lib/qrelay-server ] || fail "a server exists without a confirmation"
 	proxy_untouched
@@ -28,7 +30,7 @@ section_proxy() {
 	case $out in *warning*) fail "the setup could not check the route: $out" ;; esac
 	[ "$(curl -fsS "http://$other/")" = "other site" ] || fail "the other site is gone"
 	out=$("$system_qrelay" --output json status) || fail "qrelay status exited non-zero"
-	case $out in *'"domain":"relay.localhost","proxy":"caddy","listen":"127.0.0.1:'*) ;; *) fail "the status does not tell the route: $out" ;; esac
+	case $out in *'"domain":"relay.localhost","port_443":"proxy","proxy":"caddy","listen":"127.0.0.1:'*) ;; *) fail "the status does not tell the route: $out" ;; esac
 
 	proxy_client
 
@@ -40,11 +42,14 @@ section_proxy() {
 	sudo sed -i '$d' /etc/caddy/Caddyfile
 	wait_for 60 "client-a to come back" client_is client-a connected
 
+	proxy_switch
+
 	node_stop client-a
 	sudo "$system_qrelay" service remove server || fail "the server was not removed"
 	proxy_untouched
 	[ "$(curl -fsS "http://$other/")" = "other site" ] || fail "the other site is gone after the removal"
-	sudo rm -f "$proxy_standin"
+	[ ! -e "$proxy_socket" ] || fail "the socket of port 443 is left"
+	sudo rm -rf "$proxy_standin" /etc/systemd/system/qrelay-server.service.d
 	system_remove
 }
 
@@ -58,8 +63,62 @@ proxy_client() {
 	a=$(node_run client-a "$standin" join "https://$domain" "$key") || fail "client-a was not prepared"
 	sudo -u qrelay-server env STANDIN_MODE=system "$proxy_standin" admit "$a" client-a || fail "client-a was not admitted"
 	sudo cat /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt >"$work/caddy-root.crt" || fail "Caddy has no root certificate"
-	node_start client-a env SSL_CERT_FILE="$work/caddy-root.crt" "$qrelay" service run client --mode user
+	cat "$work/caddy-root.crt" "$work/acme-root.crt" >"$work/roots.crt"
+	node_start client-a env SSL_CERT_FILE="$work/roots.crt" "$qrelay" service run client --mode user
 	wait_for 60 "client-a to connect through Caddy" client_is client-a connected
+}
+
+proxy_socket=/usr/local/lib/systemd/system/qrelay-server.socket
+
+# proxy_authority runs a certificate authority of the test and makes the server use it instead of Let's Encrypt.
+proxy_authority() {
+	acme=127.0.0.1:$(free_ports 1)
+	node_start acme "$standin" acme "$acme" "$work/acme-root.crt"
+	wait_for 30 "the certificate authority" port_open "$acme"
+	sudo mkdir -p /etc/systemd/system/qrelay-server.service.d
+	printf '[Service]\nEnvironment=QRELAY_ACME_DIRECTORY=http://%s/\n' "$acme" |
+		sudo tee /etc/systemd/system/qrelay-server.service.d/test.conf >/dev/null
+}
+
+# proxy_switch gives port 443 to the relay and back to Caddy. client-a comes back each time.
+proxy_switch() {
+	out=$(sudo "$system_qrelay" --output json server setup --port-443 --yes) || {
+		sudo journalctl --no-pager -n 30 -u caddy -u qrelay-server -u qrelay-server.socket >&2
+		fail "the server did not take port 443: $out"
+	}
+	case $out in *warning* | *'"port_443":"proxy"'*) fail "unexpected answer of the switch: $out" ;; esac
+	proxy_direct
+	wait_for 90 "client-a to come back on port 443" client_is client-a connected
+
+	# Caddy does not start, so port 443 stays with the relay.
+	echo 'broken {' | sudo tee -a /etc/caddy/Caddyfile >/dev/null
+	expect_fail sudo "$system_qrelay" server setup --proxy any --yes
+	proxy_direct
+	sudo sed -i '$d' /etc/caddy/Caddyfile
+	wait_for 90 "client-a to come back after the failed switch" client_is client-a connected
+
+	out=$(sudo "$system_qrelay" --output json server setup --proxy any --yes) || {
+		sudo journalctl --no-pager -n 30 -u caddy -u qrelay-server >&2
+		fail "the server did not go back behind Caddy: $out"
+	}
+	case $out in *warning*) fail "unexpected answer of the switch back: $out" ;; *'"proxy":"caddy"'*) ;; *) fail "unexpected answer of the switch back: $out" ;; esac
+	[ ! -e "$proxy_socket" ] || fail "the relay kept port 443"
+	[ "$(curl -fsS "http://$other/")" = "other site" ] || fail "the other site did not come back"
+	wait_for 90 "client-a to come back through Caddy" client_is client-a connected
+}
+
+# proxy_direct checks that the relay itself answers on port 443, with a certificate of the authority and without rights.
+proxy_direct() {
+	if systemctl is-active --quiet caddy; then fail "Caddy still runs"; fi
+	out=$("$system_qrelay" --output json status) || fail "qrelay status exited non-zero"
+	case $out in *'"port_443":"relay"'*) ;; *) fail "the status does not tell who has port 443: $out" ;; esac
+	code=$(curl -sS -o /dev/null -w '%{http_code}' --cacert "$work/acme-root.crt" "https://$domain/") || {
+		sudo journalctl --no-pager -n 40 -u qrelay-server -u qrelay-server.socket >&2
+		fail "port 443 has no valid certificate"
+	}
+	[ "$code" = 404 ] || fail "port 443 answers $code"
+	pid=$(service_pid qrelay-server)
+	grep -q '^CapEff:[[:space:]]*0*$' "/proc/$pid/status" || fail "the server has capabilities"
 }
 
 proxy_sum() { sudo cat /etc/caddy/Caddyfile /etc/caddy/qrelay.caddy | sha256sum; }

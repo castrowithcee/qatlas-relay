@@ -3,18 +3,18 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Auf diesem Rechner ist noch keine Rolle eingerichtet.                         
-                                                                                
-  Client╔═ Server ═════════════════════════════════════════════════════╗i, die  
-  du aus║ ⚠ Port 443 dieses Rechners bedient kein Reverse Proxy. Einen ║        
-        ║   installieren?                                              ║        
-  Server║                                                              ║        
-  verbin║ Er kommt von seinem Hersteller, auch andere Dienste können   ║        
-        ║ ihn nutzen, und er bleibt, wenn das Relay entfernt wird.     ║        
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Client║ ⚠ Port 443 dieses Rechners bedient kein Reverse Proxy. Einen ║i, die  
+  du aus║   installieren?                                              ║        
+        ║                                                              ║        
+  Server║ Er kommt von seinem Hersteller, auch andere Dienste können   ║        
+  verbin║ ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Gib ║        
+        ║ dem Relay Port 443 nur, wenn ihn sonst nichts braucht.       ║        
   Die me║ Vorher siehst du jede Änderung.                              ║        
         ║                                                              ║        
         ║ [ Caddy installieren ]  [ Traefik installieren ]             ║        
-        ║ [ Abbrechen ]                                                ║        
-        ║ a Caddy installieren  x Traefik installieren  esc Abbrechen  ║        
+        ║ [ Port 443 für das Relay ]  [ Abbrechen ]                    ║        
+        ║ a Caddy inst…  x Traefik ins…  b Port 443 fü…  esc Abbrechen ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 

@@ -48,7 +48,7 @@ type (
 	}
 )
 
-// serverSetup is the state of the setup: first the domain is asked for, then which proxy to install where none runs,
+// serverSetup is the state of the setup: first the domain is asked for, then who serves port 443 where that is open,
 // then the question about the plan.
 type serverSetup struct {
 	src     setupSource
@@ -129,13 +129,17 @@ func (m *model) askDomain(value string) {
 	m.setup.domain = ask
 }
 
-// askInstall lets the person choose the proxy to install.
-func (m *model) askInstall() {
-	ask, err := kit.NewDialog(kit.DialogSpec{
-		Title: textSetupTitle, Question: m.text.Lookup(textSetupNone), Consequence: m.text.Lookup(textSetupChoice),
-		Answers:      []kit.Answer{{Action: actCaddy, Label: textKeyCaddy}, {Action: actTraefik, Label: textKeyTraefik}, {Action: actBack, Label: textCancel}},
-		CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+// askWay lets the person choose who serves port 443: for the first setup what to do without a proxy, later every way.
+func (m *model) askWay(first bool) {
+	spec := kit.DialogSpec{Title: textSetupTitle, Question: m.text.Lookup(textSetupNone), Consequence: m.text.Lookup(textSetupChoice),
+		CloseOutside: actBack, Keys: dialogKeys()}
+	if !first {
+		spec.Question, spec.Consequence = m.text.Lookup(textSetupSwitch), m.text.Lookup(textSetupKeep)
+		spec.Answers = []kit.Answer{{Action: actProxy, Label: textKeyProxy}}
+	}
+	spec.Answers = append(spec.Answers, kit.Answer{Action: actCaddy, Label: textKeyCaddy}, kit.Answer{Action: actTraefik, Label: textKeyTraefik},
+		kit.Answer{Action: actDirect, Label: textKeyDirect}, kit.Answer{Action: actBack, Label: textCancel})
+	ask, err := kit.NewDialog(spec, m.keys, m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -143,32 +147,54 @@ func (m *model) askInstall() {
 	m.setup.choice = ask
 }
 
-// askSetup shows every change and asks for the confirmation.
-func (m *model) askSetup(plan setup.Plan) {
+// setupDetails lists every change of a plan.
+func (m *model) setupDetails(plan setup.Plan) []kit.DialogLine {
 	var details []kit.DialogLine
-	consequence := textSetupConsequence
+	say := func(id kit.TextID, args ...any) {
+		details = append(details, kit.DialogLine{Text: m.text.Lookup(id, args...)})
+	}
+	if plan.Stops != nil {
+		say(textSetupStops, plan.Stops.String())
+	}
+	if plan.Starts != nil {
+		say(textSetupStarts, plan.Starts.String())
+	}
+	if plan.Config.Direct {
+		say(textSetupTerms)
+	}
 	if i := plan.Route.Install; i != nil {
-		consequence = textSetupInstall
-		details = append(details, kit.DialogLine{Text: m.text.Lookup(textSetupInstalls, i.String(), i.Source)})
+		say(textSetupInstalls, i.String(), i.Source)
 		if !i.Updated() {
-			details = append(details, kit.DialogLine{Text: m.text.Lookup(textSetupNoUpdates)})
+			say(textSetupNoUpdates)
 		}
 	}
 	for _, c := range plan.Route.Changes {
 		effect, text := c.Effect()
-		details = append(details, kit.DialogLine{Text: m.text.Lookup(effectText(effect), c.Path)})
+		say(effectText(effect), c.Path)
 		for _, line := range strings.Split(text, "\n") {
 			details = append(details, kit.DialogLine{Prefix: "  ", Text: strings.ReplaceAll(line, "\t", "  "), Style: kit.StyleHint})
 		}
 	}
 	if len(details) == 0 {
-		details = []kit.DialogLine{{Text: m.text.Lookup(textSetupUnchanged)}}
+		say(textSetupUnchanged)
+	}
+	return details
+}
+
+// askSetup shows every change and asks for the confirmation.
+func (m *model) askSetup(plan setup.Plan) {
+	consequence := m.text.Lookup(textSetupConsequence, plan.Way())
+	switch {
+	case plan.Config.Direct:
+		consequence = m.text.Lookup(textSetupDirect)
+	case plan.Route.Install != nil:
+		consequence = m.text.Lookup(textSetupInstall, plan.Way())
 	}
 	ask, err := kit.NewDialog(kit.DialogSpec{
 		Title:       textSetupTitle,
 		Question:    m.text.Lookup(textSetupAsk, plan.Config.Domain),
-		Consequence: m.text.Lookup(consequence, plan.Route.Proxy.String()),
-		Details:     details,
+		Consequence: consequence,
+		Details:     m.setupDetails(plan),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textKeyServer}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
 	}, m.keys, m.text)
@@ -192,7 +218,6 @@ func effectText(e proxy.Effect) kit.TextID {
 // answerSetup takes the answer of the open question.
 func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
 	s := &m.setup
-	installs := map[kit.ActionID]proxy.Kind{actCaddy: proxy.Caddy, actTraefik: proxy.Traefik}
 	if !ok || answer == "" {
 		return nil
 	}
@@ -200,8 +225,13 @@ func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
 	if s.domain != nil {
 		s.request = setup.Request{Domain: s.domain.Value()}
 	}
-	s.request.Install = installs[answer]
+	ways := map[kit.ActionID]setup.Request{actProxy: {Proxy: proxy.Any}, actCaddy: {Install: proxy.Caddy},
+		actTraefik: {Install: proxy.Traefik}, actDirect: {Direct: true}}
+	way := ways[answer]
+	s.request.Proxy, s.request.Install, s.request.Direct = way.Proxy, way.Install, way.Direct
 	asked := s.ask != nil
+	// A server that is set up already can switch, so the person says what to do about port 443.
+	named := s.domain != nil && m.config().Domain != ""
 	s.domain, s.choice, s.ask = nil, nil, nil
 	if answer == actBack {
 		return nil
@@ -212,6 +242,10 @@ func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
 			result, err := src.Apply(context.Background(), plan, true)
 			return setupMsg{result, err}
 		}
+	}
+	if named {
+		m.askWay(false)
+		return nil
 	}
 	s.working = true
 	request := s.request
@@ -228,7 +262,7 @@ func (m *model) handleSetup(msg tea.Msg) tea.Cmd {
 		s.working = false
 		var none *proxy.NoneError
 		if errors.As(msg.err, &none) {
-			m.askInstall()
+			m.askWay(true)
 			return nil
 		}
 		if msg.err != nil {
@@ -283,6 +317,9 @@ func (m *model) setupText() string {
 // operationText tells how the server is reached.
 func (m *model) operationText(i service.RoleInfo) string {
 	c := i.Server
+	if c.Domain != "" && c.Direct {
+		return m.text.Lookup(textOperationAddress, "https://"+c.Domain) + "\n" + m.text.Lookup(textOperationDirect)
+	}
 	if c.Domain == "" || c.Route == nil {
 		return m.text.Lookup(textOperationNone)
 	}

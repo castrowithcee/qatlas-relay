@@ -30,6 +30,7 @@ type Proxy struct {
 	process Process
 	mounts  []mount
 	port    string // the port it uses for HTTPS itself
+	restart string // restart policy of the container
 }
 
 type mount struct{ Source, Destination string }
@@ -53,7 +54,7 @@ func (h Host) Find(ctx context.Context, want Kind) (Proxy, error) {
 		return Proxy{}, err
 	}
 	found, unread := h.candidates(ctx, list)
-	if want != "" {
+	if want != "" && want != Any {
 		found = slices.DeleteFunc(found, func(p Proxy) bool { return p.Kind != want })
 	}
 	switch len(found) {
@@ -101,7 +102,7 @@ func (h Host) candidates(ctx context.Context, list []Process) (found []Proxy, un
 	if len(inside) > 0 {
 		return inside, unread
 	}
-	owners := h.owners(ctx, "443")
+	owners := h.Owners(ctx, "443")
 	return slices.DeleteFunc(outside, func(p Proxy) bool { return len(owners) > 0 && !slices.Contains(owners, string(p.Kind)) }), unread
 }
 
@@ -133,8 +134,14 @@ func (h Host) owners(ctx context.Context, port string) []string {
 type container struct {
 	Name       string
 	State      struct{ Pid int }
-	HostConfig struct{ NetworkMode string }
-	Mounts     []mount
+	HostConfig struct {
+		NetworkMode   string
+		RestartPolicy struct {
+			Name              string
+			MaximumRetryCount int
+		}
+	}
+	Mounts []mount
 
 	NetworkSettings struct {
 		Ports    map[string][]struct{ HostIp, HostPort string }
@@ -143,6 +150,18 @@ type container struct {
 			IPPrefixLen        int
 		}
 	}
+}
+
+// restartPolicy is the policy as docker update takes it.
+func (c container) restartPolicy() string {
+	p := c.HostConfig.RestartPolicy
+	switch {
+	case p.Name == "":
+		return "no"
+	case p.Name == "on-failure" && p.MaximumRetryCount > 0:
+		return fmt.Sprintf("%s:%d", p.Name, p.MaximumRetryCount)
+	}
+	return p.Name
 }
 
 // inspect returns the proxy of a container, or false when the container does not serve port 443 of this machine.
@@ -160,7 +179,8 @@ func (h Host) inspect(ctx context.Context, p Process) (Proxy, bool, error) {
 	if real, err := h.Cgroup(c.State.Pid); err != nil || real != p.Cgroup {
 		return Proxy{}, false, err
 	}
-	out := Proxy{Kind: Kind(p.Name), Container: strings.TrimPrefix(c.Name, "/"), process: p, mounts: c.Mounts}
+	out := Proxy{Kind: Kind(p.Name), Container: strings.TrimPrefix(c.Name, "/"), process: p, mounts: c.Mounts,
+		restart: c.restartPolicy()}
 	if c.HostConfig.NetworkMode == "host" {
 		out.Listen, out.Sources, out.Entry, out.port = "127.0.0.1", loopback, "127.0.0.1:443", "443"
 		return out, true, nil

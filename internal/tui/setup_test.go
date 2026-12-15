@@ -34,6 +34,10 @@ func (f *fakeSetup) Prepare(_ context.Context, r setup.Request) (setup.Plan, err
 	}
 	config := server.DefaultConfig()
 	config.Domain = r.Domain
+	if r.Direct {
+		config.Direct = true
+		return setup.Plan{Config: config, Stops: &proxy.Stopped{Kind: proxy.Caddy, Unit: "caddy.service"}}, nil
+	}
 	if r.Install != "" {
 		return setup.Plan{Config: config, Route: proxy.Plan{Proxy: proxy.Proxy{Kind: r.Install},
 			Install: &proxy.Installation{Kind: r.Install, Version: "v3.0.0", Source: "https://example.org/releases/v3.0.0"},
@@ -123,6 +127,36 @@ func TestGoldenAProxyIsInstalledWhereNoneRuns(t *testing.T) {
 		settle(m, enter(m))
 		if len(src.applied) != 1 || src.applied[0] != "relay.example" {
 			t.Fatalf("applied %v", src.applied)
+		}
+	}
+}
+
+func TestGoldenAServerSwitchesItsWay(t *testing.T) {
+	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
+		m := newTestModel(t)
+		src := &fakeSetup{}
+		m.setup.src, m.prefs.Language = src, lang.pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		config := server.DefaultConfig()
+		config.Domain, config.Route = "relay.example", &proxy.Record{Kind: proxy.Caddy}
+		m.infos = []service.RoleInfo{{Info: state.Info{Role: state.RoleServer, Mode: state.ModeSystem}, Service: service.Running, Server: &config}}
+		m.page = "server-operation"
+		m.startSetup()
+		settle(m, enter(m)) // the domain stays
+		checkGolden(t, "setup-switch."+lang.code, m)
+		settle(m, press(m, "b"))
+		checkGolden(t, "setup-direct."+lang.code, m)
+		config.Direct, config.Route = true, nil
+		infos := m.infos
+		m.load = func(context.Context) ([]service.RoleInfo, error) { return infos, nil }
+		settle(m, enter(m))
+		if len(src.applied) != 1 || src.applied[0] != "relay.example" {
+			t.Fatalf("applied %v", src.applied)
+		}
+		if text := m.operationText(infos[0]); !strings.Contains(text, "Let's Encrypt") {
+			t.Fatalf("the page says %q", text)
 		}
 	}
 }

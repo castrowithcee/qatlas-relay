@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"net"
@@ -79,9 +80,17 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, stream
 	if err != nil {
 		return err
 	}
-	l, err := net.Listen("tcp", settings.Listen)
+	l, err := listenRelay(settings.Config)
 	if err != nil {
 		return err
+	}
+	var certificates *tls.Config
+	if settings.Direct {
+		dir, err := state.Dir(state.RoleServer, mode)
+		if err != nil {
+			return errors.Join(err, l.Close())
+		}
+		certificates = server.Certificates(settings.Domain, dir)
 	}
 	if err := notify("READY=1"); err != nil {
 		return errors.Join(err, l.Close())
@@ -89,7 +98,7 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, stream
 	defer announceStop(ctx)()
 	s := server.New(settings, store, version.Version)
 	s.Gate = streams
-	return s.Serve(ctx, l, nil)
+	return s.Serve(ctx, l, certificates)
 }
 
 // serveClient works as the client whose state is in store and answers on l, if it is not nil.

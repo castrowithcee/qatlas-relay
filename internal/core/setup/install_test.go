@@ -19,12 +19,11 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/castrowithcee/qatlas-kit/output"
-
-	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/acmefake"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/proxy"
@@ -49,7 +48,10 @@ type bareMachine struct {
 	t       *testing.T
 	root    string
 	running []proxy.Process
-	entry   string // where the installed proxy really listens
+	entry   string // where port 443 really is
+	direct  bool   // the relay holds port 443
+	stuck   bool   // no proxy starts
+	refuse  bool   // the relay does not start on port 443
 	broken  bool   // it passes nothing on
 	stop    func() // ends the server, nil while none runs
 }
@@ -59,6 +61,13 @@ func newBareMachine(t *testing.T) *bareMachine {
 	b := &bareMachine{t: t, root: t.TempDir()}
 	t.Setenv(state.RootEnv, b.root)
 	b.put("etc/os-release", "ID=debian\n")
+	ca, err := acmefake.New(func() (net.Conn, error) { return net.Dial("tcp", b.entry) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	authority := httptest.NewServer(ca)
+	t.Cleanup(authority.Close)
+	t.Setenv(server.DirectoryEnv, authority.URL+"/")
 	b.machine = machine{
 		proxies: proxy.Host{Root: b.root, Run: b.run, HTTP: http.DefaultClient, Releases: fakeTraefik(t),
 			Processes: func() ([]proxy.Process, error) { return b.running, nil }},
@@ -68,7 +77,7 @@ func newBareMachine(t *testing.T) *bareMachine {
 		remove: func(context.Context) (string, error) {
 			if b.stop != nil {
 				b.stop()
-				b.stop = nil
+				b.stop, b.direct = nil, false
 			}
 			return "state", nil
 		},
@@ -102,6 +111,7 @@ func (b *bareMachine) put(path, text string) {
 func (b *bareMachine) start(ctx context.Context) error {
 	if b.stop != nil {
 		b.stop()
+		b.direct = false
 	}
 	store, err := state.Open(state.RoleServer, state.ModeSystem)
 	if err != nil {
@@ -111,14 +121,24 @@ func (b *bareMachine) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	l, err := net.Listen("tcp", settings.Listen)
+	address, certificates := settings.Listen, (*tls.Config)(nil)
+	if settings.Direct {
+		if len(b.running) > 0 || b.refuse || address != ":443" {
+			return errors.Join(errors.New("port 443 is taken"), store.Close())
+		}
+		address, certificates = "127.0.0.1:0", server.Certificates(settings.Domain, b.root)
+	}
+	l, err := net.Listen("tcp", address)
 	if err != nil {
 		return err
 	}
+	if b.direct = settings.Direct; b.direct {
+		b.entry = l.Addr().String()
+	}
 	running, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- server.New(settings, store, "v0.1.0").Serve(running, l, nil) }()
-	b.stop = func() { cancel(); _ = errors.Join(<-done, store.Close()) }
+	go func() { done <- server.New(settings, store, "v0.1.0").Serve(running, l, certificates) }()
+	b.stop = sync.OnceFunc(func() { cancel(); _ = errors.Join(<-done, store.Close()) })
 	return nil
 }
 
@@ -126,15 +146,25 @@ func (b *bareMachine) start(ctx context.Context) error {
 func (b *bareMachine) run(_ context.Context, c proxy.Command) (string, error) {
 	line := strings.Join(c.Argv, " ")
 	switch {
+	case c.Argv[0] == "ss" && b.direct:
+		return `users:(("qrelay",pid=9,fd=3),("systemd",pid=1,fd=40))`, nil
+	case c.Argv[0] == "ss" && len(b.running) > 0:
+		return `users:(("` + b.running[0].Name + `",pid=7,fd=3))`, nil
+	case strings.HasPrefix(line, "systemctl is-enabled "):
+		return "enabled\n", nil
 	case strings.HasSuffix(line, "-t any-version caddy"):
 		b.put("etc/caddy/Caddyfile", ":80 {\n}\n")
-		b.serve(proxy.Caddy, "run", "--config", "/etc/caddy/Caddyfile")
-	case line == "systemctl enable --quiet --now traefik":
-		b.serve(proxy.Traefik, "--configFile=/etc/traefik/traefik.yml")
+		return "", b.serve(proxy.Caddy)
+	case strings.HasPrefix(line, "systemctl enable") && b.stuck:
+		return "", errors.New("exit status 1")
+	case line == "systemctl enable --quiet --now caddy.service":
+		return "", b.serve(proxy.Caddy)
+	case strings.HasPrefix(line, "systemctl enable --quiet --now traefik"):
+		return "", b.serve(proxy.Traefik)
 	case strings.HasSuffix(line, " purge caddy"):
 		b.running = nil
 		return "", os.RemoveAll(filepath.Join(b.root, "etc/caddy"))
-	case line == "systemctl disable --quiet --now traefik":
+	case strings.HasPrefix(line, "systemctl disable --quiet --now "):
 		b.running = nil
 	case strings.HasPrefix(line, "id "):
 		return "", errors.New("no such user")
@@ -142,7 +172,15 @@ func (b *bareMachine) run(_ context.Context, c proxy.Command) (string, error) {
 	return "", nil
 }
 
-func (b *bareMachine) serve(kind proxy.Kind, args ...string) {
+// serve starts a proxy that has port 443 from now on.
+func (b *bareMachine) serve(kind proxy.Kind) error {
+	if b.direct || len(b.running) > 0 && b.running[0].Name != string(kind) {
+		return errors.New("port 443 is taken")
+	}
+	args := []string{"run", "--config", "/etc/caddy/Caddyfile"}
+	if kind == proxy.Traefik {
+		args = []string{"--configFile=/etc/traefik/traefik.yml"}
+	}
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		text, _ := os.ReadFile(filepath.Join(b.root, routeOf[kind].file))
 		route := routeOf[kind].text.FindStringSubmatch(string(text))
@@ -156,7 +194,9 @@ func (b *bareMachine) serve(kind proxy.Kind, args ...string) {
 	}))
 	b.t.Cleanup(s.Close)
 	b.entry = s.Listener.Addr().String()
-	b.running = []proxy.Process{{Name: string(kind), Executable: "/usr/bin/" + string(kind), Args: args}}
+	b.running = []proxy.Process{{Name: string(kind), Executable: "/usr/bin/" + string(kind), Args: args,
+		Cgroup: "0::/system.slice/" + string(kind) + ".service\n"}}
+	return nil
 }
 
 // login connects a client to the domain and waits until the relay lets it in.
@@ -283,13 +323,5 @@ func TestAFailedInstallationLeavesNoServer(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestInstallOrUse(t *testing.T) {
-	_, err := newBareMachine(t).prepare(t.Context(), Request{Domain: "relay.example", Proxy: proxy.Caddy, Install: proxy.Caddy})
-	var e *core.Error
-	if !errors.As(err, &e) || e.Code != output.CodeUsage {
-		t.Fatalf("got %v", err)
 	}
 }
