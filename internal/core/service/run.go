@@ -8,8 +8,10 @@ import (
 	"os"
 	"sync"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/busy"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/core/transitions"
@@ -40,14 +42,19 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 		return err
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
+	streams, err := busy.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, streams.Close()) }()
 	if role == state.RoleServer {
-		return serveRelay(ctx, store, mode)
+		return serveRelay(ctx, store, mode, streams)
 	}
 	l, err := h.listen(mode)
 	if err != nil {
 		return err
 	}
-	return serveClient(ctx, store, l)
+	return serveClient(ctx, store, l, streams)
 }
 
 // listen opens the local channel of the client, or returns nil where the service has none.
@@ -65,7 +72,7 @@ func (h host) listen(mode state.Mode) (net.Listener, error) {
 	return e.Listen()
 }
 
-func serveRelay(ctx context.Context, store *state.Store, mode state.Mode) error {
+func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, streams mux.Gate) error {
 	settings, err := server.LoadSettings(ctx, store, mode)
 	if err != nil {
 		return err
@@ -78,12 +85,14 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode) error 
 		return errors.Join(err, l.Close())
 	}
 	defer context.AfterFunc(ctx, func() { _ = notify("STOPPING=1") })()
-	return server.New(settings, store, version.Version).Serve(ctx, l, nil)
+	s := server.New(settings, store, version.Version)
+	s.Gate = streams
+	return s.Serve(ctx, l, nil)
 }
 
 // serveClient works as the client whose state is in store and answers on l, if it is not nil.
-func serveClient(ctx context.Context, store *state.Store, l net.Listener) error {
-	status, run, err := connection(ctx, store)
+func serveClient(ctx context.Context, store *state.Store, l net.Listener, streams mux.Gate) error {
+	status, run, err := connection(ctx, store, streams)
 	if err == nil {
 		err = notify("READY=1")
 	}
@@ -106,8 +115,9 @@ func serveClient(ctx context.Context, store *state.Store, l net.Listener) error 
 	return control.Serve(ctx, l, handlers(store, status))
 }
 
-// connection returns what keeps the client in store connected to its relay, and what tells its status.
-func connection(ctx context.Context, store *state.Store) (status func() client.Status, run func(context.Context), err error) {
+// connection returns what keeps the client in store connected to its relay, and what tells its status. streams counts
+// the streams to services.
+func connection(ctx context.Context, store *state.Store, streams mux.Gate) (status func() client.Status, run func(context.Context), err error) {
 	key, err := client.MachineKey(ctx, store)
 	if err != nil {
 		return nil, nil, err
@@ -120,6 +130,7 @@ func connection(ctx context.Context, store *state.Store) (status func() client.S
 		return func() client.Status { return client.Status{Phase: client.Unset} }, func(context.Context) {}, nil
 	}
 	c := client.New(relay, key, version.Version)
+	c.Gate = streams
 	return c.Status, c.Run, nil
 }
 

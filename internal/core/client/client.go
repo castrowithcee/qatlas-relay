@@ -31,6 +31,9 @@ var errWrongServer = errors.New("the key of the server is not the expected one")
 
 // Client keeps the connection to one relay.
 type Client struct {
+	// Gate counts the streams that run through the client, if it is not nil.
+	Gate mux.Gate
+
 	relay     Relay
 	key       protocol.PrivateKey
 	release   string
@@ -115,7 +118,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	if err != nil {
 		return since, err
 	}
-	session := mux.New(conn, mux.Config{Client: true})
+	session := mux.New(conn, mux.Config{Client: true, Gate: c.Gate})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()

@@ -32,6 +32,8 @@ type Server struct {
 	Versions protocol.Range
 	// KeepFrom is empty for protocol.KeepFrom; only tests play another release.
 	KeepFrom protocol.Version
+	// Gate counts the streams that run through the server, if it is not nil.
+	Gate mux.Gate
 
 	settings Settings
 	store    *state.Store
@@ -201,7 +203,7 @@ func (s *Server) judge(ctx context.Context, source string, peer protocol.Identit
 
 // attend keeps the connection of an admitted machine until it ends.
 func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Result, machine Machine) {
-	session := mux.New(conn, mux.Config{})
+	session := mux.New(conn, mux.Config{Gate: s.Gate})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()

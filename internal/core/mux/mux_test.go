@@ -562,3 +562,74 @@ func TestKeepAlive(t *testing.T) {
 	within(t, "the silent side to count as dead", func() { <-silent.Done() })
 	wantCode(t, silent.Err(), protocol.CodeTimeout, false, true)
 }
+
+// counter is a gate that counts the streams it let in and refuses them while closed.
+type counter struct {
+	mu     sync.Mutex
+	open   int
+	closed bool
+}
+
+func (c *counter) Enter() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.closed {
+		c.open++
+	}
+	return !c.closed
+}
+
+func (c *counter) Leave() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.open--
+}
+
+func (c *counter) set(closed bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.closed = closed
+}
+
+func (c *counter) wait(t *testing.T, want int) {
+	t.Helper()
+	testwait.Until(t, 10*time.Second, fmt.Sprintf("%d open streams", want), func() bool {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return c.open == want
+	})
+}
+
+func TestGateCountsTheStreamsToServices(t *testing.T) {
+	here, there := &counter{}, &counter{}
+	c, s := pair(t, Config{Gate: here}, Config{Gate: there})
+	here.wait(t, 0) // the control stream does not count
+	a, b := open(t, c, s, protocol.KindTCP)
+	open(t, s, c, protocol.KindTCP)
+	here.wait(t, 2)
+	there.wait(t, 2)
+	if err := errors.Join(a.CloseWrite(), b.CloseWrite()); err != nil {
+		t.Fatal(err)
+	}
+	here.wait(t, 1)
+	there.wait(t, 1)
+
+	there.set(true)
+	refused, err := c.Open(protocol.KindTCP, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e *Error
+	if _, err := refused.Read(make([]byte, 1)); !errors.As(err, &e) || e.Code != protocol.CodeShutdown {
+		t.Fatalf("got %v, want the refusal of the gate", err)
+	}
+	if _, err := s.Open(protocol.KindTCP, nil); !errors.As(err, &e) || e.Code != protocol.CodeShutdown {
+		t.Fatalf("got %v, want the refusal of the own gate", err)
+	}
+	here.wait(t, 1)
+	there.wait(t, 1)
+
+	c.Close(protocol.CodeShutdown)
+	here.wait(t, 0)
+	there.wait(t, 0)
+}
