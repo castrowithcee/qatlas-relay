@@ -28,6 +28,6 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		_, _ = io.WriteString(stderr, "qrelay: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newVersionCommand(program), newManpageCommand(program))
+	root.AddCommand(newStatusCommand(program), newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)
 }
