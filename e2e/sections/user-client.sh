@@ -43,7 +43,11 @@ section_user_client() {
 	# The machine is still the same one in the relay.
 	account_run "$own" service install client || fail "the client was not set up again"
 	wait_for 30 "the client to come back" user_client_is '"connection":"connected"' '"person":"Ada"'
-	account_run "$own" service remove client || fail "the client was not removed again"
+	# Leaving takes the client away with its state.
+	account_run "$own" leave --yes || fail "the machine did not leave the relay"
+	if user_client_entry; then fail "the client starts at sign-in after it left"; fi
+	[ ! -e "$account_HOME/.qatlas/relay/client" ] || fail "the state stays after the machine left"
+	case $(node_run server "$qrelay" member list) in *"no members yet"*) ;; *) fail "the relay still has the member" ;; esac
 
 	touch "$d/shop.end"
 	rm -rf "${own:?}" "${account_HOME:?}/.qatlas/relay"

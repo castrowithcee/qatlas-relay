@@ -1,6 +1,6 @@
 ---
 title: Einem Relay beitreten
-keywords: [Beitritt, beitreten, Einladung, bestätigen, Code, Rechner]
+keywords: [Beitritt, beitreten, Einladung, bestätigen, Code, Rechner, verlassen]
 ---
 # Beitreten
 
@@ -21,3 +21,9 @@ Hast du schon andere Rechner im Relay, wartet der neue, bis du ihn auf einem dav
 - Der neue Rechner zeigt seinen Code auf dieser Seite.
 - Deine anderen Rechner zeigen die Anfrage auf derselben Seite. Öffne sie mit {machine.check}.
 - Vergleiche beide Codes. Sind sie gleich, bestätige mit {machine.confirm}. Sind sie es nicht oder erwartest du keinen Rechner, lehne ihn mit {delete} ab.
+
+# Das Relay verlassen
+
+Verlasse das Relay mit {relay.leave}, mit diesem Rechner oder mit allen deinen. Offene Verbindungen enden, vergebene und erhaltene Rechte verfallen, und der Client wird mit seinem Schlüssel und der Liste seiner Freigaben von diesem Rechner entfernt. Bleibt kein anderer bestätigter Rechner von dir, verlässt du das Relay als Person. Zurück kommst du nur mit einer neuen Einladung.
+
+Ein Client als Systemdienst bleibt ohne Relay zurück, bis ein Administrator ihn mit „qrelay service remove client --mode system“ entfernt.

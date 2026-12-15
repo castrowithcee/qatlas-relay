@@ -58,6 +58,12 @@ func runRole(t *testing.T, role state.Role) (stop func()) {
 func testRelay(t *testing.T) control.Dialer {
 	t.Helper()
 	userHome(t)
+	return testRelayHere(t)
+}
+
+// testRelayHere does the same in the home that the test has already.
+func testRelayHere(t *testing.T) control.Dialer {
+	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

@@ -1,7 +1,7 @@
 ---
 title: Joining a relay
 order: 2
-keywords: [join, invitation, confirm, code, machine]
+keywords: [join, invitation, confirm, code, machine, leave]
 screens: [client-status]
 ---
 # Joining
@@ -23,3 +23,9 @@ If you have other machines in the relay, the new one waits until you confirm it 
 - The new machine shows its code on this page.
 - Your other machines show the request on the same page. Open it with {machine.check}.
 - Compare both codes. If they are the same, confirm with {machine.confirm}. If not, or if you expect no machine, reject it with {delete}.
+
+# Leaving
+
+Leave the relay with {relay.leave}, with this machine or with all of yours. Open connections end, the rights given and received are gone, and the client is removed from this machine with its key and the list of its shared services. If no other confirmed machine of yours is left, you leave as a person. You come back only with a new invitation.
+
+A client that runs as a service of the system stays without a relay until an administrator removes it with "qrelay service remove client --mode system".

@@ -3,7 +3,6 @@ package tui
 import (
 	"errors"
 	"slices"
-	"strconv"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -57,6 +56,7 @@ type model struct {
 	rights        rightsPage
 	own           userClient
 	mode          modeSwitch
+	leave         leaving
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -188,6 +188,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		return m.handleUserClient(msg)
 	case switchedMsg:
 		return m.handleSwitch(msg)
+	case leftMsg:
+		return m.handleLeft(msg)
 	}
 	return nil
 }
@@ -218,6 +220,8 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 		return m.join.ask, m.join.ask.Input(), m.answerMachine
 	case m.own.ask != nil:
 		return m.own.ask, m.own.ask.Input(), m.answerUserClient
+	case m.leave.ask != nil:
+		return m.leave.ask, m.leave.ask.Input(), m.answerLeave
 	case m.mode.ask != nil:
 		return m.mode.ask, m.mode.ask.Input(), m.answerSwitch
 	}
@@ -264,8 +268,10 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 	action, ok := m.keys.Match(msg, kit.InputNavigation)
 	// Left and right change the page, since no list has groups.
 	if list, open := m.rows(); list != nil && action != actLeft && action != actRight {
-		if id, handled := list.Update(msg); handled {
+		if id, handled := list.Update(msg); handled && id != "" {
 			return open(id)
+		} else if handled {
+			return nil
 		}
 	}
 	if ok {
@@ -285,8 +291,9 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 	case list != nil && res.WheelSteps != 0:
 		list.Wheel(res.WheelSteps)
 	case list != nil && res.Item != "":
-		id, _ := list.Click(res)
-		return open(id)
+		if id, _ := list.Click(res); id != "" {
+			return open(id)
+		}
 	case res.Action != "":
 		return m.run(res.Action, "")
 	case res.Tab != "":
@@ -345,6 +352,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.askMachine()
 	case actSwitch:
 		m.askSwitch()
+	case actLeave:
+		m.askLeave()
 	case actCopy:
 		m.showContact("")
 	case actOperator:
@@ -367,32 +376,6 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 		return m.updatesAction(action)
 	}
 	return nil
-}
-
-// openNumber opens the page with the number on a key, where 0 is the tenth.
-func (m *model) openNumber(key string) {
-	if n, err := strconv.Atoi(key); err == nil && (n+9)%10 < len(m.shown) {
-		m.open(m.shown[(n+9)%10].id)
-	}
-}
-
-func (m *model) open(id kit.TabID) {
-	if id != m.page {
-		m.shares.read, m.members.read, m.rights.read = false, false, false
-		m.members.showRights = false
-	}
-	m.page = id
-}
-
-// step opens the page that many places on, across the roles and with wrap-around.
-func (m *model) step(by int) {
-	n := len(m.shown)
-	m.open(m.shown[(m.index()+by+n)%n].id)
-}
-
-// index is the place of the open page among the pages shown.
-func (m *model) index() int {
-	return max(0, slices.IndexFunc(m.shown, func(p page) bool { return p.id == m.page }))
 }
 
 func (m *model) switchLanguage() {
@@ -425,7 +408,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints()),
+	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},

@@ -1,7 +1,7 @@
 ---
 title: Members and invitations
 order: 3
-keywords: [member, person, machine, invite, invitation, code]
+keywords: [member, person, machine, invite, invitation, code, remove]
 screens: [server-members, server-invitations]
 ---
 # Members
@@ -9,6 +9,10 @@ screens: [server-members, server-invitations]
 A member is a person with all their machines. Every machine has a code, and so has the person. People compare a code over another channel, such as a call, to be sure whom they deal with.
 
 A waiting machine joined with an invitation for another machine, and its person has not confirmed it yet. Until then it uses none of the rights of the person.
+
+# Removing
+
+Mark a machine and open the question with {delete}. {machine.confirm} removes the machine, {delete} the person with all machines. Open connections end at once, the rights given and received are gone, and the key never comes in again. Without the last confirmed machine the person goes as well. Only a new invitation lets them in again.
 
 # Rights between members
 

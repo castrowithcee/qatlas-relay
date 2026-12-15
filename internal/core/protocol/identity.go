@@ -146,6 +146,13 @@ func (id MachineID) SecurityCode() string { return securityCode(id) }
 // SecurityCode is the short form two people compare over another channel.
 func (id MemberID) SecurityCode() string { return securityCode(id) }
 
+// SameCode compares two security codes however people write them.
+func SameCode(a, b string) bool { return plainCode(a) == plainCode(b) }
+
+func plainCode(code string) string {
+	return strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(code))
+}
+
 func (c *codec) publicKey(tag byte, k *PublicKey, required bool) {
 	lo := 0
 	if required {

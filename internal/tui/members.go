@@ -29,6 +29,7 @@ type inviter interface {
 	Invitations(ctx context.Context, mode state.Mode) ([]server.Invitation, error)
 	Invite(ctx context.Context, mode state.Mode, r server.Request) (server.Invited, error)
 	Withdraw(ctx context.Context, mode state.Mode, id int64) error
+	Remove(ctx context.Context, mode state.Mode, r server.Removal) error
 	Rights(ctx context.Context, mode state.Mode) ([]server.Right, error)
 	EndRight(ctx context.Context, mode state.Mode, id string) error
 	grouper
@@ -90,7 +91,7 @@ type membersPage struct {
 	invited server.Invited
 
 	ask       *kit.Dialog
-	confirmed func(src inviter, mode state.Mode) error // what ask is about
+	confirmed map[kit.ActionID]func(src inviter, mode state.Mode) error // what each answer to ask does
 
 	group groupsPage
 }
@@ -278,11 +279,15 @@ func (m *model) membersAction(action kit.ActionID) {
 		m.openInviteForm()
 		return
 	}
-	if action == actDelete && m.showsMemberRights() {
-		m.askEndRight()
+	if action != actDelete {
 		return
 	}
-	if action != actDelete || m.page != pageInvites {
+	if m.page == pageMembers {
+		if m.members.showRights {
+			m.askEndRight()
+		} else {
+			m.askMemberRemoval()
+		}
 		return
 	}
 	id, _ := p.open.Selected()
@@ -422,7 +427,8 @@ func (m *model) askWithdrawal(i server.Invitation) {
 		return
 	}
 	m.members.ask = ask
-	m.members.confirmed = func(src inviter, mode state.Mode) error { return src.Withdraw(context.Background(), mode, i.ID) }
+	m.members.confirmed = map[kit.ActionID]func(inviter, state.Mode) error{
+		actEnter: func(src inviter, mode state.Mode) error { return src.Withdraw(context.Background(), mode, i.ID) }}
 }
 
 // membersHints are the keys of the pages for the footer.
@@ -450,7 +456,7 @@ func (m *model) membersHints() []kit.Hint {
 	}
 	hints := []kit.Hint{{Action: actNew, Label: textInvite}}
 	if m.page == pageMembers && len(m.members.members) > 0 {
-		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights}, kit.Hint{Action: actOperator, Label: textOperatorSet})
+		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights}, kit.Hint{Action: actDelete, Label: textRemove}, kit.Hint{Action: actOperator, Label: textOperatorSet})
 	}
 	if m.page == pageInvites && len(m.members.invitations) > 0 {
 		hints = append(hints, kit.Hint{Action: actDelete, Label: textInviteWithdraw})

@@ -45,6 +45,7 @@ const (
 	actClient   kit.ActionID = "set.client"
 	actSwitch   kit.ActionID = "set.mode"
 	actJoin     kit.ActionID = "relay.join"
+	actLeave    kit.ActionID = "relay.leave"
 	actCheck    kit.ActionID = "machine.check"
 	actConfirm  kit.ActionID = "machine.confirm"
 	actOperator kit.ActionID = "member.operator"
@@ -88,6 +89,7 @@ func keyTable() []kit.Action {
 		act(actClient, kit.LevelLetter, textKeyClient, "g"),
 		act(actSwitch, kit.LevelLetter, textKeySwitch, "z"),
 		act(actJoin, kit.LevelLetter, textKeyJoin, "j"),
+		act(actLeave, kit.LevelLetter, textKeyLeave, "h"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "v"),
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, "y"),
 		act(actOperator, kit.LevelLetter, textOperatorTitle, "o"),

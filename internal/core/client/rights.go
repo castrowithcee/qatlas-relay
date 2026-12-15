@@ -337,7 +337,7 @@ func (b *book) recipient(r GiveRequest) (protocol.MemberID, protocol.MachineID, 
 func (b *book) findMember(text string) (protocol.MemberID, error) {
 	var named []protocol.MemberID
 	for id, m := range b.members {
-		if plainCode(id.SecurityCode()) == plainCode(text) {
+		if protocol.SameCode(id.SecurityCode(), text) {
 			return id, nil
 		}
 		if m.name == strings.TrimSpace(text) {
@@ -359,11 +359,11 @@ func (b *book) findMember(text string) (protocol.MemberID, error) {
 func (b *book) findMachine(member protocol.MemberID, text string) (protocol.MachineID, error) {
 	var found []protocol.MachineID
 	for id, m := range b.machines {
-		if m.member == member && (m.name == strings.TrimSpace(text) || plainCode(id.SecurityCode()) == plainCode(text)) {
+		if m.member == member && (m.name == strings.TrimSpace(text) || protocol.SameCode(id.SecurityCode(), text)) {
 			found = append(found, id)
 		}
 	}
-	if len(found) == 1 && (!b.machine(found[0], member).Suspicious || plainCode(found[0].SecurityCode()) == plainCode(text)) {
+	if len(found) == 1 && (!b.machine(found[0], member).Suspicious || protocol.SameCode(found[0].SecurityCode(), text)) {
 		return found[0], nil
 	}
 	return protocol.MachineID{}, &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("no single known machine of the person has the name or code %q", text),
@@ -410,7 +410,7 @@ func (c *Client) Compared(ctx context.Context, code string) (Party, error) {
 			return err
 		})
 	}
-	same := func(p Party) bool { return plainCode(p.Code) == plainCode(code) }
+	same := func(p Party) bool { return protocol.SameCode(p.Code, code) }
 	for id := range b.members {
 		if p := b.person(id); same(p) {
 			return found(id, id, p)

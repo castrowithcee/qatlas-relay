@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
@@ -96,8 +99,53 @@ func TestInviteAndJoin(t *testing.T) {
 	if !strings.Contains(out, `"person":"Ada"`) || !strings.Contains(out, `"unconfirmed":false,"waiting_machines":0`) {
 		t.Errorf("got %s", out)
 	}
+	testMembership(t, says)
+}
+
+// testMembership manages the relay with its only member, who leaves at the end.
+func testMembership(t *testing.T, says func(string, ...string)) {
 	testRights(t, says)
 	testGroups(t, says)
+	testLeave(t, says)
+}
+
+// testLeave removes Ada as the operator, then Ada leaves what is left.
+func testLeave(t *testing.T, says func(string, ...string)) {
+	says("--yes", "member", "remove", "Ada")
+	says("--yes", "leave")
+	says("no member has the name", "member", "remove", "Nobody", "--yes")
+	says("no single machine of Ada", "member", "remove", "Ada", "--machine", "phone", "--yes")
+	says("needs the name", "member", "remove", "Ada", "--machine", "", "--yes")
+	says("laptop", "member", "list")
+	removed := object(t, "member", "remove", "Ada", "--machine", "laptop", "--yes")
+	if removed["person"] != "Ada" || removed["person_removed"] != true || fmt.Sprint(removed["machines"]) != "[laptop]" {
+		t.Fatalf("got %v", removed)
+	}
+	testwait.Until(t, 20*time.Second, "the client to notice", func() bool {
+		_, out, _ := run(t, "status")
+		return strings.Contains(out, "This machine was removed from the relay.")
+	})
+	// Leaving clears a machine that was removed. The client of this test was not set up, so it goes on.
+	left := object(t, "leave", "--mode", "user", "--yes")
+	if left["client_removed"] != false || left["problem"] != nil {
+		t.Fatalf("got %v", left)
+	}
+	says("belongs to no relay yet", "status")
+	says("belongs to no relay", "leave", "--mode", "user", "--yes")
+}
+
+func TestLeaveTellsWhatItDid(t *testing.T) {
+	for want, left := range map[string]service.Left{
+		"its client is removed":               {Mode: state.ModeUser},
+		"started yourself still runs":         {Mode: state.ModeUser, Stays: true},
+		"service remove client --mode system": {Mode: state.ModeSystem, Stays: true},
+		"could not be removed: no rights":     {Mode: state.ModeUser, Problem: errors.New("no rights")},
+	} {
+		var b strings.Builder
+		if err := writeLeft(&b, output.FormatTable, left); err != nil || !strings.Contains(b.String(), want) {
+			t.Errorf("got %q, err %v, want %q", b.String(), err, want)
+		}
+	}
 }
 
 // testRights gives rights between machines of one person, which need no second client.
