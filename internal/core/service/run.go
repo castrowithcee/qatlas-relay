@@ -65,13 +65,10 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 	return h.serveClient(ctx, store, mode, l, streams)
 }
 
-// listen opens the local channel of a role, or returns nil where the service has none.
+// listen opens the local channel of a role.
 func (h host) listen(role state.Role, mode state.Mode) (net.Listener, error) {
 	if mode == state.ModeSystem {
-		if !h.hasChannel() {
-			return nil, nil
-		}
-		return h.endpoint(role).Listen()
+		return control.Listen(h.endpoint(role))
 	}
 	e, err := control.UserEndpoint(role)
 	if err != nil {
@@ -80,11 +77,9 @@ func (h host) listen(role state.Role, mode state.Mode) (net.Listener, error) {
 	return e.Listen()
 }
 
-// serveRelay works as the server whose state is in store and answers on local, if it is not nil.
+// serveRelay works as the server whose state is in store and answers on local.
 func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, local net.Listener, streams mux.Gate) error {
-	if local != nil {
-		defer local.Close()
-	}
+	defer local.Close()
 	settings, err := server.LoadSettings(ctx, store, mode)
 	if err != nil {
 		return err
@@ -111,11 +106,6 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, local 
 	answered := make(chan error, 1)
 	go func() {
 		defer cancel() // a server that nobody can manage starts again
-		if local == nil {
-			<-ctx.Done()
-			answered <- nil
-			return
-		}
 		answered <- control.Serve(ctx, local, serverHandlers(store, s))
 	}()
 	err = s.Serve(ctx, l, certificates)
@@ -165,7 +155,7 @@ func taking[A, R any](do func(context.Context, A) (R, error)) func(context.Conte
 	}
 }
 
-// serveClient works as the client whose state is in store and answers on l, if it is not nil.
+// serveClient works as the client whose state is in store and answers on l.
 func (h host) serveClient(ctx context.Context, store *state.Store, mode state.Mode, l net.Listener, streams mux.Gate) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -176,16 +166,9 @@ func (h host) serveClient(ctx context.Context, store *state.Store, mode state.Mo
 	}
 	defer m.stop()
 	if err != nil {
-		if l != nil {
-			err = errors.Join(err, l.Close())
-		}
-		return err
+		return errors.Join(err, l.Close())
 	}
 	defer announceStop(ctx)()
-	if l == nil {
-		<-ctx.Done()
-		return nil
-	}
 	handlers := clientHandlers(store, m)
 	if mode != state.ModeSystem {
 		refuseLocalUsers(handlers)

@@ -177,8 +177,8 @@ func TestSharesNeedAClientToManage(t *testing.T) {
 		service service.Condition
 		access  service.Access
 		want    string
-	}{{service.Stopped, "", "The client does not run."}, {service.Running, "", "managed only under"},
-		{service.Running, service.Denied, "sudo usermod -aG qrelay"}} {
+	}{{service.Stopped, "", "The client does not run."},
+		{service.Running, service.Denied, "You may not manage this client."}} {
 		m.infos[0].Service, m.infos[0].Access = c.service, c.access
 		settle(m, press(m, "1"))
 		settle(m, press(m, "2"))

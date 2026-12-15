@@ -323,8 +323,6 @@ func (m *model) noClientText() string {
 		case i.Mode == state.ModeUser:
 		case i.Service == service.Running && i.Err != nil:
 			return m.text.Lookup(textSharesFailed, i.Err.Error())
-		case i.Service == service.Running:
-			return m.text.Lookup(textSharesNoChannel)
 		}
 	}
 	return m.text.Lookup(textSharesNoClient)

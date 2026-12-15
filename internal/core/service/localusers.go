@@ -17,10 +17,13 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 )
 
-// listenUsers opens the channel for the users who do not manage the client. The folder comes from the service manager,
-// which knows only the group of the service itself.
+// listenUsers opens the channel for the users who do not manage the client.
 func (h host) listenUsers() (net.Listener, error) {
 	e := h.users()
+	if h.goos != "linux" {
+		return control.Listen(e)
+	}
+	// The folder comes from systemd, which knows only the group of the service itself.
 	group, err := h.groups(e.Group)
 	if err != nil {
 		return nil, err
@@ -32,7 +35,7 @@ func (h host) listenUsers() (net.Listener, error) {
 	if err := os.Chown(e.Dir, -1, id); err != nil {
 		return nil, err
 	}
-	return e.Listen()
+	return control.Listen(e)
 }
 
 // usersHandlers answer the users who do not manage the client. They connect, and nothing else.
@@ -101,9 +104,12 @@ func (h host) describe(l client.LocalUser) client.LocalUser {
 	if err != nil {
 		return l // the user is gone
 	}
-	l.Name, l.Join = u.Username, control.JoinUsersCommand(u.Username)
+	l.Name, l.Join = u.Username, control.JoinUsersCommand(h.goos, u.Username)
 	group, err := h.groups(control.UsersGroup)
 	if err != nil {
+		if h.goos == "windows" {
+			return l // its command lines know no common way to join two commands
+		}
 		l.Join = "sudo qrelay service install client --mode system && " + l.Join
 		return l
 	}

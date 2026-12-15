@@ -9,6 +9,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -22,8 +23,9 @@ type Installed struct {
 	Copied  bool
 	Unit    string // file that defines the service, empty under Windows
 	State   string // folder of the state
-	// Group is the local group whose members manage the service, empty where it has no local channel.
-	Group string
+	// Group is the local group whose members manage the service, and Join the command that adds the person who asks. Both
+	// are empty for the client of the signed-in user.
+	Group, Join string
 	// Shadowed says that a unit of the administrator in /etc/systemd/system overrides the installed one.
 	Shadowed bool
 	// Updater is the job that keeps the program up to date. It is empty where NoUpdater says why there is none.
@@ -112,9 +114,7 @@ func (h host) setUp(ctx context.Context, role state.Role) (Installed, error) {
 	if own, err := h.executable(); err == nil {
 		done.Copied = !sameFile(own, done.Program)
 	}
-	if h.hasChannel() {
-		done.Group = h.endpoint(role).Group
-	}
+	done.Group, done.Join = control.Access(role)
 	done.NoUpdater, err = h.installUpdater(ctx)
 	if err != nil {
 		return Installed{}, err

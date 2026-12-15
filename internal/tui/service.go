@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"runtime"
 	"slices"
 	"time"
 
@@ -111,8 +112,11 @@ func manageText(role state.Role) kit.TextID {
 // deniedText says who may manage a service and how to become one of them.
 func (m *model) deniedText(role state.Role) string {
 	id := textManageDenied
-	if role == state.RoleServer {
+	switch {
+	case role == state.RoleServer:
 		id = textManageServerDenied
+	case runtime.GOOS == "windows":
+		id = textManageDeniedWindows
 	}
 	group, command := control.Access(role)
 	return m.text.Lookup(id, group, command)

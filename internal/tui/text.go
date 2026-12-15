@@ -43,6 +43,7 @@ const (
 	textServiceUnknown      kit.TextID = "relay.service.unknown"
 	textManage              kit.TextID = "relay.manage"
 	textManageDenied        kit.TextID = "relay.manage.denied"
+	textManageDeniedWindows kit.TextID = "relay.manage.denied.windows"
 
 	textKeyPage     kit.TextID = "relay.key.page"
 	textKeyTheme    kit.TextID = "relay.key.theme"
@@ -109,6 +110,8 @@ func english() map[kit.TextID]string {
 		textManage:              "You may manage this client.",
 		textManageDenied: "You may not manage this client. Root and the members of the group %s may.\n" +
 			"Join the group and sign in again: %s",
+		textManageDeniedWindows: "You may not manage this client. Administrators and the members of the group %s may.\n" +
+			"Join the group in a terminal opened with \"Run as administrator\" and sign in again: %s",
 
 		textKeyPage:     "open page",
 		textKeyTheme:    "switch theme",
@@ -160,6 +163,8 @@ func german() map[kit.TextID]string {
 		textManage:              "Du darfst diesen Client verwalten.",
 		textManageDenied: "Du darfst diesen Client nicht verwalten. Das dürfen root und die Mitglieder der Gruppe %s.\n" +
 			"Tritt der Gruppe bei und melde dich neu an: %s",
+		textManageDeniedWindows: "Du darfst diesen Client nicht verwalten. Das dürfen Administratoren und die Mitglieder der Gruppe %s.\n" +
+			"Tritt der Gruppe in einem Terminal bei, das du mit „Als Administrator ausführen“ öffnest, und melde dich neu an: %s",
 
 		textKeyPage:     "Seite öffnen",
 		textKeyTheme:    "Farben wechseln",

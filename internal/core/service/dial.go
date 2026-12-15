@@ -12,11 +12,6 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
-// errNoChannel refuses to manage a client service on a system where it has no local channel.
-var errNoChannel = &core.Error{Code: output.CodeInvalidRequest,
-	Message:  "a client that runs as a service of the system can be managed only under Linux so far",
-	NextStep: "Run the client for the signed-in user to manage it."}
-
 // DialClient returns the way to the running client of mode.
 func DialClient(mode state.Mode) control.Dialer { return thisHost().dial(state.RoleClient, mode) }
 
@@ -24,10 +19,7 @@ func DialClient(mode state.Mode) control.Dialer { return thisHost().dial(state.R
 func DialServer(mode state.Mode) control.Dialer { return thisHost().dial(state.RoleServer, mode) }
 
 func (h host) dial(role state.Role, mode state.Mode) control.Dialer {
-	switch {
-	case mode == state.ModeSystem && !h.hasChannel():
-		return func(context.Context) (net.Conn, error) { return nil, errNoChannel }
-	case mode == state.ModeSystem:
+	if mode == state.ModeSystem {
 		return control.DialService(role, h.endpoint(role))
 	}
 	return func(ctx context.Context) (net.Conn, error) {
@@ -63,7 +55,7 @@ func DialConnecting(ctx context.Context) (control.Dialer, error) {
 func DialConnectingClient(mode state.Mode) control.Dialer {
 	h := thisHost()
 	dial := h.dial(state.RoleClient, mode)
-	if mode != state.ModeSystem || !h.hasChannel() {
+	if mode != state.ModeSystem {
 		return dial
 	}
 	return func(ctx context.Context) (net.Conn, error) {
@@ -103,8 +95,6 @@ func managed(infos []RoleInfo, role state.Role) (state.Mode, error) {
 			modes = append(modes, i.Mode)
 		case i.Access == Denied:
 			refused = i.Err
-		case i.Mode == state.ModeSystem && i.Service == Running && i.Err == nil && refused == nil:
-			refused = errNoChannel
 		}
 	}
 	switch {

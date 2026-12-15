@@ -260,7 +260,7 @@ func TestServiceFollowsTheMachine(t *testing.T) {
 	if !strings.Contains(m.view, "System service: failed") {
 		t.Fatalf("the status did not change:\n%s", ansi.Strip(m.view))
 	}
-	for access, want := range map[service.Access]string{service.Manage: "You may manage", service.Denied: "sudo usermod -aG qrelay"} {
+	for access, want := range map[service.Access]string{service.Manage: "You may manage", service.Denied: "You may not manage this client."} {
 		info.Access = access
 		if m.Update(statusMsg{infos: []service.RoleInfo{info}}); !strings.Contains(m.view, want) {
 			t.Fatalf("%s: %q is missing:\n%s", access, want, ansi.Strip(m.view))

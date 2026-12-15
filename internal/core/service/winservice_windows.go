@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"time"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 
+	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	"github.com/castrowithcee/qatlas-kit/sysservice/winservice"
 
@@ -68,6 +70,11 @@ func (h services) install(ctx context.Context, role state.Role) (Installed, erro
 	if err := winservice.Install(ctx, definition(role), own); err != nil {
 		return Installed{}, err
 	}
+	for _, e := range []localipc.ServiceEndpoint{h.endpoint(role), h.users()} {
+		if err := h.ensureGroup(ctx, e.Group); err != nil {
+			return Installed{}, err
+		}
+	}
 	if h.beforeStart != nil {
 		if err := h.beforeStart(); err != nil {
 			return Installed{}, err
@@ -84,6 +91,15 @@ func (h services) install(ctx context.Context, role state.Role) (Installed, erro
 		return Installed{}, setupFailed(role, err, "See its last error with: sc.exe query "+Name(role))
 	}
 	return Installed{State: p.State}, nil
+}
+
+// ensureGroup creates the local group with the name, if there is none.
+func (h services) ensureGroup(ctx context.Context, name string) error {
+	if _, err := h.groups(name); err == nil {
+		return nil
+	}
+	_, err := h.run(ctx, filepath.Join(systemFolder(), "net.exe"), "localgroup", name, "/add")
+	return err
 }
 
 // restartOnFailure makes Windows start the service again after a crash or an error, as systemd and launchd do.

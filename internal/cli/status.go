@@ -25,9 +25,10 @@ it: "sign-in" of its user, "boot" of the machine, or "manual". The state of a
 service of the system is readable for its own user and the administrator only; for anyone
 else the column error says so.
 
-The column manage says, under Linux, whether you may manage the service. Root
-may, and for the client every member of the group ` + control.Group + `, for the server
-of ` + control.ServerGroup + `. Join it and sign in again:
+The column manage says whether you may manage the service. Root may, under Windows
+administrators, and for the client every member of the group ` + control.Group + `, under
+macOS and Windows ` + control.AdminsGroup + `, for the server of ` + control.ServerGroup + `.
+Where you may not, the output names the command that joins the group. Under Linux:
 
   ` + control.JoinCommand + `
   ` + control.ServerJoinCommand + `

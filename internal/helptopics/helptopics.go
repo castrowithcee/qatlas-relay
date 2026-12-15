@@ -97,5 +97,5 @@ SSH checks the key of the other machine as always and remembers it under the
 name after Host.
 
 Through a client that runs as a service of the system connect those who manage
-it, and under Linux the users to whom they assign the right. See
+it, and the users to whom they assign the right. See
 "qrelay right assign --help".`
