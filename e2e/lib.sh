@@ -114,19 +114,105 @@ relay_stop() {
 	node_stop server
 }
 
-# system_install puts the built qrelay where the system services start it, in system_qrelay. It changes the machine
-# itself, so only a section that runs solely in CI calls it, and calls system_remove at its end.
+# The helpers below change the machine itself, so only a section that runs solely in CI calls them, after
+# system_only_ci, and calls system_remove at its end.
+
+# system names the operating system; system_qrelay is the program that the system services start.
+case $(uname -s) in
+Linux) system=linux ;;
+Darwin) system=macos ;;
+*) system=windows ;;
+esac
 system_qrelay=/usr/local/bin/qrelay
-system_install() {
+if [ "$system" = windows ]; then system_qrelay=$(cygpath -m "$PROGRAMFILES")/qrelay/qrelay.exe; fi
+
+system_only_ci() {
+	[ "${CI:-}" = true ] || fail "the section $1 changes the system and runs only in CI"
 	[ ! -e "$system_qrelay" ] || fail "$system_qrelay exists already"
-	sudo install -m 0755 "$qrelay" "$system_qrelay"
 }
 
+# admin runs a command with administrator rights, which the CI machine under Windows always has.
+admin() { if [ "$system" = windows ]; then "$@"; else sudo "$@"; fi; }
+
+# system_client_install <program> sets up the client as a system service. Only Linux needs the program in its place
+# before; elsewhere the program copies itself there.
+system_client_install() {
+	if [ "$system" = linux ]; then
+		sudo install -m 0755 "$1" "$system_qrelay"
+		set -- "$system_qrelay"
+	fi
+	admin "$1" service install client || {
+		service_show qrelay || :
+		fail "the client service was not set up"
+	}
+}
+
+# system_state <service> prints the folder that holds the state of a service.
+system_state() {
+	case $system in
+	linux) printf '/var/lib/%s' "$1" ;;
+	macos) printf '/var/db/%s' "$1" ;;
+	windows) printf '%s/%s/state' "$(cygpath -m "$PROGRAMDATA")" "$1" ;;
+	esac
+}
+
+# system_remove deletes the program and what the removed services left behind.
 system_remove() {
-	sudo rm -rf "$system_qrelay" /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
-	for system_user in qrelay qrelay-server; do
-		if id "$system_user" >/dev/null 2>&1; then sudo userdel "$system_user"; fi
-		# userdel keeps a group that has members.
-		if getent group "$system_user" >/dev/null; then sudo groupdel "$system_user"; fi
-	done
+	case $system in
+	macos) sudo rm -rf "$system_qrelay" /var/db/qrelay /etc/qrelay ;;
+	windows) rm -rf "${system_qrelay%/*}" "$(cygpath -m "$PROGRAMDATA")/qrelay" ;;
+	linux)
+		sudo rm -rf "$system_qrelay" /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
+		for system_user in qrelay qrelay-server; do
+			if id "$system_user" >/dev/null 2>&1; then sudo userdel "$system_user"; fi
+			# userdel keeps a group that has members.
+			if getent group "$system_user" >/dev/null; then sudo groupdel "$system_user"; fi
+		done
+		;;
+	esac
+}
+
+# service_show <service> prints what the system knows about a service.
+service_show() {
+	case $system in
+	linux) sudo systemctl status --no-pager "$1" ;;
+	macos) sudo launchctl print "system/$1" ;;
+	windows) sc.exe queryex "$1" ;;
+	esac
+}
+
+# service_pid <service> prints the process of a running service, and nothing or 0 for another one.
+service_pid() {
+	case $system in
+	linux) systemctl show --property=MainPID --value "$1" ;;
+	macos) service_show "$1" 2>/dev/null | awk '$1 == "pid" && $2 == "=" { print $3; exit }' ;;
+	windows) service_show "$1" | tr -d '\r' | awk '$1 == "PID" { print $3; exit }' ;;
+	esac
+}
+
+# service_renewed <service> <pid> reports whether the service runs with another process.
+service_renewed() {
+	if [ "$system" = linux ]; then systemctl is-active --quiet "$1" || return 1; fi
+	case $(service_pid "$1") in '' | 0 | "$2") return 1 ;; esac
+}
+
+service_restart() {
+	case $system in
+	linux) sudo systemctl restart "$1" ;;
+	macos) sudo launchctl kickstart -k "system/$1" ;;
+	windows) net.exe stop "$1" && net.exe start "$1" ;;
+	esac
+}
+
+service_stop() {
+	case $system in
+	linux) sudo systemctl stop "$1" ;;
+	macos) sudo launchctl bootout "system/$1" ;;
+	windows) net.exe stop "$1" ;;
+	esac
+}
+
+# service_crash <pid> ends the process of a service without a chance to clean up.
+service_crash() {
+	if [ "$system" = windows ]; then taskkill.exe //F //PID "$1"; else sudo kill -9 "$1"; fi
 }
