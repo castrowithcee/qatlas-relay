@@ -5,13 +5,12 @@ section_ssh() {
 	ssh_dir=$work/ssh
 	mkdir -p "$ssh_dir" "$work/nodes/ssh"
 	# What the commands of the section are for the shell of the SSH server.
-	ssh_server_dir=$ssh_dir ssh_connection='echo "$SSH_CONNECTION"' ssh_cat=cat
+	ssh_server_dir=$ssh_dir ssh_connection='echo "$SSH_CONNECTION"'
 	if [ "$system" = windows ]; then
 		# The SSH programs of Git take only paths that begin with a slash. Git brings no SSH server: that one is part of
 		# Windows, knows only paths of Windows and runs commands with cmd.exe.
 		ssh_dir=$(cygpath -u "$ssh_dir")
 		ssh_connection='echo %SSH_CONNECTION%'
-		ssh_cat="\"$(cygpath -w /usr/bin/cat.exe)\""
 	fi
 	ssh_server_start
 	ssh_client_config
@@ -27,8 +26,12 @@ section_ssh() {
 
 	[ "$(ssh_tower "$ssh_connection" | tr -d '\r' | cut -d' ' -f4)" = "${ssh_addr#*:}" ] || fail "SSH did not reach the server on $ssh_addr"
 	head -c 3000000 "$qrelay" >"$ssh_dir/data"
-	ssh_tower "$ssh_cat" <"$ssh_dir/data" >"$ssh_dir/copy" || fail "SSH passed no data"
-	cmp "$ssh_dir/data" "$ssh_dir/copy" || fail "SSH changed the data"
+	if [ "$system" = windows ]; then
+		ssh_data_windows
+	else
+		ssh_tower cat <"$ssh_dir/data" >"$ssh_dir/copy" || fail "SSH passed no data"
+		cmp "$ssh_dir/data" "$ssh_dir/copy" || fail "SSH changed the data"
+	fi
 	ssh_status=0
 	ssh_tower 'exit 7' || ssh_status=$?
 	[ "$ssh_status" = 7 ] || fail "SSH returned $ssh_status instead of 7"
@@ -38,6 +41,29 @@ section_ssh() {
 	node_stop sshd
 	relay_stop
 }
+
+# ssh_data_windows passes data each way over SSH, and both ways at once through the ProxyCommand alone: the SSH server of
+# Windows hangs when a command answers that much while it still reads, also without the relay.
+ssh_data_windows() {
+	ssh_cat="\"$(cygpath -w /usr/bin/cat.exe)\""
+	ssh_files=$(cygpath -w "$ssh_server_dir")
+	ssh_tower "$ssh_cat >\"$ssh_files\\sent\"" <"$ssh_dir/data" || fail "SSH sent no data"
+	cmp "$ssh_dir/data" "$ssh_dir/sent" || fail "SSH changed the data it sent"
+	ssh_tower "$ssh_cat \"$ssh_files\\data\"" >"$ssh_dir/copy" || fail "SSH fetched no data"
+	cmp "$ssh_dir/data" "$ssh_dir/copy" || fail "SSH changed the data it fetched"
+
+	echo_addr=127.0.0.1:$(free_ports 1)
+	node_start echo "$standin" echo "$echo_addr"
+	wait_for 30 "the service on $echo_addr" port_open "$echo_addr"
+	node_run client-b "$qrelay" share add echo "$echo_addr" || fail "echo was not shared"
+	node_run client-b "$qrelay" right give echo "$contact" >/dev/null || fail "client-b gave no right to echo"
+	wait_for 30 "the right to echo" ssh_echo /dev/null
+	ssh_echo "$ssh_dir/data" >"$ssh_dir/copy" || fail "the ProxyCommand passed no data"
+	cmp "$ssh_dir/data" "$ssh_dir/copy" || fail "the ProxyCommand changed the data"
+	node_stop echo
+}
+
+ssh_echo() { node_run client-a "$qrelay" connect echo client-b client-b <"$1"; }
 
 # ssh_server_start starts an SSH server for this account alone, at ssh_addr, and lets the key of the section in.
 ssh_server_start() {
