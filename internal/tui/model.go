@@ -55,6 +55,7 @@ type model struct {
 	setup         serverSetup
 	members       membersPage
 	join          joining
+	own           userClient
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -180,6 +181,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		return m.handleSetup(msg)
 	case joinedMsg, decidedMsg:
 		return m.handleJoin(msg)
+	case userClientMsg:
+		return m.handleUserClient(msg)
 	}
 	return nil
 }
@@ -214,6 +217,8 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:
 		return m.join.ask, m.join.ask.Input(), m.answerMachine
+	case m.own.ask != nil:
+		return m.own.ask, m.own.ask.Input(), m.answerUserClient
 	}
 	return nil, kit.InputNavigation, nil
 }
@@ -317,6 +322,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.switchLanguage()
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case actClient:
+		return m.switchUserClient()
 	default:
 		m.begin(action)
 	}
@@ -405,7 +412,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(slices.Concat(m.joinHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints()),
+	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},

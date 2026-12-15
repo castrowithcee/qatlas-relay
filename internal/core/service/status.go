@@ -31,8 +31,9 @@ const (
 // RoleInfo is a role of this machine with its service.
 type RoleInfo struct {
 	state.Info
-	// Service is empty for a role that runs for the signed-in user.
 	Service Condition
+	// Start says what starts the role. It is empty for a service that is not installed and where the system does not tell.
+	Start Start
 	// Access says whether the person who asks may manage the role over its local channel.
 	Access Access
 	// Connection is the connection of a client that runs and answers the person who asks.
@@ -40,6 +41,15 @@ type RoleInfo struct {
 	// Server says how a server is reached.
 	Server *server.Config
 }
+
+// Start is what starts a role.
+type Start string
+
+const (
+	AtBoot   Start = "boot"
+	AtSignIn Start = "sign-in"
+	ByHand   Start = "manual"
+)
 
 // Access is empty where no channel answers: for a role without one and for a service that does not run.
 type Access string
@@ -65,7 +75,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 		}
 	}()
 	for _, role := range roles {
-		hasSystem := false
+		hasSystem, hasUser := false, false
 		for _, i := range infos {
 			if i.Role != role {
 				continue
@@ -75,9 +85,18 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 				hasSystem, r.Service = true, m.condition(ctx, role)
 				h.askService(ctx, &r)
 			} else {
+				hasUser = true
 				askUserRole(ctx, &r)
+				h.askUserManager(ctx, &r)
 			}
 			out = append(out, r)
+		}
+		if role == state.RoleClient && !hasUser {
+			// The client that was set up but never came up has no state.
+			r := RoleInfo{Info: state.Info{Role: role, Mode: state.ModeUser}}
+			if h.askUserManager(ctx, &r); r.Start == AtSignIn {
+				out = append(out, r)
+			}
 		}
 		if hasSystem {
 			continue
@@ -114,6 +133,9 @@ func (r *RoleInfo) addConfig() {
 // askService completes r with the answer of the running service, which alone reads its state for everyone who
 // may manage it.
 func (h host) askService(ctx context.Context, r *RoleInfo) {
+	if r.Service != NotInstalled {
+		r.Start = AtBoot
+	}
 	if r.Service != Running || !h.hasChannel() {
 		return
 	}

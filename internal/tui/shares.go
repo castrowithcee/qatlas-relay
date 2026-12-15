@@ -310,6 +310,7 @@ func (m *model) sharesText() string {
 			case i.Role != state.RoleClient:
 			case i.Access == service.Denied:
 				return text + "\n\n" + m.deniedText(state.RoleClient)
+			case i.Mode == state.ModeUser:
 			case i.Service == service.Running && i.Err != nil:
 				return text + "\n\n" + m.text.Lookup(textSharesFailed, i.Err.Error())
 			case i.Service == service.Running:

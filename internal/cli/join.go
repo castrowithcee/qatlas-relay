@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
@@ -31,37 +33,48 @@ interruption is safe.
 If you have other machines in the relay, this one uses your rights only after
 you have confirmed it on one of them, see "qrelay help machine confirm".
 
-It needs no administrator rights: the client belongs to the signed-in user.
-With --mode system it is the client that runs as a service of the system.`,
+It needs no administrator rights: the client belongs to the signed-in user. If
+it does not run yet, this sets it up, so that it starts now and whenever you sign
+in, see "qrelay help service install". On a machine whose client runs as a
+service of the system, that one joins unless you choose with --mode.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			mode, err := service.ParseMode(modeName)
+			mode, err := serviceMode(c.Context(), state.RoleClient, modeName)
 			if err != nil {
 				return failure(err)
 			}
-			joined, running, err := service.Join(c.Context(), mode, control.JoinRequest{Invitation: args[0], Name: name})
+			joined, err := service.Join(c.Context(), mode, control.JoinRequest{Invitation: args[0], Name: name})
 			if err != nil {
 				return failure(err)
 			}
-			return writeJoined(c.OutOrStdout(), program.Format(), joined, running)
+			return writeJoined(c.OutOrStdout(), program.Format(), joined)
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "Name that others see for this machine; default: the name of the system")
-	cmd.Flags().StringVar(&modeName, "mode", string(state.ModeUser), "Which client joins: user or system")
+	cmd.Flags().StringVar(&modeName, "mode", "", "Which client joins: user or system; default: user")
 	return cmd
 }
 
-func writeJoined(w io.Writer, format output.Format, joined client.Joined, running bool) error {
+func writeJoined(w io.Writer, format output.Format, joined service.Joined) error {
 	if format != output.FormatTable {
+		var problem any
+		if joined.Idle != nil {
+			problem = joined.Idle.Error()
+		}
 		return output.Encode(w, format, output.Object{Fields: []output.Field{{Name: "relay", Value: joined.Address},
-			{Name: "code", Value: joined.Code}, {Name: "waiting", Value: joined.Unconfirmed}, {Name: "running", Value: running}}})
+			{Name: "code", Value: joined.Code}, {Name: "waiting", Value: joined.Unconfirmed},
+			{Name: "running", Value: joined.Idle == nil}, {Name: "problem", Value: problem}}})
 	}
 	text := fmt.Sprintf("This machine belongs to the relay at %s now.\n", joined.Address)
 	if joined.Unconfirmed {
 		text += unconfirmedText(joined.Code) + "\n"
 	}
-	if !running {
-		text += "The client does not run yet. Start it with: qrelay service run client --mode user\n"
+	if joined.Idle != nil {
+		text += "The client does not run yet: " + joined.Idle.Error() + ".\n"
+		if e, ok := errors.AsType[*core.Error](joined.Idle); ok {
+			text += e.NextStep + "\n"
+		}
+		text += "Then start it with: qrelay service install client\n"
 	}
 	_, err := io.WriteString(w, text)
 	return err

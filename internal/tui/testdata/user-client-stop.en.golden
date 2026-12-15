@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Address: https://relay.example                                                
+        ╔═ Stop the client ════════════════════════════════════════════╗        
+  Client║ ⚠ Stop the client and no longer start it when you sign in?   ║        
+  It sta║                                                              ║        
+        ║ This machine is not connected to its relay until you start   ║        
+        ║ the client again. Its key and its membership stay.           ║        
+        ║                                                              ║        
+        ║ [ Stop ]  [ enter cancel ]                                   ║        
+        ║ y Stop  esc/enter cancel                                     ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+g stop the client  t switch theme  l switch language  ? help  q quit            

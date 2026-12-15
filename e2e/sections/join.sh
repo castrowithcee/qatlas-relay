@@ -53,7 +53,7 @@ join_invite() {
 	printf '%s' "$out" | json_field "$join_shell" >"$d/command"
 }
 
-# join_paste <node> [address] runs the command as the person on the node does. Only the address of the releases is
+# join_paste <node> [address] runs the command as the person on the node does, or as the real user for the node account. Only the address of the releases is
 # another one: that of the fake release server, or the given one.
 join_paste() {
 	(
@@ -76,7 +76,9 @@ EOF
 		fi
 		node=$1
 		shift
-		node_run "$node" "$fakerelease" serve "$d/keys" "v0.1.0=$d/v0.1.0$exe" -- "$@"
+		run_as="node_run $node"
+		if [ "$node" = account ]; then run_as=account_run; fi
+		$run_as "$fakerelease" serve "$d/keys" "v0.1.0=$d/v0.1.0$exe" -- "$@"
 	) >"$d/join.log" 2>&1
 }
 

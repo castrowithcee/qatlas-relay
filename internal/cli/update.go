@@ -30,8 +30,8 @@ built into qrelay, then the checksum of the archive, before it changes anything;
 any failure leaves the installation unchanged. Then it replaces the program and
 its manpage, and the new program runs the transitions of its release for the
 stored state, each once. If one fails, it is taken back and the previous program
-returns. A service of the system that runs this program restarts; one that was
-stopped stays stopped.
+returns. Your client or a service of the system that runs this program restarts;
+one that was stopped stays stopped.
 
 qrelay also updates itself while no connection runs through this machine, see
 "qrelay help update auto".

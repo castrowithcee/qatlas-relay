@@ -36,13 +36,15 @@ More help:
 
 const install = `Linux, macOS and WSL:
 
-  curl -fsSL https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.sh | sh
+  curl -fsSL https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.sh | sh && ~/.local/bin/qrelay service install client
 
 Windows, in PowerShell:
 
-  irm https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.ps1 | iex
+  & { $ErrorActionPreference = 'Stop'; irm https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.ps1 | iex; & "$env:LOCALAPPDATA\Programs\qrelay\bin\qrelay.exe" service install client }
 
-This installs qrelay for your user only and needs no administrator rights. The
+This installs qrelay for your user only and needs no administrator rights. Then
+it starts the client, now and whenever you sign in. The command can be repeated.
+An invitation to a relay is a command that does the same and joins. The
 installer checks the signature and the checksum of the release before it changes
 anything; for that it needs ssh-keygen, which is part of OpenSSH.
 
