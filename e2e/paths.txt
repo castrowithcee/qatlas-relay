@@ -1,0 +1,5 @@
+# Pull requests that change a path matching the pattern run the listed sections as the check "scenarios".
+# One rule per line: <extended regex without spaces> <sections...>. A change that adds a section adds its rule here.
+# Rules cover connection, protocol, state, settings, transitions, service and self-update.
+^(main\.go$|go\.mod$|internal/(cli|core)/|e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) basics
+^(e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) harness

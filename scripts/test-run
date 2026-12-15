@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs a test command within the host test budget: slot lock, CPU/RAM limits, offline, timeout.
-# Usage: [TEST_NET=1] scripts/test-run <command> [args...]
+# Usage: [TEST_KIND=e2e] [TEST_NET=1] scripts/test-run <command> [args...]
 set -eu
 
 load() {
@@ -17,8 +17,9 @@ load /etc/test-budget.env
 
 [ -n "${TEST_SLOTS+x}" ] || echo "test-run: no host budget found, using fallback values" >&2
 : "${TEST_SLOTS:=1}" "${TEST_JOBS:=2}" "${TEST_CPU:=200%}" "${TEST_MEM:=2G}" \
-	"${TEST_TIMEOUT:=15m}" \
+	"${TEST_TIMEOUT:=15m}" "${TEST_TIMEOUT_E2E:=45m}" \
 	"${TEST_LOCK_DIR:=${XDG_RUNTIME_DIR:-/tmp}/test-slots}"
+[ "${TEST_KIND:-}" != e2e ] || TEST_TIMEOUT=$TEST_TIMEOUT_E2E
 export TEST_JOBS GOMAXPROCS="$TEST_JOBS"
 
 # Offline unless TEST_NET=1: no downloads, HTTP clients hit a dead proxy.

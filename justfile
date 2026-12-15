@@ -14,3 +14,7 @@ test filter="":
 # Lowers the frozen size list to the current values and drops resolved entries.
 size-update:
     @{{run}} go test -count=1 -run '^TestSizeLimits$' . -update
+
+# Scenario: the built qrelay with a server and clients on this machine, CI only. Optional section names.
+test-e2e *sections:
+    @env TEST_KIND=e2e {{run}} e2e/run.sh "$@"
