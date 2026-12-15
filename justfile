@@ -15,6 +15,10 @@ test filter="":
 size-update:
     @{{run}} go test -count=1 -run '^TestSizeLimits$' . -update
 
+# Rewrites the golden files of the terminal interface; review the diff like code.
+snap-update:
+    @{{run}} go test -count=1 -run '^TestGoldenScreens$' ./internal/tui/ -update
+
 # Scenario: the built qrelay with a server and clients on this machine, CI only. Optional section names.
 test-e2e *sections:
     @env TEST_KIND=e2e {{run}} e2e/run.sh "$@"
