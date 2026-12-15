@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
@@ -69,25 +68,13 @@ func New(h Host) *Updater {
 		SignatureAsset: release.SignatureAsset,
 		TrustedKeys:    h.Keys,
 		ProgramName:    release.Program,
-		Companions:     append(manpageCompanions(h.Executable), service.Companions(h.Executable)...),
+		Companions:     service.Companions(h.Executable),
 		Executable:     h.Executable,
 		TransitionArgs: []string{Command, MigrateCommand},
 		// shortcut: no release has changed stored state yet, so an older one is accepted as it is; once one does,
 		// check here that the older program reads the state.
 		ValidateRollback: func(context.Context, *selfupdate.Prepared) error { return nil },
 	}}
-}
-
-// manpageCompanions is the manpage of the release, installed beside the program where the installer put it:
-// <prefix>/bin/qrelay and <prefix>/share/man/man1. Windows archives carry none, and a program outside a bin
-// folder has no known manpage place.
-func manpageCompanions(exe string) []selfupdate.Companion {
-	bin := filepath.Dir(exe)
-	if runtime.GOOS == "windows" || filepath.Base(bin) != "bin" {
-		return nil
-	}
-	man := filepath.Join(filepath.Dir(bin), "share", "man", "man1", filepath.Base(release.ManEntry))
-	return []selfupdate.Companion{{Entry: release.ManEntry, Path: man}}
 }
 
 // Installed is the version of the running program.

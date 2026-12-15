@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -16,30 +17,68 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
-// onlyAdminsChange returns an error if someone else than root can replace the file at path, also through a link on the
-// way to it.
-func onlyAdminsChange(path string) error {
-	resolved, err := filepath.EvalSymlinks(path)
+// onlyAdminsChange returns an error if someone else than root can replace the file at path or a part of the way to it,
+// also behind links. What is missing at the end of the way only root can make.
+func onlyAdminsChange(path string) error { return wayTo(path, ownedByRoot) }
+
+// wayTo checks path and every folder that leads there, also between two links.
+func wayTo(path string, check func(path string) error) error {
+	const maxLinks = 40
+	at, rest, links := "/", strings.Split(path, "/"), 0
+	if err := check(at); err != nil {
+		return err
+	}
+	for len(rest) > 0 {
+		name := rest[0]
+		rest = rest[1:]
+		if name == "" {
+			continue
+		}
+		next := filepath.Join(at, name) // at holds no link, so ".." leads to the folder above
+		info, err := os.Lstat(next)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink == 0 {
+			if err := check(next); err != nil {
+				return err
+			}
+			at = next
+			continue
+		}
+		if links++; links > maxLinks {
+			return fmt.Errorf("too many links on the way to %s", path)
+		}
+		target, err := os.Readlink(next)
+		if err != nil {
+			return err
+		}
+		if filepath.IsAbs(target) {
+			at = "/"
+		}
+		rest = append(strings.Split(target, "/"), rest...)
+	}
+	return nil
+}
+
+func ownedByRoot(path string) error {
+	info, err := os.Lstat(path)
 	if err != nil {
 		return err
 	}
-	for _, path := range []string{path, resolved} {
-		for {
-			info, err := os.Stat(path)
-			if err != nil {
-				return err
-			}
-			stat := info.Sys().(*syscall.Stat_t)
-			mode := info.Mode().Perm()
-			if stat.Uid != 0 || mode&0o002 != 0 || mode&0o020 != 0 && stat.Gid != 0 {
-				return fmt.Errorf("others than root can change %s", path)
-			}
-			parent := filepath.Dir(path)
-			if parent == path {
-				break
-			}
-			path = parent
+	stat := info.Sys().(*syscall.Stat_t)
+	mode := info.Mode().Perm()
+	opened := stat.Uid != 0 || mode&0o002 != 0 || mode&0o020 != 0 && stat.Gid != 0
+	if !opened {
+		if opened, err = accessListOpens(path, mode); err != nil {
+			return err
 		}
+	}
+	if opened {
+		return fmt.Errorf("others than root can change %s", path)
 	}
 	return nil
 }

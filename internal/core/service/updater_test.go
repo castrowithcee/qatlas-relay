@@ -123,3 +123,49 @@ func TestUpdaterUnit(t *testing.T) {
 		t.Errorf("the property list does not call the job: %s", plist)
 	}
 }
+
+// Whatever an update writes has to be closed to others, not only the program.
+func TestUpdaterChecksEveryFile(t *testing.T) {
+	f := newFakeHost(t)
+	var checked []string
+	f.secure = func(path string) error { checked = append(checked, path); return nil }
+	if _, err := f.install(t.Context(), state.RoleClient); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"bin/qrelay", "share/man/man1/qrelay.1", "lib/systemd/system/qrelay.service",
+		"lib/systemd/system/qrelay-update.service", "lib/systemd/system/qrelay-update.timer"} {
+		if !slices.Contains(checked, filepath.Join(f.root, "usr/local", name)) {
+			t.Errorf("%s was not checked", name)
+		}
+	}
+}
+
+func TestWayToSeesFoldersBetweenLinks(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	end, between, first := filepath.Join(base, "end"), filepath.Join(base, "between"), filepath.Join(base, "first")
+	if err := errors.Join(os.Mkdir(end, 0o755), os.Mkdir(between, 0o755), os.Symlink("../end", filepath.Join(between, "bin")),
+		os.Symlink(filepath.Join(between, "bin"), first)); err != nil {
+		t.Fatal(err)
+	}
+	foreign := errors.New("foreign")
+	for _, dir := range []string{between, end, base} {
+		err := wayTo(filepath.Join(first, "missing", "file"), func(path string) error {
+			if path == dir {
+				return foreign
+			}
+			return nil
+		})
+		if !errors.Is(err, foreign) {
+			t.Errorf("%s was not checked, err %v", dir, err)
+		}
+	}
+	if err := os.Symlink("loop", filepath.Join(base, "loop")); err != nil {
+		t.Fatal(err)
+	}
+	if err := wayTo(filepath.Join(base, "loop"), func(string) error { return nil }); err == nil {
+		t.Error("a loop has an end")
+	}
+}
