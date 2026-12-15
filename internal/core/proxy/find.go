@@ -123,6 +123,7 @@ func (h Host) owners(ctx context.Context) []string {
 // container is the part of docker inspect that counts here.
 type container struct {
 	Name       string
+	State      struct{ Pid int }
 	HostConfig struct{ NetworkMode string }
 	Mounts     []mount
 
@@ -146,6 +147,10 @@ func (h Host) inspect(ctx context.Context, p Process) (Proxy, bool, error) {
 		return Proxy{}, false, fmt.Errorf("read docker inspect: %d containers, %w", len(all), err)
 	}
 	c := all[0]
+	// Anyone can name a control group of their own like one of Docker, but not move into the real one.
+	if real, err := h.Cgroup(c.State.Pid); err != nil || real != p.Cgroup {
+		return Proxy{}, false, err
+	}
 	out := Proxy{Kind: Kind(p.Name), Container: strings.TrimPrefix(c.Name, "/"), process: p, mounts: c.Mounts}
 	if c.HostConfig.NetworkMode == "host" {
 		out.Listen, out.Sources, out.Entry, out.port = "127.0.0.1", loopback, "127.0.0.1:443", "443"
@@ -199,6 +204,7 @@ func (h Host) hostPath(p Proxy, file string) (string, error) {
 	if p.Container == "" {
 		return h.path(file), nil
 	}
+	file = path.Clean(file)
 	best := mount{}
 	for _, m := range p.mounts {
 		if strings.HasPrefix(file, strings.TrimSuffix(m.Destination, "/")+"/") && len(m.Destination) > len(best.Destination) {

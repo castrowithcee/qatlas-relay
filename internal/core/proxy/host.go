@@ -53,7 +53,8 @@ type Process struct {
 	Env        []string
 	Dir        string
 	UID, GID   uint32
-	Container  string // ID of the Docker container it runs in
+	Container  string // ID of the Docker container it runs in, as its control group names it
+	Cgroup     string // its whole control group
 	// Foreign marks a process in a container of another engine.
 	Foreign bool
 }
@@ -70,10 +71,12 @@ type Host struct {
 	Root      string // prepended to every path, empty outside of tests
 	Run       func(ctx context.Context, c Command) (string, error)
 	Processes func() ([]Process, error)
+	// Cgroup returns the control group of any process.
+	Cgroup func(pid int) (string, error)
 }
 
 // ThisHost is the machine qrelay runs on.
-func ThisHost() Host { return Host{Run: run, Processes: processes} }
+func ThisHost() Host { return Host{Run: run, Processes: processes, Cgroup: cgroupOf} }
 
 func (h Host) path(p string) string { return filepath.Join(h.Root, p) }
 
@@ -132,7 +135,8 @@ func readProcess(dir string, pid int, name string) (Process, error) {
 	p := Process{PID: pid, Name: name}
 	cmdline, err1 := os.ReadFile(filepath.Join(dir, "cmdline"))
 	environ, err2 := os.ReadFile(filepath.Join(dir, "environ"))
-	cgroup, err3 := os.ReadFile(filepath.Join(dir, "cgroup"))
+	var err3 error
+	p.Cgroup, err3 = cgroupOf(pid)
 	status, err4 := os.ReadFile(filepath.Join(dir, "status"))
 	var err5, err6 error
 	p.Executable, err5 = os.Readlink(filepath.Join(dir, "exe"))
@@ -145,8 +149,13 @@ func readProcess(dir string, pid int, name string) (Process, error) {
 	p.Args = splitArgs(string(cmdline))
 	p.Env = strings.FieldsFunc(string(environ), func(r rune) bool { return r == 0 })
 	p.UID, p.GID = idOf(string(status), "Uid:"), idOf(string(status), "Gid:")
-	p.Container, p.Foreign = containerOf(string(cgroup))
+	p.Container, p.Foreign = containerOf(p.Cgroup)
 	return p, nil
+}
+
+func cgroupOf(pid int) (string, error) {
+	b, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "cgroup"))
+	return string(b), err
 }
 
 // splitArgs drops the program. nginx replaces its arguments with a title in one piece.

@@ -55,7 +55,7 @@ func (h Host) planNginx(ctx context.Context, p Proxy, r Route) (Plan, error) {
 		return Plan{}, err
 	}
 	var plan Plan
-	return plan, plan.add(own, nginxServer(r, strings.Contains(config, "listen [::]:")))
+	return plan, plan.add(own, nginxServer(r, p.port, strings.Contains(config, "listen [::]:")))
 }
 
 // nginxPlace returns the path of a new file that the configuration printed by nginx -T includes.
@@ -80,10 +80,10 @@ func nginxPlace(config string) string {
 }
 
 // nginxServer replaces X-Forwarded-For, so only the address nginx itself saw counts.
-func nginxServer(r Route, ipv6 bool) string {
-	listen := "\tlisten 443 ssl;\n"
+func nginxServer(r Route, port string, ipv6 bool) string {
+	listen := "\tlisten " + port + " ssl;\n"
 	if ipv6 {
-		listen += "\tlisten [::]:443 ssl;\n"
+		listen += "\tlisten [::]:" + port + " ssl;\n"
 	}
 	return marker + "server {\n" + listen + fmt.Sprintf(`	server_name %s;
 	ssl_certificate %s;

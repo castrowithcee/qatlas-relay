@@ -25,12 +25,14 @@ type world struct {
 	fail    string // a command that contains it fails
 	owners  string // what ss prints
 	docker  map[string]string
+	cgroups map[int]string
 	warning string // what nginx -T prints besides the configuration
 }
 
 func newWorld(t *testing.T) *world {
-	w := &world{t: t, docker: map[string]string{}}
-	w.Host = Host{Root: t.TempDir(), Run: w.run, Processes: func() ([]Process, error) { return slices.Clone(w.procs), nil }}
+	w := &world{t: t, docker: map[string]string{}, cgroups: map[int]string{}}
+	w.Host = Host{Root: t.TempDir(), Run: w.run, Processes: func() ([]Process, error) { return slices.Clone(w.procs), nil },
+		Cgroup: func(pid int) (string, error) { return w.cgroups[pid], nil }}
 	return w
 }
 
@@ -372,7 +374,7 @@ func TestRouteRefusesWhatCouldMeanMore(t *testing.T) {
 
 // inspected is a container as docker describes it.
 func inspected(name, network, ports, mounts string) string {
-	return fmt.Sprintf(`[{"Name":"/%s","HostConfig":{"NetworkMode":"%s"},"Mounts":[%s],"NetworkSettings":{"Ports":{%s},
+	return fmt.Sprintf(`[{"Name":"/%s","State":{"Pid":77},"HostConfig":{"NetworkMode":"%s"},"Mounts":[%s],"NetworkSettings":{"Ports":{%s},
 		"Networks":{"web":{"Gateway":"172.18.0.1","IPAddress":"172.18.0.5","IPPrefixLen":16}}}}]`, name, network, mounts, ports)
 }
 
@@ -444,10 +446,33 @@ func TestContainer(t *testing.T) {
 		t.Fatalf("files %v, calls %q", w.files(), w.calls)
 	}
 
+	// A way out of the mounted folder leads nowhere.
+	w.procs[0].Args = []string{"run", "--config", "/etc/caddy/../../secret"}
+	_, err = w.plan(route, nil)
+	wantCode(t, err, output.CodeInvalidRequest, "is not mounted")
+	w.procs[0].Args = caddyProcess.Args
+
 	// A single mounted file cannot be replaced from outside.
 	w.docker["a"] = inspected("edge", "web", web, `{"Source":"/srv/caddy/Caddyfile","Destination":"/etc/caddy/Caddyfile"}`)
 	_, err = w.plan(route, nil)
 	wantCode(t, err, output.CodeInvalidRequest, "is not mounted")
+}
+
+// TestForgedContainer is a program that only names its control group like the container of the proxy.
+func TestForgedContainer(t *testing.T) {
+	w := newWorld(t)
+	p := caddyProcess
+	p.Container, p.Cgroup, p.UID = "a", "/user.slice/docker-a.scope", 1000
+	w.procs = []Process{p}
+	w.cgroups[77] = "/system.slice/docker-a.scope"
+	w.docker["a"] = inspected("edge", "host", "", "")
+	if found, err := w.Find(t.Context(), ""); err == nil {
+		t.Fatalf("found %+v", found)
+	}
+	w.procs[0].Cgroup = w.cgroups[77]
+	if _, err := w.Find(t.Context(), ""); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestContainerOf(t *testing.T) {
