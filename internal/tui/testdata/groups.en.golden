@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+   Members   Invitations  (Groups)  Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Groups of members, such as customers or family. No right hangs on one.        
+  Members see each other only in a visible group.                               
+                                                                                
+    GROUP      EACH OTHER  PERSONS                                              
+    ───────────────────────────────                                             
+  > Customers  hidden      nobody                                               
+    Family     visible     Ada, Bob                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n new group  enter change  d remove  R reload  l switch language  ? help  q quit

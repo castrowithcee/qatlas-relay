@@ -99,15 +99,21 @@ func TestInviteAndJoin(t *testing.T) {
 	if !strings.Contains(out, `"person":"Ada"`) || !strings.Contains(out, `"unconfirmed":false,"waiting_machines":0`) {
 		t.Errorf("got %s", out)
 	}
+	testMembership(t, says)
+}
+
+// testMembership manages the relay with its only member, who leaves at the end.
+func testMembership(t *testing.T, says func(string, ...string)) {
 	testRights(t, says)
+	testGroups(t, says)
 	testLeave(t, says)
 }
 
-// testLeave removes the only member twice: as the operator and as the person.
+// testLeave removes Ada as the operator, then Ada leaves what is left.
 func testLeave(t *testing.T, says func(string, ...string)) {
 	says("--yes", "member", "remove", "Ada")
 	says("--yes", "leave")
-	says("no member has the name", "member", "remove", "Bob", "--yes")
+	says("no member has the name", "member", "remove", "Nobody", "--yes")
 	says("no single machine of Ada", "member", "remove", "Ada", "--machine", "phone", "--yes")
 	says("needs the name", "member", "remove", "Ada", "--machine", "", "--yes")
 	says("laptop", "member", "list")

@@ -176,9 +176,9 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		return m.handleUpdates(msg)
 	case sharesMsg, shareChangedMsg:
 		m.handleShares(msg)
-	case membersMsg, invitedMsg, withdrawnMsg:
+	case membersMsg, invitedMsg, withdrawnMsg, groupSavedMsg:
 		m.handleMembers(msg)
-	case rightsMsg, givenMsg, rightChangedMsg:
+	case rightsMsg, givenMsg, groupGivenMsg, rightChangedMsg:
 		m.handleRights(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
@@ -214,12 +214,6 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 		return m.shares.form, m.shares.form.Input(), m.answerForm
 	case m.shares.ask != nil:
 		return m.shares.ask, m.shares.ask.Input(), m.answerRemoval
-	case m.members.form != nil:
-		return m.members.form, m.members.form.Input(), m.answerInvite
-	case m.members.made != nil:
-		return m.members.made, m.members.made.Input(), m.answerCommands
-	case m.members.ask != nil:
-		return m.members.ask, m.members.ask.Input(), m.answerQuestion
 	case m.join.form != nil:
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:
@@ -230,6 +224,9 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 		return m.leave.ask, m.leave.ask.Input(), m.answerLeave
 	case m.mode.ask != nil:
 		return m.mode.ask, m.mode.ask.Input(), m.answerSwitch
+	}
+	if part, input, answer = m.members.modal(m); part != nil {
+		return part, input, answer
 	}
 	return m.rights.modal(m)
 }
@@ -254,7 +251,7 @@ func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
 			return nil
 		}
 	case m.membersActive():
-		return m.membersList(), func(kit.ItemID) tea.Cmd { m.members.showRights = true; return nil }
+		return m.membersList(), func(kit.ItemID) tea.Cmd { m.membersAction(actEnter); return nil }
 	case m.rightsActive():
 		return m.rights.list, func(kit.ItemID) tea.Cmd { m.rightsAction(actEnter); return nil }
 	}
@@ -359,6 +356,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.askLeave()
 	case actCopy:
 		m.showContact("")
+	case actOperator:
+		m.askOperator()
 	case actBack:
 		m.members.showRights = false
 	}

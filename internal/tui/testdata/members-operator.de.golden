@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Server]                                                                      
+  (Mitglieder)  Einladungen   Gruppen   Verbindungen   Betriebsart   Updates    
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen      
+  sicher, mit wem sie es zu tun haben. Wer was erreichen darf, siehst du mit    
+  enter.                                                                        
+                                                                                
+    PERSON           RECHNER  ZUSTAND    CODE                                   
+    ──────────────────────────────────────────────────────────────────          
+  > Ada (Betreiber)  laptop   verbunden  AAAAA-BBBBB-CCCCC-DDDDD-EEEEE          
+    Ada (Betreiber)  phone    wartet     FFFFF-GGGGG-HHHHH-IIIII-JJJJJ          
+    Bob              tower    nicht da   KKKKK-LLLLL-MMMMM-NNNNN-OOOOO          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Einladen  enter Rechte  d Entfernen  o Betreiber  ? Hilfe  q Beenden          

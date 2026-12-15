@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -215,4 +216,22 @@ func TestForget(t *testing.T) {
 	if key, err := client.MachineKey(t.Context(), ada.store); err != nil || key.Public() == ada.key.Public() {
 		t.Fatalf("the key stays, err %v", err)
 	}
+}
+
+// A removed person is in no group and runs no relay any more, also for somebody who joins under the name later.
+func TestRemovedPersonLeavesTheGroups(t *testing.T) {
+	_, s := inviting(t)
+	ada, bob := partner(t, s, "Ada", "tower", false), partner(t, s, "Bob", "laptop", false)
+	group(t, s, "Family", true, "Ada", "Bob")
+	operator(t, s, "Bob")
+	ada.sees("Bob*", "Family: Bob")
+	if err := bob.Leave(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	ada.sees("", "Family: ")
+	partner(t, s, "Bob", "desk", false)
+	if list, err := s.Groups(t.Context()); err != nil || len(list) != 1 || !slices.Equal(list[0].People, []string{"Ada"}) {
+		t.Fatalf("got %+v, err %v", list, err)
+	}
+	ada.sees("", "Family: ")
 }

@@ -128,7 +128,7 @@ func (s *Server) remove(ctx context.Context, find func(querier) (person, *ownMac
 	}
 	s.expel(gone)
 	// Who knew of them can no longer be told from the database.
-	s.wake(func(*peer) bool { return true })
+	s.announceAll()
 	return out, nil
 }
 

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,6 +32,7 @@ type inviter interface {
 	Remove(ctx context.Context, mode state.Mode, r server.Removal) error
 	Rights(ctx context.Context, mode state.Mode) ([]server.Right, error)
 	EndRight(ctx context.Context, mode state.Mode, id string) error
+	grouper
 }
 
 // serverMembers asks the server over its local channel.
@@ -57,17 +59,18 @@ type (
 		members     []server.Member
 		invitations []server.Invitation
 		rights      []server.Right
+		groups      []server.Group
 		err         error
 	}
 	invitedMsg struct {
 		invited server.Invited
 		err     error
 	}
-	// withdrawnMsg answers an invitation or a right that was taken back, or a removal.
+	// withdrawnMsg answers a question of the pages that was carried out, such as an invitation taken back.
 	withdrawnMsg struct{ err error }
 )
 
-// membersPage is the state behind the pages of the members, the invitations and the rights between members.
+// membersPage is the state behind the pages of the members, the invitations, the rights between members and the groups.
 type membersPage struct {
 	src         inviter
 	read        bool // the lists were asked for since the page opened or something changed
@@ -89,10 +92,27 @@ type membersPage struct {
 
 	ask       *kit.Dialog
 	confirmed map[kit.ActionID]func(src inviter, mode state.Mode) error // what each answer to ask does
+
+	group groupsPage
+}
+
+// modal returns the part of the pages that is open over them.
+func (p *membersPage) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.ActionID, bool) tea.Cmd) {
+	switch {
+	case p.form != nil:
+		return p.form, p.form.Input(), m.answerInvite
+	case p.group.form != nil:
+		return p.group.form, p.group.form.Input(), m.answerGroup
+	case p.made != nil:
+		return p.made, p.made.Input(), m.answerCommands
+	case p.ask != nil:
+		return p.ask, p.ask.Input(), m.answerQuestion
+	}
+	return nil, kit.InputNavigation, nil
 }
 
 func showsMembers(id kit.TabID) bool {
-	return id == pageMembers || id == pageInvites
+	return id == pageMembers || id == pageInvites || id == pageGroups
 }
 
 // managedServer is the server the person manages here: the first that answers them.
@@ -117,7 +137,11 @@ func (m *model) loadMembers() tea.Cmd {
 		if err == nil {
 			rights, err = src.Rights(context.Background(), mode)
 		}
-		return membersMsg{members, invitations, rights, err}
+		var groups []server.Group
+		if err == nil {
+			groups, err = src.Groups(context.Background(), mode)
+		}
+		return membersMsg{members, invitations, rights, groups, err}
 	}
 }
 
@@ -126,6 +150,10 @@ func (m *model) rebuildMembers() error {
 	p := &m.members
 	var people, open []kit.ListItem
 	for _, person := range p.members {
+		name := person.Person
+		if person.Operator {
+			name = m.text.Lookup(textOperatorMark, name)
+		}
 		for _, machine := range person.Machines {
 			condition := textMemberOffline
 			switch {
@@ -135,7 +163,7 @@ func (m *model) rebuildMembers() error {
 				condition = textMemberOnline
 			}
 			people = append(people, kit.ListItem{ID: kit.ItemID(machine.Code),
-				Cells: []string{person.Person, machine.Name, m.text.Lookup(condition), machine.Code}})
+				Cells: []string{name, machine.Name, m.text.Lookup(condition), machine.Code}})
 		}
 	}
 	for _, i := range p.invitations {
@@ -153,7 +181,7 @@ func (m *model) rebuildMembers() error {
 	if p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires); err != nil {
 		return err
 	}
-	return m.rebuildMemberRights()
+	return errors.Join(m.rebuildMemberRights(), m.rebuildGroups())
 }
 
 // membersList is the list of the open page.
@@ -161,6 +189,8 @@ func (m *model) membersList() *kit.List {
 	switch {
 	case m.page == pageInvites:
 		return m.members.open
+	case m.page == pageGroups:
+		return m.members.group.list
 	case m.showsMemberRights():
 		return m.members.given
 	}
@@ -202,7 +232,7 @@ func (m *model) handleMembers(msg tea.Msg) {
 	p := &m.members
 	switch msg := msg.(type) {
 	case membersMsg:
-		p.known, p.members, p.invitations, p.rights, p.err = true, msg.members, msg.invitations, msg.rights, msg.err
+		p.known, p.members, p.invitations, p.rights, p.group.groups, p.err = true, msg.members, msg.invitations, msg.rights, msg.groups, msg.err
 		if err := m.rebuildMembers(); err != nil {
 			m.fail(err)
 		}
@@ -217,6 +247,8 @@ func (m *model) handleMembers(msg tea.Msg) {
 		default:
 			m.fail(msg.err)
 		}
+	case groupSavedMsg:
+		m.groupSaved(msg.err)
 	case withdrawnMsg:
 		p.read = false
 		if msg.err != nil {
@@ -233,6 +265,14 @@ func (m *model) membersAction(action kit.ActionID) {
 		return
 	}
 	if !m.membersActive() {
+		return
+	}
+	if m.page == pageGroups {
+		m.groupsAction(action)
+		return
+	}
+	if action == actEnter && m.page == pageMembers {
+		p.showRights = true
 		return
 	}
 	if action == actNew && !m.showsMemberRights() {
@@ -407,9 +447,16 @@ func (m *model) membersHints() []kit.Hint {
 		}
 		return hints
 	}
+	if m.page == pageGroups {
+		hints := []kit.Hint{{Action: actNew, Label: textGroupAdd}}
+		if len(m.members.group.groups) > 0 {
+			hints = append(hints, kit.Hint{Action: actEnter, Label: textGroupEdit}, kit.Hint{Action: actDelete, Label: textGroupRemove})
+		}
+		return append(hints, reload)
+	}
 	hints := []kit.Hint{{Action: actNew, Label: textInvite}}
 	if m.page == pageMembers && len(m.members.members) > 0 {
-		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights}, kit.Hint{Action: actDelete, Label: textRemove})
+		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights}, kit.Hint{Action: actDelete, Label: textRemove}, kit.Hint{Action: actOperator, Label: textOperatorSet})
 	}
 	if m.page == pageInvites && len(m.members.invitations) > 0 {
 		hints = append(hints, kit.Hint{Action: actDelete, Label: textInviteWithdraw})

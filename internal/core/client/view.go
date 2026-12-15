@@ -15,6 +15,8 @@ type view struct {
 	machines map[protocol.MachineID]seenMachine
 	grants   map[protocol.GrantID]protocol.Grant // given by this machine or good for it
 	ended    map[protocol.GrantID]bool
+	groups   map[protocol.GroupID]seenGroup
+	operator protocol.MemberID // the person who runs the relay, if the server names one
 	// removed has the members and machines that were there and are not any more, on earlier connections too.
 	removed map[[32]byte]bool
 }
@@ -31,14 +33,20 @@ type seenMachine struct {
 	online bool
 }
 
+// seenGroup is a group to choose persons from. All of it is the word of the server.
+type seenGroup struct {
+	name    string
+	members []protocol.MemberID
+}
+
 func newView(own protocol.MachineID, member protocol.MemberID) view {
 	return view{own: own, member: member, members: map[protocol.MemberID]seenMember{}, machines: map[protocol.MachineID]seenMachine{},
-		grants: map[protocol.GrantID]protocol.Grant{}, ended: map[protocol.GrantID]bool{}, removed: map[[32]byte]bool{}}
+		grants: map[protocol.GrantID]protocol.Grant{}, ended: map[protocol.GrantID]bool{}, groups: map[protocol.GroupID]seenGroup{}, removed: map[[32]byte]bool{}}
 }
 
 func (v *view) clone() view {
 	c := *v
-	c.members, c.machines = maps.Clone(v.members), maps.Clone(v.machines)
+	c.members, c.machines, c.groups = maps.Clone(v.members), maps.Clone(v.machines), maps.Clone(v.groups)
 	c.grants, c.ended, c.removed = maps.Clone(v.grants), maps.Clone(v.ended), maps.Clone(v.removed)
 	return c
 }
@@ -71,6 +79,20 @@ func (v *view) take(m protocol.Message) {
 	case *protocol.GrantGone:
 		v.ended[m.Grant] = true
 		delete(v.grants, m.Grant)
+	default:
+		v.takeChoice(m)
+	}
+}
+
+// takeChoice takes what only helps to choose whom a right is for.
+func (v *view) takeChoice(m protocol.Message) {
+	switch m := m.(type) {
+	case *protocol.Welcome:
+		v.operator = m.OperatorMember
+	case *protocol.GroupSeen:
+		v.groups[m.Group] = seenGroup{m.Name, m.Members}
+	case *protocol.GroupGone:
+		delete(v.groups, m.Group)
 	}
 }
 

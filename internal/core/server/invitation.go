@@ -205,7 +205,7 @@ func (s *Server) join(ctx context.Context, conn *link.Conn, source string, key p
 	switch {
 	case err == nil:
 		if control.Write(joined) == nil {
-			s.announce(joined.Member)
+			s.announceAll()  // the operator sees everybody
 			<-session.Done() // the client leaves once it has read the answer
 		}
 		session.Close(protocol.CodeShutdown)
@@ -275,8 +275,10 @@ func redeem(ctx context.Context, store *state.Store, key protocol.PublicKey, sec
 
 // Member is a person with all machines.
 type Member struct {
-	Person   string          `json:"person"`
-	Code     string          `json:"code"` // security code of the person
+	Person string `json:"person"`
+	Code   string `json:"code"` // security code of the person
+	// Operator is the person who runs the relay.
+	Operator bool            `json:"operator"`
 	Machines []MemberMachine `json:"machines"`
 }
 
@@ -295,9 +297,13 @@ func (s *Server) Members(ctx context.Context) ([]Member, error) {
 	if err != nil {
 		return nil, err
 	}
+	operator, err := loadOperator(ctx, s.store.SQL())
+	if err != nil {
+		return nil, err
+	}
 	out := []Member{}
 	for _, p := range persons {
-		member := Member{Person: p.name, Code: p.root.Member().SecurityCode()}
+		member := Member{Person: p.name, Code: p.root.Member().SecurityCode(), Operator: p.root.Member() == operator}
 		for _, m := range p.machines {
 			id := m.key.Machine()
 			member.Machines = append(member.Machines, MemberMachine{Name: m.name, Code: id.SecurityCode(), Waiting: !m.confirmed, Online: s.online(id)})

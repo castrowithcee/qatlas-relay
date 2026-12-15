@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -14,7 +13,6 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
-	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
@@ -27,6 +25,8 @@ type righter interface {
 	// Rights returns the rights and the services that the machine shares.
 	Rights(ctx context.Context, mode state.Mode) (client.Rights, []shares.Share, error)
 	Give(ctx context.Context, mode state.Mode, r client.GiveRequest) (client.Right, error)
+	// GiveAll gives each of the people a right of their own and returns how many got one, with the first error.
+	GiveAll(ctx context.Context, mode state.Mode, service string, people []client.Party) (int, error)
 	Revoke(ctx context.Context, mode state.Mode, id string) error
 	Compared(ctx context.Context, mode state.Mode, code string) error
 }
@@ -80,8 +80,12 @@ type rightsPage struct {
 	err      error
 	list     *kit.List
 
-	form *kit.Form
-	busy bool // a right is being given
+	form     *kit.Form
+	offered  recipients
+	groupAsk *kit.Dialog // asks whether each person in group gets a right to service
+	group    client.Group
+	service  string
+	busy     bool // a right is being given
 
 	revoke *kit.Dialog // asks whether to take marked back
 	check  *kit.Dialog // shows the security code of the other side of marked
@@ -93,6 +97,8 @@ type rightsPage struct {
 // modal returns the part of the page that is open over it.
 func (p *rightsPage) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.ActionID, bool) tea.Cmd) {
 	switch {
+	case p.groupAsk != nil:
+		return p.groupAsk, p.groupAsk.Input(), m.answerGiveGroup
 	case p.form != nil:
 		return p.form, p.form.Input(), m.answerGive
 	case p.revoke != nil:
@@ -186,6 +192,8 @@ func (m *model) handleRights(msg tea.Msg) {
 		default:
 			m.fail(msg.err)
 		}
+	case groupGivenMsg:
+		m.groupGiven(msg)
 	case rightChangedMsg:
 		p.read = false
 		if msg.err != nil {
@@ -225,87 +233,6 @@ func (m *model) rightsAction(action kit.ActionID) {
 	case action == actDelete && given:
 		m.askRevoke(marked)
 	}
-}
-
-const (
-	fieldService kit.FieldID = "service"
-	fieldScope   kit.FieldID = "scope"
-
-	scopeAll kit.ChoiceID = "all"
-	scopeOne kit.ChoiceID = "one"
-)
-
-// openGiveForm asks who may reach which service.
-func (m *model) openGiveForm() {
-	p := &m.rights
-	if len(p.services) == 0 {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textRightNoShare)}
-		return
-	}
-	var services []kit.Choice
-	for _, s := range p.services {
-		services = append(services, kit.Choice{ID: kit.ChoiceID(s.Name), Text: s.Name})
-	}
-	form, err := kit.NewForm(kit.FormSpec{
-		Title: textRightGiveTitle,
-		Fields: []kit.FormField{
-			{ID: fieldService, Kind: kit.FieldChoice, Label: textRightService, Hint: textRightServiceHint, Choices: services,
-				Value: kit.FormValue{Choice: services[0].ID}},
-			{ID: fieldPerson, Kind: kit.FieldText, Label: textMemberPerson, Hint: textRightPersonHint},
-			{ID: fieldScope, Kind: kit.FieldChoice, Label: textRightScope, Hint: textRightScopeHint, Value: kit.FormValue{Choice: scopeAll},
-				Choices: []kit.Choice{{ID: scopeAll, Label: textRightAllMachines}, {ID: scopeOne, Label: textRightOneMachine}}},
-			{ID: fieldMachine, Kind: kit.FieldText, Label: textMemberMachine, Hint: textRightMachineHint},
-		},
-		Keys:    formKeys(),
-		Buttons: []kit.FormButton{{Action: actSave, Label: textRightGive, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
-	if err != nil {
-		m.fail(err)
-		return
-	}
-	p.form = form
-}
-
-func (m *model) answerGive(action kit.ActionID, _ bool) tea.Cmd {
-	p := &m.rights
-	switch {
-	case p.busy:
-	case action == actBack:
-		p.form = nil
-	case action == actSave:
-		values := p.form.Values()
-		r := client.GiveRequest{Service: string(values[fieldService].Choice), Person: strings.TrimSpace(values[fieldPerson].Text)}
-		if r.Only = values[fieldScope].Choice == scopeOne; r.Only {
-			r.Machine = strings.TrimSpace(values[fieldMachine].Text)
-		}
-		// The client checks again; checking here names the field and speaks the language of the person.
-		if problem := m.recipientProblem(r); problem != nil {
-			p.form.SetProblems([]kit.FormProblem{*problem})
-			return nil
-		}
-		mode, _ := m.managedClient()
-		p.busy = true
-		src := p.src
-		return func() tea.Msg {
-			right, err := src.Give(context.Background(), mode, r)
-			return givenMsg{right, err}
-		}
-	}
-	return nil
-}
-
-func (m *model) recipientProblem(r client.GiveRequest) *kit.FormProblem {
-	isContact := protocol.IsContact(r.Person)
-	_, err := protocol.ParseContact(r.Person)
-	switch {
-	case r.Person == "":
-		return &kit.FormProblem{Field: fieldPerson, Cause: m.text.Lookup(textRightNobody)}
-	case isContact && err != nil:
-		return &kit.FormProblem{Field: fieldPerson, Cause: m.text.Lookup(textRightDamaged)}
-	case r.Only && !isContact && r.Machine == "":
-		return &kit.FormProblem{Field: fieldMachine, Cause: m.text.Lookup(textRightNoMachine)}
-	}
-	return nil
 }
 
 // giveProblem words the refusals that people meet when they name somebody.

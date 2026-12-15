@@ -27,6 +27,8 @@ type fakeInviter struct {
 	invitations []server.Invitation
 	rights      []server.Right
 	removed     []server.Removal
+	groups      []server.Group
+	changes     []server.GroupChange
 	err         error
 }
 
