@@ -170,6 +170,18 @@ func TestOnlyNewerStableReleasesAreTaken(t *testing.T) {
 	}
 }
 
+func TestNoDowngrade(t *testing.T) {
+	signer := releasetest.NewSigner(t)
+	m := newMachine(t, signer, signer, "v0.1.1", "v0.1.0")
+	m.updater.client.CurrentVersion = "v0.2.0"
+	if err := writeRecord(m.dir, m.mode, Record{Installed: "v0.2.0", Available: "v0.1.1", NextCheck: m.clock.Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	if r := m.mustPass(false); r.Available != "" {
+		t.Fatalf("got %+v", r)
+	}
+}
+
 func TestReleaseOfAnotherKeyIsRefused(t *testing.T) {
 	m := newMachine(t, releasetest.NewSigner(t), releasetest.NewSigner(t), "v0.1.1")
 	installed, err := m.pass(t.Context())

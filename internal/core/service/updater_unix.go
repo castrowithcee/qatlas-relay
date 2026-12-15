@@ -7,9 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/user"
 	"path/filepath"
-	"strconv"
 	"syscall"
 	"time"
 
@@ -18,37 +16,32 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
-// onlyAdminsChange returns an error if someone else than root can replace the file at path.
+// onlyAdminsChange returns an error if someone else than root can replace the file at path, also through a link on the
+// way to it.
 func onlyAdminsChange(path string) error {
-	for {
-		info, err := os.Stat(path)
-		if err != nil {
-			return err
-		}
-		stat := info.Sys().(*syscall.Stat_t)
-		mode := info.Mode().Perm()
-		if stat.Uid != 0 || mode&0o002 != 0 || mode&0o020 != 0 && !equalsRoot(int(stat.Gid)) {
-			return fmt.Errorf("others than root can change %s", path)
-		}
-		parent := filepath.Dir(path)
-		if parent == path {
-			return nil
-		}
-		path = parent
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return err
 	}
-}
-
-// equalsRoot tells the groups whose members the system trusts like root: its own, and "staff" of Debian, which may
-// change /usr/local.
-func equalsRoot(gid int) bool {
-	if gid == 0 {
-		return true
+	for _, path := range []string{path, resolved} {
+		for {
+			info, err := os.Stat(path)
+			if err != nil {
+				return err
+			}
+			stat := info.Sys().(*syscall.Stat_t)
+			mode := info.Mode().Perm()
+			if stat.Uid != 0 || mode&0o002 != 0 || mode&0o020 != 0 && stat.Gid != 0 {
+				return fmt.Errorf("others than root can change %s", path)
+			}
+			parent := filepath.Dir(path)
+			if parent == path {
+				break
+			}
+			path = parent
+		}
 	}
-	if ok, err := exists("/etc/debian_version"); !ok || err != nil {
-		return false
-	}
-	g, err := user.LookupGroupId(strconv.Itoa(gid))
-	return err == nil && g.Name == "staff"
+	return nil
 }
 
 // updaterPaths are the installed files of the job.
