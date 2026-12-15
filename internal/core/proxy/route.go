@@ -76,6 +76,8 @@ type Plan struct {
 	Proxy   Proxy
 	Record  Record
 	Changes []Change
+	// Install is set where the proxy is not there yet. The changes are only a preview then.
+	Install *Installation
 }
 
 // Effect is what a change does to its file.
@@ -105,6 +107,13 @@ func (p Plan) Preview() string {
 		return fmt.Sprintf("The route in %s exists already.", p.Proxy)
 	}
 	var parts []string
+	if i := p.Install; i != nil {
+		text := fmt.Sprintf("Installs %s from %s as a service of the system.", i, i.Source)
+		if !i.Updated() {
+			text += " The system does not update it, so install new versions yourself."
+		}
+		parts = append(parts, text)
+	}
 	for _, c := range p.Changes {
 		effect, text := c.Effect()
 		parts = append(parts, fmt.Sprintf("%s %s:\n  %s", effect, c.Path, strings.ReplaceAll(text, "\n", "\n  ")))

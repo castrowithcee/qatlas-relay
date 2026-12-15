@@ -26,7 +26,8 @@ type world struct {
 	owners  string // what ss prints
 	docker  map[string]string
 	cgroups map[int]string
-	warning string // what nginx -T prints besides the configuration
+	users   map[string]string // user IDs, set where an installation may change the machine
+	warning string            // what nginx -T prints besides the configuration
 }
 
 func newWorld(t *testing.T) *world {
@@ -53,6 +54,8 @@ func (w *world) run(_ context.Context, c Command) (string, error) {
 		return text, nil
 	case strings.HasSuffix(line, " -T"):
 		return w.nginxDump(), nil
+	case w.users != nil:
+		return w.installs(c)
 	}
 	return "", nil
 }

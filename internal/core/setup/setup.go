@@ -30,6 +30,7 @@ type Request struct {
 	Relay    string // name of the relay; the domain where empty
 	Operator string
 	Proxy    proxy.Kind // whichever runs where empty
+	Install  proxy.Kind // installs this one where none runs
 	// Certificate, Key and Resolver are for proxy.Route.
 	Certificate, Key, Resolver string
 }
@@ -39,6 +40,7 @@ type Plan struct {
 	Config server.Config
 	Route  proxy.Plan
 	old    server.Config
+	route  proxy.Route
 }
 
 // Result is a server after its setup.
@@ -102,15 +104,53 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	p, err := m.proxies.Find(ctx, r.Proxy)
+	next := old
+	next.Domain = r.Domain
+	if err := r.names(old, &next); err != nil {
+		return Plan{}, err
+	}
+	plan, err := m.planRoute(ctx, r, old, &route)
 	if err != nil {
 		return Plan{}, err
 	}
-	next := old
-	next.Domain, next.Proxies = r.Domain, p.Sources
-	if next.Listen, err = m.listen(ctx, old, p.Listen); err != nil {
-		return Plan{}, err
+	next.Listen, next.Proxies, next.Route = route.Target, plan.Proxy.Sources, &plan.Record
+	if plan.Install != nil {
+		next.Route = nil // known as soon as the proxy runs
 	}
+	return Plan{Config: next, Route: plan, old: old, route: route}, nil
+}
+
+// planRoute finds the proxy or plans its installation, and sets the target of the route.
+func (m machine) planRoute(ctx context.Context, r Request, old server.Config, route *proxy.Route) (proxy.Plan, error) {
+	if r.Install != "" && r.Proxy != "" {
+		return proxy.Plan{}, &core.Error{Code: output.CodeUsage, Message: "a proxy is either used or installed", NextStep: "Use --proxy or --install, not both."}
+	}
+	p, err := m.proxies.Find(ctx, r.Proxy)
+	if r.Install == "" {
+		if err == nil {
+			route.Target, err = m.listen(ctx, old, p.Listen)
+		}
+		if err != nil {
+			return proxy.Plan{}, err
+		}
+		return m.proxies.Plan(ctx, p, *route, old.Route)
+	}
+	var none *proxy.NoneError
+	if err == nil {
+		return proxy.Plan{}, &core.Error{Code: output.CodeInvalidRequest, Message: p.String() + " runs on this machine already",
+			NextStep: "Repeat the command without --install to use it."}
+	}
+	if !errors.As(err, &none) {
+		return proxy.Plan{}, err
+	}
+	if route.Target, err = m.listen(ctx, old, "127.0.0.1"); err != nil {
+		return proxy.Plan{}, err
+	}
+	return m.proxies.PlanInstallation(ctx, r.Install, *route)
+}
+
+// names puts the names of the relay and its operator into next. What is not given stays as it was.
+func (r Request) names(old server.Config, next *server.Config) error {
 	for _, name := range []struct {
 		given, fallback string
 		to              *string
@@ -128,17 +168,11 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 			*name = (*name)[:protocol.MaxName] // a long domain
 		}
 		if !protocol.ValidName(*name) {
-			return Plan{}, &core.Error{Code: output.CodeUsage, Message: "the name of the " + what + " is not valid",
+			return &core.Error{Code: output.CodeUsage, Message: "the name of the " + what + " is not valid",
 				NextStep: fmt.Sprintf("Use 1 to %d printable characters.", protocol.MaxName)}
 		}
 	}
-	route.Target = next.Listen
-	plan, err := m.proxies.Plan(ctx, p, route, old.Route)
-	if err != nil {
-		return Plan{}, err
-	}
-	next.Route = &plan.Record
-	return Plan{Config: next, Route: plan, old: old}, nil
+	return nil
 }
 
 // listen keeps the port of a server that is set up already; another program has not taken that one.
@@ -170,35 +204,36 @@ func (m machine) apply(ctx context.Context, p Plan, confirmed bool) (Result, err
 	if err := m.changeable(); err != nil {
 		return Result{}, err
 	}
-	first := !m.installed(ctx)
-	back := func(reason error) error { return m.back(context.WithoutCancel(ctx), p, first, reason) }
-	if err := server.SaveConfig(state.ModeSystem, p.Config); err != nil {
+	var done proxy.Steps
+	out, err := m.carryOut(ctx, p, &done)
+	if err == nil {
+		return out, nil
+	}
+	if failed := done.Back(ctx); failed != nil {
+		err = &core.Error{Code: output.CodeRuntime, Message: fmt.Sprintf("%v; taking the setup back failed as well: %v", err, failed),
+			NextStep: "See what is left with: qrelay status"}
+	}
+	return Result{}, err
+}
+
+// carryOut makes the changes of a plan and adds the way back of each one to done.
+func (m machine) carryOut(ctx context.Context, p Plan, done *proxy.Steps) (Result, error) {
+	key, err := m.start(ctx, p, done)
+	if err != nil {
 		return Result{}, err
 	}
-	if err := m.install(ctx); err != nil {
-		return Result{}, back(err)
-	}
-	key, err := m.await(ctx, "http://"+p.Config.Listen, "")
-	if err != nil {
-		return Result{}, back(fmt.Errorf("the server does not answer on %s: %w", p.Config.Listen, err))
+	if p.Route.Install != nil {
+		if p, err = m.bringProxy(ctx, p, done); err != nil {
+			return Result{}, err
+		}
 	}
 	if err := m.proxies.Apply(ctx, p.Route); err != nil {
-		return Result{}, back(err)
+		return Result{}, err
 	}
-	address := "https://" + p.Config.Domain
-	out := Result{Address: address, Proxy: p.Route.Proxy.String(), Listen: p.Config.Listen}
-	found, err := m.await(ctx, address, p.Route.Proxy.Entry)
-	switch {
-	case err != nil && untested(err):
-		out.Warning = "The route is in place, but the proxy has no certificate for " + p.Config.Domain +
-			" yet. Make sure that the domain leads to this machine, then run the setup again to check."
-	case err != nil || found != key:
-		reason := &core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("%s does not pass WebSocket connections on to the relay", out.Proxy),
-			NextStep: "The route was removed again. Make sure that the proxy reaches " + p.Config.Listen + ", also through a firewall, then repeat the command."}
-		if err != nil {
-			reason.Message += ": " + err.Error()
-		}
-		return Result{}, back(errors.Join(reason, m.proxies.Undo(context.WithoutCancel(ctx), p.Route)))
+	done.Add(func(ctx context.Context) error { return m.proxies.Undo(ctx, p.Route) })
+	out := Result{Address: "https://" + p.Config.Domain, Proxy: p.Route.Proxy.String(), Listen: p.Config.Listen}
+	if out.Warning, err = m.checkRoute(ctx, p, key); err != nil {
+		return Result{}, err
 	}
 	if old := p.old.Route; old != nil && old.File != p.Config.Route.File {
 		if err := m.proxies.Remove(ctx, *old); err != nil {
@@ -208,24 +243,72 @@ func (m machine) apply(ctx context.Context, p Plan, confirmed bool) (Result, err
 	return out, nil
 }
 
-// back takes a failed setup back, so nothing of it stays behind, and returns the reason.
-func (m machine) back(ctx context.Context, p Plan, first bool, reason error) error {
-	var err error
-	if first {
-		_, err = m.remove(ctx)
-		var missing *core.Error
-		if errors.As(err, &missing) && missing.Code == output.CodeNotFound {
-			err = nil
-		}
-		err = errors.Join(err, server.RemoveConfig(state.ModeSystem))
+// start brings the service up with the new configuration and returns the key of the relay.
+func (m machine) start(ctx context.Context, p Plan, done *proxy.Steps) (protocol.PublicKey, error) {
+	if m.installed(ctx) {
+		done.Add(func(ctx context.Context) error {
+			return errors.Join(server.SaveConfig(state.ModeSystem, p.old), m.install(ctx))
+		})
 	} else {
-		err = errors.Join(server.SaveConfig(state.ModeSystem, p.old), m.install(ctx))
+		done.Add(m.forget)
 	}
-	if err == nil {
-		return reason
+	if err := server.SaveConfig(state.ModeSystem, p.Config); err != nil {
+		return protocol.PublicKey{}, err
 	}
-	return &core.Error{Code: output.CodeRuntime, Message: fmt.Sprintf("%v; taking the setup back failed as well: %v", reason, err),
-		NextStep: "See what is left with: qrelay status"}
+	if err := m.install(ctx); err != nil {
+		return protocol.PublicKey{}, err
+	}
+	key, err := m.await(ctx, "http://"+p.Config.Listen, "")
+	if err != nil {
+		err = fmt.Errorf("the server does not answer on %s: %w", p.Config.Listen, err)
+	}
+	return key, err
+}
+
+// forget removes a service that was not there before.
+func (m machine) forget(ctx context.Context) error {
+	_, err := m.remove(ctx)
+	var missing *core.Error
+	if errors.As(err, &missing) && missing.Code == output.CodeNotFound {
+		err = nil
+	}
+	return errors.Join(err, server.RemoveConfig(state.ModeSystem))
+}
+
+// bringProxy installs the proxy of the plan and returns the plan with the route for the one that runs now.
+func (m machine) bringProxy(ctx context.Context, p Plan, done *proxy.Steps) (Plan, error) {
+	back, err := m.proxies.Install(ctx, *p.Route.Install)
+	if err != nil {
+		return Plan{}, err
+	}
+	done.Add(back.Back)
+	running, err := m.proxies.Find(ctx, p.Route.Install.Kind)
+	if err != nil {
+		return Plan{}, err
+	}
+	if p.Route, err = m.proxies.Plan(ctx, running, p.route, p.old.Route); err != nil {
+		return Plan{}, err
+	}
+	p.Config.Route = &p.Route.Record
+	return p, server.SaveConfig(state.ModeSystem, p.Config)
+}
+
+// checkRoute connects to the relay through the proxy. Without a certificate it only returns a warning.
+func (m machine) checkRoute(ctx context.Context, p Plan, key protocol.PublicKey) (warning string, err error) {
+	found, err := m.await(ctx, "https://"+p.Config.Domain, p.Route.Proxy.Entry)
+	if err != nil && untested(err) {
+		return "The route is in place, but the proxy has no certificate for " + p.Config.Domain +
+			" yet. Make sure that the domain leads to this machine, then run the setup again to check.", nil
+	}
+	if err == nil && found == key {
+		return "", nil
+	}
+	reason := &core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("%s does not pass WebSocket connections on to the relay", p.Route.Proxy),
+		NextStep: "The route was removed again. Make sure that the proxy reaches " + p.Config.Listen + ", also through a firewall, then repeat the command."}
+	if err != nil {
+		reason.Message += ": " + err.Error()
+	}
+	return "", reason
 }
 
 // await repeats the probe until the relay answers: a service needs a moment to start and a proxy to load its routes.
