@@ -41,6 +41,8 @@ func run(args []string, out io.Writer) error {
 		return c.Close()
 	case "listen/1":
 		return listen(args[1])
+	case "acme/2":
+		return acme(args[1], args[2])
 	case "server-key/0":
 		return serverKey(out)
 	case "join/2":
@@ -50,7 +52,7 @@ func run(args []string, out io.Writer) error {
 	case "services/0":
 		return services(out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | server-key | join <address> <server key> | admit <key> <name> | services")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services")
 }
 
 // ports holds all listeners until the end, so the printed ports differ.
