@@ -1,0 +1,2 @@
+# Public keys that may sign a release, one per line: qrelay-release ssh-ed25519 <key>
+# The same keys stand in internal/release/release.go. Without a key no release can be made.

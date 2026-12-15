@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"maps"
+
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -17,7 +19,7 @@ const (
 	textPageClientStatus      kit.TextID = "relay.page.client.status"
 	textPageClientShares      kit.TextID = "relay.page.client.shares"
 	textPageClientRights      kit.TextID = "relay.page.client.rights"
-	textPageClientUpdates     kit.TextID = "relay.page.client.updates"
+	textPageUpdates           kit.TextID = "relay.page.updates"
 	textPageServerMembers     kit.TextID = "relay.page.server.members"
 	textPageServerGroups      kit.TextID = "relay.page.server.groups"
 	textPageServerConnections kit.TextID = "relay.page.server.connections"
@@ -27,7 +29,6 @@ const (
 	textClientStatus      kit.TextID = "relay.client.status"
 	textClientShares      kit.TextID = "relay.client.shares"
 	textClientRights      kit.TextID = "relay.client.rights"
-	textClientUpdates     kit.TextID = "relay.client.updates"
 	textServerMembers     kit.TextID = "relay.server.members"
 	textServerGroups      kit.TextID = "relay.server.groups"
 	textServerConnections kit.TextID = "relay.server.connections"
@@ -40,6 +41,8 @@ const (
 	textServiceFailed       kit.TextID = "relay.service.failed"
 	textServiceNotInstalled kit.TextID = "relay.service.notinstalled"
 	textServiceUnknown      kit.TextID = "relay.service.unknown"
+	textManage              kit.TextID = "relay.manage"
+	textManageDenied        kit.TextID = "relay.manage.denied"
 
 	textKeyPage     kit.TextID = "relay.key.page"
 	textKeyTheme    kit.TextID = "relay.key.theme"
@@ -54,7 +57,18 @@ const (
 
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[kit.TextID] {
-	return i18n.Catalogs[kit.TextID]{i18n.English: english(), i18n.German: german()}
+	return i18n.Catalogs[kit.TextID]{
+		i18n.English: merged(english(), englishUpdates()),
+		i18n.German:  merged(german(), germanUpdates()),
+	}
+}
+
+func merged(parts ...map[kit.TextID]string) map[kit.TextID]string {
+	all := map[kit.TextID]string{}
+	for _, part := range parts {
+		maps.Copy(all, part)
+	}
+	return all
 }
 
 func english() map[kit.TextID]string {
@@ -67,7 +81,7 @@ func english() map[kit.TextID]string {
 		textPageClientStatus:      "Status",
 		textPageClientShares:      "Shared services",
 		textPageClientRights:      "Rights",
-		textPageClientUpdates:     "Updates",
+		textPageUpdates:           "Updates",
 		textPageServerMembers:     "Members",
 		textPageServerGroups:      "Groups",
 		textPageServerConnections: "Connections",
@@ -80,7 +94,6 @@ func english() map[kit.TextID]string {
 		textClientStatus:      "Here you will see whether this machine is connected to its relay.",
 		textClientShares:      "Here you will choose which services of this machine others may reach.\nUntil then nothing is shared.",
 		textClientRights:      "Here you will see who may reach which service of this machine, and what you may reach on others.",
-		textClientUpdates:     "Here you will see the installed version and whether a newer one is available.",
 		textServerMembers:     "Here you will see the members of this relay and their machines.",
 		textServerGroups:      "Here you will sort members into groups.",
 		textServerConnections: "Here you will see who is connected to whom at the moment, never the content.",
@@ -93,6 +106,9 @@ func english() map[kit.TextID]string {
 		textServiceFailed:       "failed",
 		textServiceNotInstalled: "not set up",
 		textServiceUnknown:      "unknown",
+		textManage:              "You may manage this client.",
+		textManageDenied: "You may not manage this client. Root and the members of the group %s may.\n" +
+			"Join the group and sign in again: %s",
 
 		textKeyPage:     "open page",
 		textKeyTheme:    "switch theme",
@@ -116,7 +132,7 @@ func german() map[kit.TextID]string {
 		textPageClientStatus:      "Status",
 		textPageClientShares:      "Freigaben",
 		textPageClientRights:      "Rechte",
-		textPageClientUpdates:     "Updates",
+		textPageUpdates:           "Updates",
 		textPageServerMembers:     "Mitglieder",
 		textPageServerGroups:      "Gruppen",
 		textPageServerConnections: "Verbindungen",
@@ -129,7 +145,6 @@ func german() map[kit.TextID]string {
 		textClientStatus:      "Hier siehst du künftig, ob dieser Rechner mit seinem Relay verbunden ist.",
 		textClientShares:      "Hier wählst du künftig, welche Dienste dieses Rechners andere erreichen dürfen.\nBis dahin ist nichts freigegeben.",
 		textClientRights:      "Hier siehst du künftig, wer welchen Dienst dieses Rechners erreichen darf und was du bei anderen erreichst.",
-		textClientUpdates:     "Hier siehst du künftig die installierte Version und ob es eine neuere gibt.",
 		textServerMembers:     "Hier siehst du künftig die Mitglieder dieses Relays und ihre Rechner.",
 		textServerGroups:      "Hier ordnest du Mitglieder künftig in Gruppen.",
 		textServerConnections: "Hier siehst du künftig, wer gerade mit wem verbunden ist, nie die Inhalte.",
@@ -142,6 +157,9 @@ func german() map[kit.TextID]string {
 		textServiceFailed:       "fehlgeschlagen",
 		textServiceNotInstalled: "nicht eingerichtet",
 		textServiceUnknown:      "unbekannt",
+		textManage:              "Du darfst diesen Client verwalten.",
+		textManageDenied: "Du darfst diesen Client nicht verwalten. Das dürfen root und die Mitglieder der Gruppe %s.\n" +
+			"Tritt der Gruppe bei und melde dich neu an: %s",
 
 		textKeyPage:     "Seite öffnen",
 		textKeyTheme:    "Farben wechseln",

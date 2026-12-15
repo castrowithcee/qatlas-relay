@@ -9,12 +9,10 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 	"github.com/castrowithcee/qatlas-relay/internal/helptopics"
+	"github.com/castrowithcee/qatlas-relay/internal/version"
 )
-
-// version is overridden at build time with
-// -ldflags "-X github.com/castrowithcee/qatlas-relay/internal/cli.version=<v>".
-var version = "dev"
 
 // Run executes the command line against the given streams and returns the process exit code. It never
 // terminates the process, so callers and tests share the same path.
@@ -26,6 +24,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 // caller passes one only when input and output are a terminal. It is a parameter because the command line and the
 // terminal interface never import each other.
 func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) int {
+	update.CleanupLeftovers()
 	root := &cobra.Command{
 		Use:   "qrelay",
 		Short: "Connect machines that cannot reach each other through a server you run",
@@ -39,11 +38,12 @@ Without a command, qrelay opens its interface in a terminal.`,
 			return c.Help()
 		},
 	}
-	program, err := cobracli.New(root, cobracli.Options{Version: version, Topics: helptopics.All()})
+	program, err := cobracli.New(root, cobracli.Options{Version: version.Version, Topics: helptopics.All()})
 	if err != nil {
 		_, _ = io.WriteString(stderr, "qrelay: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newStatusCommand(program), newServiceCommand(program), newVersionCommand(program), newManpageCommand(program))
+	root.AddCommand(newStatusCommand(program), newServiceCommand(program), newUpdateCommand(program),
+		newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)
 }

@@ -1,0 +1,163 @@
+name: Release
+
+# The only way to a release tag v*. Started by hand: starting it is the release approval for exactly that version.
+# It takes the commit of the input, or else the newest commit of main with a green final-check, and checks that the
+# commit is on main and that its final-check run or status is green. It never runs a check itself. It sets the tag only
+# then, and builds and publishes in the same run. A dry run builds the same files and signs them with a throwaway key,
+# without the tag, the publication and the release key.
+# A release candidate vX.Y.Z-rc.N is published as a prerelease, which neither the self-update nor the installer
+# picks without an explicit version. Its release vX.Y.Z goes on the same commit, given as commit, without new tests.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, as vX.Y.Z or vX.Y.Z-rc.N
+        required: true
+        type: string
+      commit:
+        description: Full SHA of the commit to release; empty means the newest commit of main with a green final-check
+        required: false
+        type: string
+        default: ""
+      dry_run:
+        description: Verify and build, but set no tag and publish nothing
+        required: true
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+      commit: ${{ steps.verify.outputs.commit }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Verify the commit may be tagged
+        id: verify
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          HAS_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY != '' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: go run ./internal/releasegate verify
+      # The step names of a job can be read where the text of the annotation cannot, so the failing step
+      # names the reason of a refusal.
+      - name: "Refused: the version is not a valid vX.Y.Z or vX.Y.Z-rc.N"
+        if: failure() && steps.verify.outputs.reason == 'version'
+        run: exit 1
+      - name: "Refused: the workflow did not start on main"
+        if: failure() && steps.verify.outputs.reason == 'ref'
+        run: exit 1
+      - name: "Refused: the tag already exists"
+        if: failure() && steps.verify.outputs.reason == 'tag-exists'
+        run: exit 1
+      - name: "Refused: the commit is not a full 40-digit SHA"
+        if: failure() && steps.verify.outputs.reason == 'bad-commit'
+        run: exit 1
+      - name: "Refused: the commit is not on main"
+        if: failure() && steps.verify.outputs.reason == 'not-on-main'
+        run: exit 1
+      - name: "Refused: the commit has no final-check"
+        if: failure() && steps.verify.outputs.reason == 'no-final-check'
+        run: exit 1
+      - name: "Refused: the final-check of the commit is still running"
+        if: failure() && steps.verify.outputs.reason == 'final-check-running'
+        run: exit 1
+      - name: "Refused: the final-check of the commit did not succeed"
+        if: failure() && steps.verify.outputs.reason == 'final-check-failed'
+        run: exit 1
+      - name: "Refused: no recent commit of main has a green final-check"
+        if: failure() && steps.verify.outputs.reason == 'no-green-commit'
+        run: exit 1
+      - name: "Refused: no public release key is trusted yet"
+        if: failure() && steps.verify.outputs.reason == 'no-release-key'
+        run: exit 1
+      - name: "Refused: the secret RELEASE_SIGNING_KEY is not set"
+        if: failure() && steps.verify.outputs.reason == 'no-signing-secret'
+        run: exit 1
+      - name: "Refused: the tag, the commits or the checks could not be read"
+        if: failure() && steps.verify.outputs.reason == 'unreadable'
+        run: exit 1
+
+  tag:
+    name: tag
+    needs: verify
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Creating the ref fails if the tag appeared since the verification, so a tag is never moved.
+      - name: Create the tag on the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.version }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$COMMIT"
+
+  # Builds, signs and verifies what a release would publish. The key lives only in this job, so nobody can sign with
+  # it afterwards and no program trusts it.
+  dry-run:
+    name: dry-run
+    needs: verify
+    if: ${{ inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build and sign with a throwaway key
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: scripts/release-dry-run "$VERSION" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dry-run
+          path: dist
+          if-no-files-found: error
+          retention-days: 5
+
+  release:
+    name: release
+    needs: [verify, tag]
+    uses: castrowithcee/qatlas-kit/.github/workflows/release.yml@d0cebd1ccd76c04c49827169c93f352aa6a49785 # v0.42.0
+    permissions:
+      contents: write
+    with:
+      program: qrelay
+      namespace: qrelay-release
+      signature-asset: checksums.txt.sig
+      environment: release
+      version: ${{ needs.verify.outputs.version }}
+      commit: ${{ needs.verify.outputs.commit }}
+    secrets:
+      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
