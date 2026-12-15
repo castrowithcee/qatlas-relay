@@ -1,5 +1,5 @@
 # service: both roles run as systemd services under their own users, survive a crash and a restart, cannot leave
-# their state folder, and go away again. Changes the system itself, so it runs only on a CI machine under Linux.
+# their state folder, and go away again. Only root and the group of the client manage it. Changes the system itself, so it runs only on a CI machine under Linux.
 section_service() {
 	if [ "$(uname -s)" != Linux ]; then
 		echo "e2e: skipped, system services are supported only under Linux"
@@ -11,6 +11,7 @@ section_service() {
 	expect_fail "$system_qrelay" service install client
 	sudo "$system_qrelay" service install client || fail "the client service was not set up"
 	service_check qrelay client
+	service_check_channel
 
 	expect_fail sudo "$system_qrelay" service install server
 	sudo "$system_qrelay" service install server --yes || fail "the server service was not set up"
@@ -53,6 +54,26 @@ service_check() {
 	pid=$(service_pid "$1")
 	sudo systemctl restart "$1" || fail "$1 did not restart"
 	service_renewed "$1" "$pid" || fail "$1 kept its process over a restart"
+}
+
+# service_check_channel checks who manages the running client: root and the members of the group, nobody else.
+service_check_channel() {
+	me=$(id -un)
+	for as in "$me" nobody; do
+		out=$(sudo -u "$as" "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for $as"
+		case $out in *'"manage":false'*'only root and the members of the group'*) ;; *) fail "$as is not refused: $out" ;; esac
+	done
+	out=$(sudo -u "$me" "$system_qrelay" status) || fail "qrelay status exited non-zero"
+	case $out in *"You may not manage the client service."*usermod*) ;; *) fail "the refusal names no way out: $out" ;; esac
+
+	sudo usermod -aG qrelay "$me"
+	# sudo reads the groups again, like a new sign-in.
+	for as in "$me" root; do
+		out=$(sudo -u "$as" "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for $as"
+		case $out in *'"manage":true,"format":'*'"error":null'*) ;; *) fail "$as may not manage: $out" ;; esac
+	done
+	out=$(sudo -u nobody "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for nobody"
+	case $out in *'"manage":false'*) ;; *) fail "nobody is not refused any more: $out" ;; esac
 }
 
 service_pid() { systemctl show --property=MainPID --value "$1"; }

@@ -29,6 +29,12 @@ func rules() []archtest.Rule {
 			Check: archtest.ForbidImports("internal/cli"),
 			Hint:  "both surfaces call the core and not each other",
 		},
+		{
+			Name:  "surfaces-do-not-open-the-state",
+			Files: archtest.Files{Under: []string{"internal/cli", "internal/tui"}},
+			Check: archtest.ForbidSelectors("github.com/castrowithcee/qatlas-relay/internal/core/state", "Open"),
+			Hint:  "the running role owns its state; manage it through internal/core/control",
+		},
 	}
 }
 

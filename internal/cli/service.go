@@ -13,6 +13,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
@@ -25,7 +27,9 @@ func newServiceCommand(program *cobracli.Program) *cobra.Command {
 
 Each role is its own systemd service with its own unprivileged user: qrelay for
 the client, qrelay-server for the server. A service can write only to its state
-folder. Only Linux is supported so far.`,
+folder. Only Linux is supported so far.
+
+Root and the members of the group ` + control.Group + ` manage the running client.`,
 	}
 	cmd.AddCommand(newServiceInstallCommand(program), newServiceRemoveCommand(program), newServiceRunCommand())
 	return cmd
@@ -63,6 +67,10 @@ members.`,
 						{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed}}})
 				}
 				fmt.Fprintf(c.OutOrStdout(), "The service %s is set up and runs.\n", done.Name)
+				if role == state.RoleClient {
+					fmt.Fprintf(c.OutOrStdout(), "Root and the members of the group %s manage it. Join and sign in again:\n  %s\n",
+						control.Group, control.JoinCommand)
+				}
 				if done.Shadowed {
 					fmt.Fprintf(c.OutOrStdout(), "Your own unit in /etc/systemd/system overrides %s.\n", done.Unit)
 				}
@@ -121,7 +129,7 @@ func newServiceRunCommand() *cobra.Command {
 
 // failure gives an error of the core its code and next step in the diagnostic.
 func failure(err error) error {
-	var e *service.Error
+	var e *core.Error
 	if !errors.As(err, &e) {
 		return err
 	}

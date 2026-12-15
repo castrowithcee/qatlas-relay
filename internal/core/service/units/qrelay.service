@@ -15,6 +15,9 @@ RestartSec=5
 ProtectSystem=strict
 StateDirectory=qrelay
 StateDirectoryMode=0700
+# The socket of the local channel; members of the group manage the client through it.
+RuntimeDirectory=qrelay
+RuntimeDirectoryMode=0750
 ConfigurationDirectory=qrelay
 UMask=0077
 ProtectHome=yes
@@ -32,7 +35,6 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
-ProtectProc=invisible
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
@@ -42,6 +44,8 @@ RemoveIPC=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
+# The socket gets its group with chown. ProtectProc stays off: it would hide the groups of the callers.
+SystemCallFilter=@chown
 SystemCallErrorNumber=EPERM
 
 [Install]

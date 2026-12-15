@@ -126,5 +126,7 @@ system_remove() {
 	sudo rm -rf "$system_qrelay" /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
 	for system_user in qrelay qrelay-server; do
 		if id "$system_user" >/dev/null 2>&1; then sudo userdel "$system_user"; fi
+		# userdel keeps a group that has members.
+		if getent group "$system_user" >/dev/null; then sudo groupdel "$system_user"; fi
 	done
 }
