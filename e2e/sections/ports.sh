@@ -1,0 +1,54 @@
+# ports: any program reaches a service of another machine over a local port of the client for the signed-in user, also
+# after a restart of the client. Under Linux and macOS another user of the machine is turned away.
+section_ports() {
+	relay_start
+	service_addr=127.0.0.1:$(free_ports 1)
+	node_start echo "$standin" echo "$service_addr"
+	wait_for 30 "the service on $service_addr" port_open "$service_addr"
+	node_run client-b "$qrelay" share add echo "$service_addr" || fail "echo was not shared"
+	wait_for 30 "the server to learn the name" server_services_are 'client-b echo'
+	expect_fail node_run client-a "$qrelay" port open echo client-b client-b
+	contact=$(node_run client-a "$qrelay" --output json contact | json_field contact)
+	out=$(node_run client-b "$qrelay" --output json right give echo "$contact") || fail "client-b gave no right"
+	right=$(printf '%s' "$out" | json_field id)
+
+	wait_for 30 "the right to arrive" ports_open_echo
+	address=$(printf '%s' "$out" | json_field address)
+	case $address in 127.0.0.1:*) ;; *) fail "the port is not on the loopback: $out" ;; esac
+	ports_answers || fail "the service does not answer over $address"
+	if [ "$system" != windows ]; then
+		talker_prepare
+		out=$(sudo -H -u nobody "$talker" talk "$address" hello 2>&1) && fail "another user gets through: $out"
+		talker_remove
+		out=$(node_run client-a "$qrelay" --output json port list) || fail "the ports are not listed"
+		case $out in *'"refused":1'*'"other-user"'*nobody*) ;; *) fail "the refusal does not show: $out" ;; esac
+	fi
+
+	node_stop client-a
+	if port_open "$address"; then fail "the port is open without the client"; fi
+	relay_client client-a
+	wait_for 30 "the port to lead to the service again" ports_answers
+
+	node_run client-b "$qrelay" right revoke "$right" || fail "the right was not taken back"
+	wait_for 30 "the port to lead nowhere" ports_silent
+	node_run client-a "$qrelay" port close "${address##*:}" || fail "the port was not closed"
+	if port_open "$address"; then fail "a closed port is open"; fi
+	node_stop echo
+	relay_stop
+}
+
+# ports_open_echo opens a port to echo and leaves the answer in out.
+ports_open_echo() { out=$(node_run client-a "$qrelay" --output json port open echo client-b client-b); }
+
+ports_answers() { [ "$("$standin" talk "$address" hello)" = hello ]; }
+ports_silent() { ! ports_answers; }
+
+# talker_prepare puts the stand-in where every user of the machine can run it, in talker; talker_remove takes it away.
+talker_prepare() {
+	talker_dir=$(mktemp -d /tmp/qrelay-talker.XXXXXX)
+	chmod 755 "$talker_dir"
+	talker=$talker_dir/talker
+	cp "$standin" "$talker"
+	chmod 755 "$talker"
+}
+talker_remove() { rm -rf "${talker_dir:?}"; }

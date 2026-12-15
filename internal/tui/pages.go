@@ -26,6 +26,7 @@ var pages = []page{
 	{pageStatus, state.RoleClient, textPageClientStatus, textClientStatus},
 	{pageShares, state.RoleClient, textPageClientShares, textClientShares},
 	{pageRights, state.RoleClient, textPageClientRights, textClientRights},
+	{pagePorts, state.RoleClient, textPageClientPorts, textClientPorts},
 	{"client-updates", state.RoleClient, textPageUpdates, ""},
 
 	{pageMembers, state.RoleServer, textPageServerMembers, textServerMembers},
@@ -91,7 +92,7 @@ func (m *model) openNumber(key string) {
 
 func (m *model) open(id kit.TabID) {
 	if id != m.page {
-		m.shares.read, m.members.read, m.rights.read = false, false, false
+		m.shares.read, m.members.read, m.rights.read, m.ports.read = false, false, false, false
 		m.members.showRights = false
 	}
 	m.page = id

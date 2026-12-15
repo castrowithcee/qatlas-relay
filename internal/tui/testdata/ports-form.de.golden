@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status   Freigaben   Rechte  (Ports)  Updates                                
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Ports ╔═ Port öffnen ════════════════════════════════════════════════╗kommt   
+  nur de║          ╔═════════════════════════════════════════════════╗ ║net     
+  ist.  ║ > Dienst ║ web · Ada · tower                             ▾ ║ ║        
+        ║          ╚═════════════════════════════════════════════════╝ ║        
+  127.0.║          Wähle einen der Dienste, an denen du ein Recht      ║Der     
+  Benutz║          hast.                                               ║        
+        ║          ╭─────────────────────────────────────────────────╮ ║        
+    ADRE║   Port   │ leer                                            │ ║        
+    ────║          ╰─────────────────────────────────────────────────╯ ║─       
+  > 127.║                                                              ║r       
+    127.║ [ F2 Port öffnen ]  [ esc Abbrechen ]                        ║        
+    127.║                                                              ║        
+        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Port öffnen  d Port schließen  R Neu laden  ? Hilfe  q Beenden                

@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status   Freigaben   Rechte  (Ports)  Updates                                
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Ports dieses Rechners, die zu Diensten anderer Rechner führen. Hinein kommt   
+  nur der Benutzer, der den Port geöffnet hat, und wem das Recht zugeordnet     
+  ist.                                                                          
+                                                                                
+  127.0.0.1:5432 hat um 2026-05-04 10:20:30 eine Verbindung abgewiesen. Der     
+  Benutzer eve darf den Port nicht nutzen.                                      
+                                                                                
+    ADRESSE         BENUTZER  ZUSTAND              FÜHRT ZU                     
+    ─────────────────────────────────────────────────────────────────────       
+  > 127.0.0.1:5432  bob       offen, 3 abgewiesen  database · Ada · tower       
+    127.0.0.1:8080  bob       nicht offen          web · Ada · tower            
+    127.0.0.1:9000  bob       offen                web · Ada · laptop           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Port öffnen  d Port schließen  R Neu laden  ? Hilfe  q Beenden                

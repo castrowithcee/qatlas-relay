@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+   Status   Shared services   Rights  (Ports)  Updates                          
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Ports of this machine that lead to services of others. Only the user who      
+  opened one gets in, and whoever the right is assigned to.                     
+                                                                                
+  127.0.╔═ close port ═════════════════════════════════════════════════╗er eve  
+  may no║ ⚠ Close 127.0.0.1:5432?                                      ║        
+        ║                                                              ║        
+    ADDR║ Its connections end, and it does not open again.             ║        
+    ────║                                                              ║        
+  > 127.║ [ enter close port ]  [ cancel ]                             ║        
+    127.║ enter close port  esc cancel                                 ║        
+    127.╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n open port  d close port  R reload  l switch language  ? help  q quit          

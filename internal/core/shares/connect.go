@@ -64,7 +64,7 @@ func (h *Host) handle(ctx context.Context, st *mux.Stream) {
 	if err != nil {
 		return // the other client has its answer
 	}
-	join(conn, service)
+	Join(conn, service)
 }
 
 // connect reaches the service for peer, or returns the code of the refusal. A missing right and a missing service
@@ -115,9 +115,9 @@ func dial(ctx context.Context, target string) (*net.TCPConn, error) {
 	return nil, err
 }
 
-// join passes data both ways until both directions ended. A stream that was cut resets the connection, so the
-// service never takes cut data for complete, and the other way round.
-func join(conn *e2e.Conn, service *net.TCPConn) {
+// Join passes data both ways until both directions ended. A stream that was cut resets the connection, so the
+// program behind it never takes cut data for complete, and the other way round.
+func Join(conn *e2e.Conn, service *net.TCPConn) {
 	abort := func() {
 		_ = service.SetLinger(0)
 		_ = service.Close()

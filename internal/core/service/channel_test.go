@@ -19,6 +19,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/ports"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -153,7 +154,7 @@ func TestUsersOnlyConnect(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	served := make(chan error, 1)
-	go func() { served <- control.Serve(ctx, l, usersHandlers(&membership{})) }()
+	go func() { served <- control.Serve(ctx, l, h.usersHandlers(&membership{})) }()
 	for _, op := range []control.Operation{control.OpStatus, control.OpRights, control.OpAddShare, control.OpAssign} {
 		wantCode(t, control.Call(ctx, dial, op, nil, new(any)), output.CodeInvalidRequest)
 	}
@@ -164,5 +165,48 @@ func TestUsersOnlyConnect(t *testing.T) {
 	cancel()
 	if err := <-served; err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Who connects to a port is told by the system itself, and the client of the signed-in user lets only that user in.
+func TestPortsOfEachMode(t *testing.T) {
+	h, me := ownChannelHost(t)
+	h.lookupID, h.memberOf = user.LookupId, (*user.User).GroupIds
+	m := &membership{}
+	own, err := h.portHost(nil, state.ModeUser, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if as, err := own.Enter("", me.Uid); as != "" || err != nil {
+		t.Errorf("the signed-in user: %q, %v", as, err)
+	}
+	if _, err := own.Enter(me.Uid, me.Uid+"0"); err == nil {
+		t.Error("another user gets into the client of the signed-in user")
+	}
+
+	system, err := h.portHost(nil, state.ModeSystem, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if (system.Unavailable != nil) != (runtime.GOOS == "windows") {
+		t.Errorf("ports of the service: %v", system.Unavailable)
+	}
+	h.goos = "windows"
+	closed, err := h.portHost(nil, state.ModeSystem, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = closed.Open(t.Context(), ports.Caller{User: me.Uid, Manages: true}, 0, client.Destination{})
+	if wantCode(t, err, output.CodeInvalidRequest); !strings.Contains(errNoPorts.NextStep, "--mode user") {
+		t.Error(errNoPorts.NextStep)
+	}
+	if runtime.GOOS == "windows" {
+		return
+	}
+	// The test user is in the group that manages the client here.
+	for _, c := range []struct{ opener, user, as string }{{me.Uid, me.Uid, ""}, {"0", me.Uid, me.Uid}, {me.Uid, "no-user", "no-user"}, {"no-user", "no-user", "no-user"}} {
+		if as, err := system.Enter(c.opener, c.user); as != c.as || err != nil {
+			t.Errorf("port of %q, connection of %q: rights of %q, want %q, err %v", c.opener, c.user, as, c.as, err)
+		}
 	}
 }

@@ -87,7 +87,8 @@ func ServiceEndpoint(role state.Role) localipc.ServiceEndpoint {
 	return endpoint(runtime.GOOS, role, group, "control")
 }
 
-// UsersEndpoint is the second channel of the client that runs as a system service. It answers OpConnect alone.
+// UsersEndpoint is the second channel of the client that runs as a system service. It answers only
+// OpConnect and the requests about the ports of the caller.
 func UsersEndpoint() localipc.ServiceEndpoint {
 	return endpoint(runtime.GOOS, state.RoleClient, UsersGroup, "connect")
 }

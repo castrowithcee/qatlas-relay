@@ -99,7 +99,7 @@ func updatesModel(t *testing.T, src *fakeUpdater) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleClient)
 	m.updates.src = src
-	settle(m, press(m, "4"))
+	settle(m, press(m, "5"))
 	return m
 }
 
@@ -122,7 +122,7 @@ func TestUpdatesAreReadOnceThePageOpens(t *testing.T) {
 	m := updatesModel(t, src)
 	wantScreen(t, m, "Installed: v0.1.0", "A newer version is available: v0.2.0", "v0.3.0-rc.1")
 	settle(m, press(m, "1"))
-	settle(m, press(m, "4"))
+	settle(m, press(m, "5"))
 	if src.lists != 1 {
 		t.Fatalf("the releases were read %d times", src.lists)
 	}
@@ -295,7 +295,7 @@ func TestNeededUpdateStandsOnEveryPage(t *testing.T) {
 		"UPDATE NEEDED SOON:": {Phase: client.Connected, NeededRelease: "9.0.0"},
 	} {
 		m := withConnection(t, uiprefs.LanguageEnglish, s)
-		for _, page := range []string{"1", "3", "4"} {
+		for _, page := range []string{"1", "3", "5"} {
 			press(m, page)
 			wantScreen(t, m, want, "Needed: release 9.0.0")
 		}

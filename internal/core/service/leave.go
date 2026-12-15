@@ -60,5 +60,6 @@ func (m *membership) leave(ctx context.Context, r control.LeaveRequest) (any, er
 		return nil, err
 	}
 	m.stop()
-	return nil, errors.Join(client.Forget(context.WithoutCancel(ctx), m.store), m.start())
+	ctx = context.WithoutCancel(ctx)
+	return nil, errors.Join(client.Forget(ctx, m.store), m.ports.Sync(ctx), m.start())
 }

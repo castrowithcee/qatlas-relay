@@ -38,15 +38,18 @@ func (h host) listenUsers() (net.Listener, error) {
 	return control.Listen(e)
 }
 
-// usersHandlers answer the users who do not manage the client. They connect, and nothing else.
-func usersHandlers(m *membership) control.Handlers {
-	return control.Handlers{control.OpConnect: asking(m, func(c *client.Client, ctx context.Context, d client.Destination) (client.Service, error) {
+// usersHandlers answer the users who do not manage the client. They connect, also over ports of their own, and nothing
+// else.
+func (h host) usersHandlers(m *membership) control.Handlers {
+	handlers := control.Handlers{control.OpConnect: asking(m, func(c *client.Client, ctx context.Context, d client.Destination) (client.Service, error) {
 		id, err := control.Caller(ctx)
 		if err != nil {
 			return client.Service{}, err
 		}
 		return c.ConnectAs(ctx, id, d)
 	})}
+	h.handlePorts(handlers, m.ports, false)
+	return handlers
 }
 
 // handleLocalUsers adds what managers do about the users of the machine to handlers.
