@@ -33,6 +33,14 @@ const (
 	textServerConnections kit.TextID = "relay.server.connections"
 	textServerOperation   kit.TextID = "relay.server.operation"
 
+	textService             kit.TextID = "relay.service"
+	textServiceRunning      kit.TextID = "relay.service.running"
+	textServiceStarting     kit.TextID = "relay.service.starting"
+	textServiceStopped      kit.TextID = "relay.service.stopped"
+	textServiceFailed       kit.TextID = "relay.service.failed"
+	textServiceNotInstalled kit.TextID = "relay.service.notinstalled"
+	textServiceUnknown      kit.TextID = "relay.service.unknown"
+
 	textKeyPage     kit.TextID = "relay.key.page"
 	textKeyTheme    kit.TextID = "relay.key.theme"
 	textKeyLanguage kit.TextID = "relay.key.language"
@@ -78,6 +86,14 @@ func english() map[kit.TextID]string {
 		textServerConnections: "Here you will see who is connected to whom at the moment, never the content.",
 		textServerOperation:   "Here you will see how this server is reached: behind a reverse proxy or directly on port 443.",
 
+		textService:             "System service: %s",
+		textServiceRunning:      "running",
+		textServiceStarting:     "starting",
+		textServiceStopped:      "stopped",
+		textServiceFailed:       "failed",
+		textServiceNotInstalled: "not set up",
+		textServiceUnknown:      "unknown",
+
 		textKeyPage:     "open page",
 		textKeyTheme:    "switch theme",
 		textKeyLanguage: "switch language",
@@ -118,6 +134,14 @@ func german() map[kit.TextID]string {
 		textServerGroups:      "Hier ordnest du Mitglieder künftig in Gruppen.",
 		textServerConnections: "Hier siehst du künftig, wer gerade mit wem verbunden ist, nie die Inhalte.",
 		textServerOperation:   "Hier siehst du künftig, wie dieser Server erreichbar ist: hinter einem Reverse Proxy oder direkt auf Port 443.",
+
+		textService:             "Systemdienst: %s",
+		textServiceRunning:      "läuft",
+		textServiceStarting:     "startet",
+		textServiceStopped:      "angehalten",
+		textServiceFailed:       "fehlgeschlagen",
+		textServiceNotInstalled: "nicht eingerichtet",
+		textServiceUnknown:      "unbekannt",
 
 		textKeyPage:     "Seite öffnen",
 		textKeyTheme:    "Farben wechseln",
