@@ -183,6 +183,33 @@ func TestAnInterruptedSwitchGoesBack(t *testing.T) {
 	s.wantOnly(state.ModeUser, key)
 }
 
+// The user has a state of an earlier client, which must not keep the service from starting again.
+func TestAnInterruptedSwitchBringsTheServiceBack(t *testing.T) {
+	s := newSwitchHost(t)
+	if _, err := s.install(t.Context(), state.RoleClient); err != nil {
+		t.Fatal(err)
+	}
+	key, older := machineKey(t, state.ModeSystem), machineKey(t, state.ModeUser)
+	ctx, cancel := context.WithCancel(t.Context())
+	elevate := s.elevate
+	s.elevate = func(program string, args ...string) error {
+		defer cancel()
+		return elevate(program, args...)
+	}
+	if _, err := s.switchClient(ctx, state.ModeUser); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v", err)
+	}
+	if s.manager().condition(t.Context(), state.RoleClient) == NotInstalled || s.own.installed {
+		t.Fatal("the service did not come back alone")
+	}
+	if s.key(state.ModeSystem) != key || s.key(state.ModeUser) != older {
+		t.Fatal("a key is lost")
+	}
+	if err := s.keptState(t.Context(), state.ModeSystem); err != nil {
+		t.Fatalf("the service is still marked as moved: %v", err)
+	}
+}
+
 // The state of an earlier client holds another key, which a switch must not destroy.
 func TestASwitchKeepsAnOlderState(t *testing.T) {
 	s := newSwitchHost(t)

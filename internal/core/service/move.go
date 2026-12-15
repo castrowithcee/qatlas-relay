@@ -194,35 +194,38 @@ func (w switching) toUser(ctx context.Context) (Moved, error) {
 	if err := w.asAdmin(system, stepOut, w.dir); err != nil {
 		return Moved{}, err
 	}
-	err := ctx.Err()
+	err, ended := ctx.Err(), true
 	if err == nil {
-		err = w.takeOver(after)
+		ended, err = w.takeOver(after)
+	}
+	if err != nil && !ended {
+		return Moved{}, err
 	}
 	if err != nil {
-		// The state of the service is still in its place. The service refuses it while the user has one as well.
+		// The state of the service is still in its place.
 		return Moved{}, also(err, w.asAdmin(system, stepBack, ""))
 	}
 	return Moved{Program: own, Left: w.asAdmin(system, stepEnd, "")}, nil
 }
 
-// takeOver starts the client of the user with the state that the service handed out, or leaves neither of them.
-func (w switching) takeOver(ctx context.Context) error {
+// takeOver starts the client of the user with the state that the service handed out, or leaves neither of them. After a
+// failure ended says that this client does not run, so the service may start again.
+func (w switching) takeOver(ctx context.Context) (ended bool, err error) {
 	if err := state.SetAside(w.dir); err != nil {
-		return err
+		return true, err
 	}
-	err := state.Copy(filepath.Join(w.exchange, handedName), w.dir)
+	err = state.Copy(filepath.Join(w.exchange, handedName), w.dir)
 	if err == nil {
 		// Only the program that the client runs gets an answer from it.
 		err = w.installAs(ctx, w.m.Paths().Program)
 	}
 	if err == nil {
-		return nil
+		return false, nil
 	}
-	// Only a client that is gone gives its state up, which lets the service start again.
 	if removeErr := w.m.Remove(ctx); removeErr != nil {
-		return also(err, removeErr)
+		return false, also(err, removeErr)
 	}
-	return also(err, state.Erase(w.dir))
+	return true, also(err, state.Erase(w.dir))
 }
 
 // also adds to err what went wrong while it was taken back. The code and the next step of err stay.
@@ -338,7 +341,8 @@ func (h host) move(ctx context.Context, step Step, exchange, from string) error 
 		}
 		return nil
 	case stepBack:
-		if err := h.keptState(ctx, state.ModeSystem); err != nil {
+		// The switch made sure that the client of the user is gone.
+		if err := state.UnmarkMoved(dir); err != nil {
 			return err
 		}
 		_, err := h.asInstalled().install(ctx, client)
