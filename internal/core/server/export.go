@@ -75,13 +75,19 @@ func (s *Server) Export(ctx context.Context, password string) ([]byte, error) {
 	if err := CheckPassword(password); err != nil {
 		return nil, err
 	}
-	b := Backup{About: About{Format: exportFormat, Release: s.release, Created: time.Now().UTC().Truncate(time.Second),
-		Domain: s.settings.Domain, Relay: s.settings.Relay, Operator: s.settings.Operator}}
-	var err error
-	if b.database, b.log, err = s.store.Snapshot(); err != nil {
+	b, err := s.Backup()
+	if err != nil {
 		return nil, err
 	}
 	return b.seal(password)
+}
+
+// Backup returns the whole server as it is now, not encrypted.
+func (s *Server) Backup() (b Backup, err error) {
+	b = Backup{About: About{Format: exportFormat, Release: s.release, Created: time.Now().UTC().Truncate(time.Second),
+		Domain: s.settings.Domain, Relay: s.settings.Relay, Operator: s.settings.Operator}, Key: s.settings.Key.Public()}
+	b.database, b.log, err = s.store.Snapshot()
+	return b, err
 }
 
 func (b Backup) seal(password string) ([]byte, error) {

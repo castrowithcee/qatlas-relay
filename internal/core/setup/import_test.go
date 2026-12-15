@@ -1,7 +1,6 @@
 package setup
 
 import (
-	"bytes"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -30,11 +29,7 @@ func exported(t *testing.T) *server.Backup {
 		t.Fatal(err)
 	}
 	settings.Domain, settings.Relay, settings.Operator = "moved.example", "Home", "Ada"
-	file, err := server.New(settings, store, "v0.1.0").Export(t.Context(), "a long enough password")
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := server.OpenExport(t.Context(), bytes.NewReader(file), "a long enough password")
+	b, err := server.New(settings, store, "v0.1.0").Backup()
 	if err != nil {
 		t.Fatal(err)
 	}
