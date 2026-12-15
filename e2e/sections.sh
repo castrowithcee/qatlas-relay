@@ -7,6 +7,7 @@ harness:
 connect: harness
 shares: harness
 relay: shares
+ssh: relay
 join: harness
 service:
 proxy:

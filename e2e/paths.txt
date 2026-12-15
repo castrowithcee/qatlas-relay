@@ -6,6 +6,7 @@
 ^(main\.go$|go\.mod$|internal/core/(client|control|handshake|link|mux|protocol|server|service|state)/|internal/cli/(cli|service|status)\.go$|e2e/(standin/|lib\.sh$|sections/(connect|harness))) connect
 ^(main\.go$|go\.mod$|internal/core/(client|control|link|mux|protocol|server|service|shares|state)/|internal/cli/(cli|service|share)\.go$|e2e/(standin/|lib\.sh$|sections/(harness|shares))) shares
 ^(main\.go$|go\.mod$|internal/core/(client|control|e2e|handshake|link|mux|protocol|server|service|shares|state)/|internal/cli/(cli|right|service|share)\.go$|e2e/(standin/|lib\.sh$|sections/(harness|relay|shares))) relay
+^(main\.go$|go\.mod$|internal/core/(client|control|e2e|handshake|link|mux|protocol|server|service|shares|state)/|internal/cli/(cli|connect|right|service|share)\.go$|e2e/(standin/|lib\.sh$|sections/(harness|relay|shares|ssh))) ssh
 ^(main\.go$|go\.mod$|internal/core/(control|service|shares|state)/|internal/cli/(cli|invite|service|share|status)\.go$|e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) service
 ^(internal/(acmefake|core/(proxy|server|service|setup))/|internal/cli/(server|service)\.go$|e2e/(standin/|lib\.sh$|sections/proxy)|go\.mod$|\.github/workflows/(ci|final-check)\.yml$) proxy
 ^(internal/(cli|core)/update|internal/cli/auto\.go$|internal/core/(busy|mux|transitions|service)/|internal/core/state/updates\.go$|internal/(release|releasefake|version)/|e2e/(fakerelease/|lib\.sh$|sections/(update|service|auto-update))|release\.json$|\.github/release-allowed-signers$|go\.mod$) update-service auto-update
