@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -27,13 +28,14 @@ type fakeJoiner struct {
 	mode    state.Mode
 	request control.JoinRequest
 	joined  client.Joined
+	idle    error // why the client does not run after the join
 	err     error
 	decided []string
 }
 
-func (f *fakeJoiner) Join(_ context.Context, mode state.Mode, r control.JoinRequest) (client.Joined, bool, error) {
+func (f *fakeJoiner) Join(_ context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error) {
 	f.mode, f.request = mode, r
-	return f.joined, false, f.err
+	return service.Joined{Joined: f.joined, Idle: f.idle}, f.err
 }
 
 func (f *fakeJoiner) Decide(_ context.Context, _ state.Mode, op control.Operation, code string) error {
@@ -55,7 +57,7 @@ func invitationText(t *testing.T) string {
 }
 
 func TestJoinFromTheStartPage(t *testing.T) {
-	src := &fakeJoiner{joined: client.Joined{Address: testAddress, Code: ownCode, Unconfirmed: true}}
+	src := &fakeJoiner{joined: client.Joined{Address: testAddress, Code: ownCode, Unconfirmed: true}, idle: errors.New("no service manager")}
 	m := newTestModel(t)
 	m.join.src = src
 	press(m, "j")
@@ -74,7 +76,7 @@ func TestJoinFromTheStartPage(t *testing.T) {
 	if src.mode != state.ModeUser || src.request.Invitation != text || src.request.Name == "" || m.join.form != nil {
 		t.Fatalf("got %+v", src)
 	}
-	wantScreen(t, m, "belongs to the relay at "+testAddress, ownCode)
+	wantScreen(t, m, "belongs to the relay at "+testAddress, "no service manager", ownCode)
 }
 
 func TestOnlyAClientWithoutARelayJoins(t *testing.T) {
@@ -88,7 +90,7 @@ func TestOnlyAClientWithoutARelayJoins(t *testing.T) {
 	}
 	stopped := newTestModel(t, state.RoleClient)
 	stopped.Update(statusMsg{infos: []service.RoleInfo{{Info: state.Info{Role: state.RoleClient, Mode: state.ModeUser}}}})
-	wantScreen(t, stopped, "The client does not run.")
+	wantScreen(t, stopped, "The client does not answer.")
 }
 
 func waitingStatus() client.Status {

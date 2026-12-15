@@ -42,6 +42,7 @@ const (
 	actTraefik  kit.ActionID = "install.traefik"
 	actProxy    kit.ActionID = "use.proxy"
 	actDirect   kit.ActionID = "use.port"
+	actClient   kit.ActionID = "set.client"
 	actJoin     kit.ActionID = "relay.join"
 	actCheck    kit.ActionID = "machine.check"
 	actConfirm  kit.ActionID = "machine.confirm"
@@ -82,6 +83,7 @@ func keyTable() []kit.Action {
 		act(actCaddy, kit.LevelLetter, textKeyCaddy, "a"),
 		act(actTraefik, kit.LevelLetter, textKeyTraefik, "x"),
 		act(actDirect, kit.LevelLetter, textKeyDirect, "b"),
+		act(actClient, kit.LevelLetter, textKeyClient, "g"),
 		act(actJoin, kit.LevelLetter, textKeyJoin, "j"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "v"),
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, "y"),

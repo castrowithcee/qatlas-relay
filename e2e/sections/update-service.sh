@@ -8,7 +8,7 @@ section_update_service() {
 			sudo env QRELAY_INSTALL_PREFIX=/usr/local QRELAY_VERSION=v0.1.0 QRELAY_INSTALL_BASE_URL="$QRELAY_INSTALL_BASE_URL" sh' 2>&1) ||
 			fail "the installer failed: $out"
 		[ "$("$system_qrelay" version)" = "qrelay v0.1.0" ] || fail "the installer did not install v0.1.0: $out"
-		sudo "$system_qrelay" service install client || fail "the client service was not set up"
+		sudo "$system_qrelay" service install client --mode system || fail "the client service was not set up"
 	else
 		system_client_install "$d/v0.1.0$exe"
 		[ "$("$system_qrelay" version)" = "qrelay v0.1.0" ] || fail "the setup did not install v0.1.0"
@@ -32,7 +32,7 @@ section_update_service() {
 		[ "$(sudo "/proc/$pid/exe" version)" = "qrelay v0.1.1" ] || fail "the service does not run the new release"
 	fi
 
-	admin "$system_qrelay" service remove client || fail "the client service was not removed"
+	admin "$system_qrelay" service remove client --mode system || fail "the client service was not removed"
 	if [ "$system" != windows ]; then sudo rm -rf /usr/local/share/man/man1/qrelay.1 /usr/local/share/doc/qrelay; fi
 	system_remove
 }

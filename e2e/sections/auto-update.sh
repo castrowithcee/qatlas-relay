@@ -51,7 +51,7 @@ auto_update_system() {
 	auto_job_end || fail "the job failed: $(cat "$work/nodes/job/log")"
 	node_stop stream
 
-	admin "$system_qrelay" service remove client || fail "the client service was not removed"
+	admin "$system_qrelay" service remove client --mode system || fail "the client service was not removed"
 	if updater_exists; then fail "the job for updates is left"; fi
 	if [ "$system" != windows ]; then sudo rm -f /usr/local/share/man/man1/qrelay.1; fi
 }

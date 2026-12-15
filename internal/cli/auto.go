@@ -32,8 +32,8 @@ installed by hand.
 The system services have no right to change their program. For them the job
 ` + service.UpdaterName + ` of the system does it with administrator rights, and only an
 administrator switches it: call this command as the program of the services.
-The client of the signed-in user updates itself. Under Windows that one only
-tells about a release so far.`
+The client of the signed-in user updates itself. Under Windows one that was not
+set up with "qrelay service install client" only tells about a release.`
 
 func newAutoCommand(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
@@ -110,7 +110,7 @@ func updatesRow(a update.Auto) output.Row {
 func updatesText(a update.Auto) string {
 	text := ""
 	if a.Missing && a.On {
-		text = "The job of the system that installs them is not set up. Set it up with the service: qrelay service install\n"
+		text = "The job of the system that installs them is not set up. Set it up with the service: qrelay service install client|server --mode system\n"
 	}
 	if a.Problem != "" {
 		text += "The last attempt to update failed: " + a.Problem + "\n"

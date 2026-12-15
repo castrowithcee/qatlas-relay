@@ -15,6 +15,7 @@ import (
 // Installed describes a service after its setup.
 type Installed struct {
 	Name string
+	Mode state.Mode
 	// Program is the file that the service starts, and Copied says that it is a copy of the running program, which
 	// has its own updates.
 	Program string
@@ -89,7 +90,7 @@ func changeable() (host, error) {
 }
 
 func (h host) install(ctx context.Context, role state.Role) (done Installed, err error) {
-	err = h.exclusively(ctx, func() error {
+	err = h.exclusively(ctx, state.ModeSystem, h.manager().program(), func() error {
 		done, err = h.setUp(ctx, role)
 		return err
 	})
@@ -102,7 +103,7 @@ func (h host) setUp(ctx context.Context, role state.Role) (Installed, error) {
 	if err != nil {
 		return Installed{}, err
 	}
-	done.Name, done.Program = Name(role), m.program()
+	done.Name, done.Mode, done.Program = Name(role), state.ModeSystem, m.program()
 	if own, err := h.executable(); err == nil {
 		done.Copied = !sameFile(own, done.Program)
 	}
@@ -120,7 +121,7 @@ func (h host) setUp(ctx context.Context, role state.Role) (Installed, error) {
 }
 
 func (h host) remove(ctx context.Context, role state.Role) (dir string, err error) {
-	err = h.exclusively(ctx, func() error {
+	err = h.exclusively(ctx, state.ModeSystem, h.manager().program(), func() error {
 		if m := h.manager(); m.condition(ctx, role) == NotInstalled {
 			err = &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("the service %s is not set up", Name(role)),
 				NextStep: "See the roles of this machine with: qrelay status"}

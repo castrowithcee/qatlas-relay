@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"strings"
+
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
@@ -73,4 +75,15 @@ func (m *model) neededRelease(id kit.TextID, p client.Problem) string {
 		text += "\n" + m.text.Lookup(textNeededRelease, p.Release)
 	}
 	return text
+}
+
+// wrapped is the text of a page, wrapped with a margin.
+func (m *model) wrapped(text string, width int) string {
+	lines := []string{""}
+	for _, par := range strings.Split(text, "\n") {
+		for _, line := range kit.Wrap(par, width-4) {
+			lines = append(lines, "  "+line)
+		}
+	}
+	return strings.Join(lines, "\n")
 }

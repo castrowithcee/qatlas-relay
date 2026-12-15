@@ -16,7 +16,6 @@ const (
 	textJoinRefused        kit.TextID = "relay.join.refused"
 	textJoinRefusedNext    kit.TextID = "relay.join.refused.next"
 	textJoinDone           kit.TextID = "relay.join.done"
-	textClientStopped      kit.TextID = "relay.client.stopped"
 	textPerson             kit.TextID = "relay.person"
 	textOwnCode            kit.TextID = "relay.person.code"
 	textUnconfirmed        kit.TextID = "relay.unconfirmed"

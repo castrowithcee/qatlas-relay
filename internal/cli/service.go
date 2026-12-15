@@ -26,11 +26,17 @@ import (
 func newServiceCommand(program *cobracli.Program) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "service",
-		Short: "Run a role as a service of the system",
-		Long: `Run a role as a service of the system, so it works without anyone signed in.
+		Short: "Run the client for you or a role as a service of the system",
+		Long: `Run the client for you, or a role as a service of the system.
 
-Each role is its own service with its own unprivileged account: qrelay for the
-client, qrelay-server for the server. The client is a systemd service under
+The client runs for the signed-in user unless you choose otherwise: it starts
+when you sign in, ends when you sign out and needs no administrator rights.
+Every user of a machine has a client of their own, with its own key, and only
+that user manages it. It updates its program itself.
+
+With --mode system a role works without anyone signed in. Each role is its own
+service with its own unprivileged account: qrelay for the client,
+qrelay-server for the server. The client is a systemd service under
 Linux, a launchd daemon under macOS and a Windows service under Windows. The
 server runs only under Linux.
 
@@ -46,28 +52,38 @@ of the group ` + control.Group + ` manage the running client, root and those of
 	return cmd
 }
 
-func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
-	var gate *cobracli.Gate
-	cmd := &cobra.Command{
-		Use:   "install client|server",
-		Short: "Set up and start the service of a role",
-		Long: `Set up and start the service of a role. It starts again with the machine.
+const serviceInstallLong = `Set up and start a role.
 
-Needs administrator rights. Under Linux the program has to be at
-/usr/local/bin/qrelay. Under macOS and Windows this copies it to where the
-service starts it: /usr/local/bin/qrelay or qrelay\qrelay.exe in the folder for
-programs.
+The client runs for you: it starts now and whenever you sign in, as a service of
+your systemd under Linux, as a launch agent under macOS and by an entry of your
+registry under Windows. This needs no administrator rights, but qrelay has to be
+installed for your user, see "qrelay help install". On a machine whose client
+runs as a service of the system that one stays, and nothing is set up unless you
+ask for a client of your own with --mode user.
 
-The first service brings the job ` + service.UpdaterName + ` with it, which updates the
-program with administrator rights. It is left out where others than
+With --mode system the client is a service of the system and starts with the
+machine, like the server always does. That needs administrator rights. Under
+Linux the program has to be at /usr/local/bin/qrelay. Under macOS and Windows
+this copies it to where the service starts it: /usr/local/bin/qrelay or
+qrelay\qrelay.exe in the folder for programs.
+
+The first of these services brings the job ` + service.UpdaterName + ` with it, which updates
+the program with administrator rights. It is left out where others than
 administrators can change the program, a file that comes with it or their
 folders.
 
-For a service that is already set up, this renews its files and restarts it.
-The server asks for a confirmation, because it relays the connections of all
+What is already set up is renewed and restarted. The server asks for a confirmation, because it relays the connections of all
 members. "qrelay server setup" does this and also gives it a route in the
-reverse proxy of this machine.`,
-		Args: cobra.ExactArgs(1),
+reverse proxy of this machine.`
+
+func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
+	var gate *cobracli.Gate
+	var modeName string
+	cmd := &cobra.Command{
+		Use:   "install client|server",
+		Short: "Set up and start a role",
+		Long:  serviceInstallLong,
+		Args:  cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
 			if err != nil {
@@ -75,6 +91,16 @@ reverse proxy of this machine.`,
 			}
 			if err := service.Supported(role); err != nil {
 				return failure(err)
+			}
+			mode, err := serviceMode(c.Context(), role, modeName)
+			if err != nil {
+				return failure(err)
+			}
+			if mode == state.ModeUser {
+				return installForUser(c, program)
+			}
+			if modeName == "" && role == state.RoleClient {
+				return keepSystemClient(c.OutOrStdout(), program.Format())
 			}
 			var question string
 			if role == state.RoleServer {
@@ -89,8 +115,47 @@ reverse proxy of this machine.`,
 			})
 		},
 	}
+	serviceModeFlag(cmd, &modeName)
 	gate = program.AddGate(cmd, cobracli.Gates{Question: true})
 	return cmd
+}
+
+func serviceModeFlag(cmd *cobra.Command, name *string) {
+	cmd.Flags().StringVar(name, "mode", "", "On whose behalf the role runs: user or system; default: user for the client, system for the server")
+}
+
+// serviceMode is the mode that a person means who names none, or the named one.
+func serviceMode(ctx context.Context, role state.Role, name string) (state.Mode, error) {
+	if role == state.RoleServer {
+		if name != "" && name != string(state.ModeSystem) {
+			return "", &core.Error{Code: output.CodeUsage, Message: "the server runs only as a service of the system", NextStep: "Leave out --mode."}
+		}
+		return state.ModeSystem, nil
+	}
+	if name == "" {
+		return service.DefaultClientMode(ctx), nil
+	}
+	return service.ParseMode(name)
+}
+
+func installForUser(c *cobra.Command, program *cobracli.Program) error {
+	done, err := service.InstallForUser(c.Context())
+	if err != nil {
+		return failure(err)
+	}
+	return writeInstalled(c.OutOrStdout(), program.Format(), done)
+}
+
+// keepSystemClient tells why nothing was set up on a machine whose client is a service of the system.
+func keepSystemClient(w io.Writer, format output.Format) error {
+	if format != output.FormatTable {
+		return output.Encode(w, format, output.Object{Fields: []output.Field{
+			{Name: "service", Value: service.Name(state.RoleClient)}, {Name: "mode", Value: string(state.ModeSystem)}, {Name: "kept", Value: true}}})
+	}
+	_, err := fmt.Fprintln(w, "The client of this machine is a service of the system already and stays that, so nothing was set up.\n"+
+		"To renew it: qrelay service install client --mode system\n"+
+		"For a client of your own beside it: qrelay service install client --mode user")
+	return err
 }
 
 // joinCommand makes the person who runs it a member of the group that manages a service.
@@ -105,9 +170,13 @@ func joinCommand(group string) string {
 func writeInstalled(w io.Writer, format output.Format, done service.Installed) error {
 	if format != output.FormatTable {
 		return output.Encode(w, format, output.Object{Fields: []output.Field{
-			{Name: "service", Value: done.Name}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
+			{Name: "service", Value: done.Name}, {Name: "mode", Value: string(done.Mode)}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
 			{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed},
 			{Name: "updater", Value: done.Updater}, {Name: "no_updater", Value: done.NoUpdater}}})
+	}
+	if done.Mode == state.ModeUser {
+		_, err := fmt.Fprintln(w, "The client runs for you and starts whenever you sign in.")
+		return err
 	}
 	fmt.Fprintf(w, "The service %s is set up and runs.\n", done.Name)
 	if done.Copied {
@@ -130,13 +199,15 @@ func writeInstalled(w io.Writer, format output.Format, done service.Installed) e
 }
 
 func newServiceRemoveCommand(program *cobracli.Program) *cobra.Command {
-	return &cobra.Command{
+	var modeName string
+	cmd := &cobra.Command{
 		Use:   "remove client|server",
-		Short: "Stop and remove the service of a role",
-		Long: `Stop and remove the service of a role. Needs administrator rights.
+		Short: "Stop a role and do not start it any more",
+		Long: `Stop a role and do not start it any more. For the client that runs for you this
+needs no administrator rights, for a service of the system it does.
 
-The state folder with the keys of this machine stays, closed to everyone but
-administrators. A later install continues with it. For the server this also removes
+The state folder with the keys of this machine stays, closed to everyone but you
+or, for a service of the system, administrators. A later install continues with it. For the server this also removes
 its route from the reverse proxy.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -144,9 +215,16 @@ its route from the reverse proxy.`,
 			if err != nil {
 				return failure(err)
 			}
+			mode, err := serviceMode(c.Context(), role, modeName)
+			if err != nil {
+				return failure(err)
+			}
 			remove := func(ctx context.Context) (string, error) { return service.Remove(ctx, role) }
-			if role == state.RoleServer {
+			switch {
+			case role == state.RoleServer:
 				remove = setup.Remove
+			case mode == state.ModeUser:
+				remove = service.RemoveForUser
 			}
 			dir, err := remove(c.Context())
 			if err != nil {
@@ -154,12 +232,18 @@ its route from the reverse proxy.`,
 			}
 			if program.Format() != output.FormatTable {
 				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
-					{Name: "service", Value: service.Name(role)}, {Name: "state", Value: dir}}})
+					{Name: "service", Value: service.Name(role)}, {Name: "mode", Value: string(mode)}, {Name: "state", Value: dir}}})
+			}
+			if mode == state.ModeUser {
+				fmt.Fprintf(c.OutOrStdout(), "Your client is stopped and does not start any more. Its state stays in %s.\n", dir)
+				return nil
 			}
 			fmt.Fprintf(c.OutOrStdout(), "The service %s is removed. Its state stays in %s.\n", service.Name(role), dir)
 			return nil
 		},
 	}
+	serviceModeFlag(cmd, &modeName)
+	return cmd
 }
 
 func newServiceRunCommand() *cobra.Command {
@@ -169,9 +253,9 @@ func newServiceRunCommand() *cobra.Command {
 		Short: "Work as the service of a role; the system calls this",
 		Long: `Work as the service of a role until it is stopped. The system calls this.
 
-With --mode user it runs in the foreground for the signed-in user, with the
-state of that user and without administrator rights. Such a client keeps its
-own program up to date, see "qrelay help update auto".`,
+With --mode user it runs for the signed-in user, with the state of that user and
+without administrator rights. Such a client keeps its own program up to date,
+see "qrelay help update auto".`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])

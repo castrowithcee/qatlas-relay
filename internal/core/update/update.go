@@ -62,7 +62,9 @@ func ThisHost() (Host, error) {
 // Updater reads and installs the releases of one host.
 type Updater struct {
 	client *selfupdate.Client
-	file   os.FileInfo // what client.Executable was when this process started
+	// self says that this process is the client of the signed-in user, which restarts itself.
+	self bool
+	file os.FileInfo // what client.Executable was when this process started
 }
 
 // errChanged stops a process that another update or setup overtook: what it knows about the installation is outdated.
@@ -167,14 +169,24 @@ func (u *Updater) installPrepared(ctx context.Context, prepared *selfupdate.Prep
 	u.client.TransitionStderr = report
 	ctx = context.WithoutCancel(ctx)
 	stopped := service.StoppedRoles(ctx, u.client.Executable)
+	exe := u.client.Executable
+	userRan := service.UserClientRuns(ctx, exe)
 	result, err := u.client.InstallPrepared(ctx, prepared)
 	var unfinished Unfinished
 	if te, ok := errors.AsType[*selfupdate.TransitionError](err); ok && !te.Reverted && result.Updated {
 		unfinished.Transitions = te.Err
 	} else if err != nil {
-		return errors.Join(err, service.RestartStarted(ctx, u.client.Executable, u.Installed(), stopped))
+		err = errors.Join(err, service.RestartStarted(ctx, exe, u.Installed(), stopped))
+		if !u.self && !userRan {
+			// It started while the new program was in place.
+			err = errors.Join(err, service.RestartUserClient(ctx, exe))
+		}
+		return err
 	}
-	unfinished.Restart = service.Restart(ctx, u.client.Executable, result)
+	unfinished.Restart = service.Restart(ctx, exe, result)
+	if !u.self {
+		unfinished.Restart = errors.Join(unfinished.Restart, service.RestartUserClient(ctx, exe))
+	}
 	if unfinished != (Unfinished{}) {
 		return &unfinished
 	}

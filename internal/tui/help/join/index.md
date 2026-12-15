@@ -10,6 +10,12 @@ The operator of a relay sends you an invitation: a command for the terminal that
 
 This machine makes a key of its own, which never leaves it. It belongs to one relay.
 
+# When the client runs
+
+The client runs for you, without administrator rights: it starts when you sign in and ends when you sign out. Other users of this machine have clients of their own. Start or stop it with {set.client}; its key and its membership stay.
+
+A client that runs as a service of the system also works while nobody is signed in. An administrator sets it up with "qrelay service install client --mode system".
+
 # Another machine of yours
 
 If you have other machines in the relay, the new one waits until you confirm it on one of them. The operator makes the invitations, so only you can tell your machine from a foreign one:

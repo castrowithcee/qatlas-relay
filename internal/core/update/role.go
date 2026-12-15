@@ -29,9 +29,11 @@ func RunRole(ctx context.Context, h Host, role state.Role, mode state.Mode) erro
 	if err != nil {
 		return err
 	}
-	a := &automatic{updater: New(h), mode: mode, dir: dir, streams: []string{streams}, install: canRestart, restarts: true,
+	updater := New(h)
+	updater.self = true
+	a := &automatic{updater: updater, mode: mode, dir: dir, streams: []string{streams}, install: canRestart(ctx), restarts: true,
 		report: os.Stderr, now: time.Now, pause: pause}
-	return a.beside(ctx, run, func() error { return restart(h.Executable) })
+	return a.beside(ctx, run, func() error { return restart(context.WithoutCancel(ctx), h.Executable) })
 }
 
 // beside runs work and keeps the program up to date until work ends. After an update it ends work and calls again.

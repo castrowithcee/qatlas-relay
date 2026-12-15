@@ -9,9 +9,10 @@ section_service() {
 
 service_linux() {
 	sudo install -m 0755 "$qrelay" "$system_qrelay"
-	expect_fail "$system_qrelay" service install client
-	sudo "$system_qrelay" service install client || fail "the client service was not set up"
+	expect_fail "$system_qrelay" service install client --mode system
+	sudo "$system_qrelay" service install client --mode system || fail "the client service was not set up"
 	service_check qrelay client
+	service_keeps_client
 	service_check_channel
 	service_check_updater
 
@@ -25,8 +26,8 @@ service_linux() {
 	case $out in *"server setup"*) ;; *) fail "the refused invitation said: $out" ;; esac
 
 	for role in client server; do
-		sudo "$system_qrelay" service remove "$role" || fail "the $role service was not removed"
-		expect_fail sudo "$system_qrelay" service remove "$role"
+		sudo "$system_qrelay" service remove "$role" --mode system || fail "the $role service was not removed"
+		expect_fail sudo "$system_qrelay" service remove "$role" --mode system
 		if [ "$role" = client ]; then updater_exists || fail "the job for updates went before the last service"; fi
 	done
 	if updater_exists; then fail "the job for updates is left"; fi
@@ -41,13 +42,14 @@ service_linux() {
 
 # service_client checks the client under macOS and Windows, where no server runs.
 service_client() {
-	if [ "$system" = macos ]; then expect_fail "$qrelay" service install client; fi
+	if [ "$system" = macos ]; then expect_fail "$qrelay" service install client --mode system; fi
 	out=$(admin "$qrelay" service install server --yes 2>&1) && fail "a server was set up"
 	case $out in *"only under Linux"*) ;; *) fail "the refused server said: $out" ;; esac
 	[ ! -e "$system_qrelay" ] || fail "a refused setup installed the program"
 
 	system_client_install "$qrelay"
 	service_status running
+	service_keeps_client
 	pid=$(service_pid qrelay)
 	state=$(system_state qrelay)
 	if [ "$system" = macos ]; then
@@ -72,16 +74,16 @@ service_client() {
 
 	# The installed program renews its own service, whether it runs or not.
 	pid=$(service_pid qrelay)
-	admin "$system_qrelay" service install client || fail "the running service was not renewed"
+	admin "$system_qrelay" service install client --mode system || fail "the running service was not renewed"
 	service_renewed qrelay "$pid" || fail "the client kept its process over a renewal"
 	service_stop qrelay || fail "the client did not stop"
 	wait_for 30 "the client to stop" service_status stopped
-	admin "$system_qrelay" service install client || fail "the stopped service was not renewed"
+	admin "$system_qrelay" service install client --mode system || fail "the stopped service was not renewed"
 	service_status running
 
 	# The state outlives the service, and the next one can use it.
-	admin "$system_qrelay" service remove client || fail "the client service was not removed"
-	expect_fail admin "$system_qrelay" service remove client
+	admin "$system_qrelay" service remove client --mode system || fail "the client service was not removed"
+	expect_fail admin "$system_qrelay" service remove client --mode system
 	admin test -f "$state/state.db" || fail "the state is gone"
 	service_status "not installed"
 	if [ "$system" = macos ]; then
@@ -89,7 +91,13 @@ service_client() {
 	fi
 	system_client_install "$system_qrelay"
 	service_status running
-	admin "$system_qrelay" service remove client || fail "the client service was not removed again"
+	admin "$system_qrelay" service remove client --mode system || fail "the client service was not removed again"
+}
+
+# service_keeps_client checks that the command for the client of a user leaves the service of the system alone.
+service_keeps_client() {
+	out=$("$system_qrelay" service install client) || fail "the command for the client failed beside the service"
+	case $out in *"nothing was set up"*) ;; *) fail "the command for the client said: $out" ;; esac
 }
 
 # service_check_updater lets the system start the job for updates, which leaves this development build alone.
