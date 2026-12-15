@@ -211,6 +211,59 @@ system_only_ci() {
 # admin runs a command with administrator rights, which the CI machine under Windows always has.
 admin() { if [ "$system" = windows ]; then "$@"; else sudo "$@"; fi; }
 
+# user_add <user...> adds users to the machine who manage nothing, and user_remove takes them away again.
+user_password="Re1ay-$$"
+user_add() {
+	user_id=600
+	for user_name in "$@"; do
+		user_id=$((user_id + 1))
+		case $system in
+		linux) sudo useradd --no-create-home "$user_name" ;;
+		macos)
+			sudo dscl . -create "/Users/$user_name" &&
+				sudo dscl . -create "/Users/$user_name" UniqueID "$user_id" &&
+				sudo dscl . -create "/Users/$user_name" PrimaryGroupID 20 &&
+				sudo dscl . -create "/Users/$user_name" UserShell /usr/bin/false &&
+				sudo dscl . -create "/Users/$user_name" NFSHomeDirectory /var/empty
+			;;
+		windows) net.exe user "$user_name" "$user_password" //add ;;
+		esac || fail "no user $user_name"
+	done
+}
+user_remove() {
+	for user_name in "$@"; do
+		case $system in
+		linux) sudo userdel "$user_name" ;;
+		macos) sudo dscl . -delete "/Users/$user_name" ;;
+		windows) net.exe user "$user_name" //delete ;;
+		esac
+	done
+}
+
+# user_run <user> <command...> runs a command as a user of user_add with standard input. The groups of the user are read
+# again, like at a new sign-in. An argument has no spaces.
+user_run() {
+	if [ "$system" != windows ]; then
+		sudo -H -u "$@"
+		return
+	fi
+	user_name=$1
+	user_program=$(cygpath -w "$2")
+	shift 2
+	AS_USER_ARGUMENTS="$*" powershell -NoProfile -ExecutionPolicy Bypass \
+		-File "$(cygpath -w "$root/e2e/as-user.ps1")" "$user_name" "$user_password" "$user_program"
+}
+
+# user_join <command> runs the command that qrelay names for joining a group.
+user_join() {
+	if [ "$system" = windows ]; then
+		printf '%s\r\n' "$1" >"$work/join-group.cmd"
+		cmd.exe //c "$(cygpath -w "$work/join-group.cmd")"
+	else
+		sh -c "$1"
+	fi
+}
+
 # system_client_install <program> sets up the client as a system service. Only Linux needs the program in its place
 # before; elsewhere the program copies itself there.
 system_client_install() {
@@ -236,8 +289,18 @@ system_state() {
 # system_remove deletes the program and what the removed services left behind.
 system_remove() {
 	case $system in
-	macos) sudo rm -rf "$system_qrelay" /var/db/qrelay /var/db/qrelay-update /etc/qrelay ;;
-	windows) rm -rf "${system_qrelay%/*}" "$system_data" ;;
+	macos)
+		sudo rm -rf "$system_qrelay" /var/db/qrelay /var/db/qrelay-update /etc/qrelay
+		for system_group in qrelay-admins qrelay-users; do
+			sudo dseditgroup -o delete "$system_group" || fail "the group $system_group was not there"
+		done
+		;;
+	windows)
+		rm -rf "${system_qrelay%/*}" "$system_data"
+		for system_group in qrelay-admins qrelay-users; do
+			net.exe localgroup "$system_group" //delete || fail "the group $system_group was not there"
+		done
+		;;
 	linux)
 		sudo rm -rf "$system_qrelay" /run/systemd/system/qrelay-update.service.d /var/lib/qrelay-update /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
 		for system_user in qrelay qrelay-server qrelay-users; do

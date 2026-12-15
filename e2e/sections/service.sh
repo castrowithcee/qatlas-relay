@@ -1,6 +1,6 @@
 # service: the roles run as services of the system under their own accounts, survive a crash and a restart, keep
-# their state to themselves, and go away again. Under Linux also: they cannot leave their state folder, and only root
-# and the group of the client manage it. Changes the system itself, so it runs only on a CI machine.
+# their state to themselves, and go away again. Only administrators and the group of the client manage it. Under Linux
+# also: they cannot leave their state folder. Changes the system itself, so it runs only on a CI machine.
 section_service() {
 	system_only_ci service
 	if [ "$system" = linux ]; then service_linux; else service_client; fi
@@ -63,6 +63,8 @@ service_client() {
 		case $out in *Users:* | *Everyone:*) fail "others can read the state: $out" ;; esac
 	fi
 
+	service_check_managers
+
 	service_crash "$pid" || fail "the process $pid of the client did not end"
 	wait_for 60 "the client to come back after a crash" service_renewed qrelay "$pid"
 	pid=$(service_pid qrelay)
@@ -92,6 +94,32 @@ service_client() {
 	system_client_install "$system_qrelay"
 	service_status running
 	admin "$system_qrelay" service remove client --mode system || fail "the client service was not removed again"
+}
+
+# service_check_managers checks under macOS and Windows who manages the running client: administrators and the members of
+# the group, nobody else.
+service_check_managers() {
+	out=$(admin "$system_qrelay" --output json status) || fail "qrelay status exited non-zero"
+	case $out in *'"manage":true,"format":'*'"error":null'*) ;; *) fail "an administrator may not manage: $out" ;; esac
+	user_add relay-one relay-two
+	for as in relay-one relay-two; do
+		out=$(user_run "$as" "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for $as"
+		case $out in *'"manage":false'*'the members of the group qrelay-admins'*) ;; *) fail "$as is not refused: $out" ;; esac
+		expect_fail user_run "$as" "$system_qrelay" share add ssh 22
+	done
+	out=$(user_run relay-one "$system_qrelay" status) || fail "qrelay status exited non-zero"
+	case $out in *"You may not manage the client service."*qrelay-admins*) ;; *) fail "the refusal names no way out: $out" ;; esac
+
+	if [ "$system" = macos ]; then
+		user_join "sudo dseditgroup -o edit -a relay-one -t user qrelay-admins" || fail "relay-one did not join the group"
+	else
+		user_join 'net localgroup qrelay-admins "relay-one" /add' || fail "relay-one did not join the group"
+	fi
+	wait_for 30 "relay-one to manage the client" user_run relay-one "$system_qrelay" share add ssh 22
+	out=$(user_run relay-one "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for relay-one"
+	case $out in *'"manage":true'*) ;; *) fail "relay-one may not manage: $out" ;; esac
+	expect_fail user_run relay-two "$system_qrelay" share add web 8080
+	user_remove relay-one relay-two
 }
 
 # service_keeps_client checks that the command for the client of a user leaves the service of the system alone.
