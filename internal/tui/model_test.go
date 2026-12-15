@@ -42,6 +42,7 @@ func modelIn(t *testing.T, dir string, roles []state.Role) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.updates.src = newFakeUpdater()
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	return m
 }
@@ -118,7 +119,10 @@ func TestPagesFollowTheRoles(t *testing.T) {
 // onPage checks that the page is open and its text is on the screen.
 func onPage(t *testing.T, m *model, p page) {
 	t.Helper()
-	first, _, _ := strings.Cut(m.text.Lookup(p.text), " ")
+	first := "v0.1.0" // the installed version, for the pages of the updates
+	if p.text != "" {
+		first, _, _ = strings.Cut(m.text.Lookup(p.text), " ")
+	}
 	if m.page != p.id || !strings.Contains(ansi.Strip(m.view), m.text.Lookup(p.title)) || !strings.Contains(m.view, first) {
 		t.Fatalf("want page %s, got %s:\n%s", p.id, m.page, ansi.Strip(m.view))
 	}
