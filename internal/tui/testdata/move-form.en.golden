@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+>  Membe╔═ Move the server ════════════════════════════════════════════╗        
+────────║            ╭───────────────────────────────────────────────╮ ║────────
+        ║   Do       │ export to a new file                        ▾ │ ║        
+  Here y║            ╰───────────────────────────────────────────────╯ ║r       
+  direct║            ╭───────────────────────────────────────────────╮ ║        
+        ║   File     │ /root/relay.export                            │ ║        
+  System║            ╰───────────────────────────────────────────────╯ ║        
+  You ma║            ╔═══════════════════════════════════════════════╗ ║        
+        ║ > Password ║ ••••••••••••••_                               ║ ║        
+        ║            ╚═══════════════════════════════════════════════╝ ║        
+        ║            It encrypts the file. Whoever has both can pose   ║        
+        ║            as this server, so keep them apart.               ║        
+        ║            ╭───────────────────────────────────────────────╮ ║        
+        ║   Again    │ empty                                         │ ║        
+        ║            ╰───────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 continue ]  [ esc cancel ]                              ║        
+        ║                                                              ║        
+        ║ F2 save             tab next field  shift+tab previous field ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+s set up server  h move server  l switch language  ? help  q quit               

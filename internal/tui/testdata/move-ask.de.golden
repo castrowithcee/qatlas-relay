@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Server]                                                                      
+>  Mitglieder   Einladungen   Gruppen   Verbindungen  (Betriebsart)  Updates    
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Hier s║ ⚠ Diesen Rechner als Server des Relays unter moved.example   ║        
+  Revers║   einrichten?                                                ║        
+        ║                                                              ║        
+  System║ Führt den Server "Home" im Stand vom 2030-01-02 03:04        ║        
+  Du dar║ weiter, mit seinem Schlüssel, Mitgliedern, Gruppen und       ║        
+        ║ Rechten. Ersetzt den Server, den dieser Rechner hat. Dessen  ║        
+        ║ Mitglieder können sich nicht mehr verbinden. Sein Zustand    ║        
+        ║ bleibt in seinem Ordner beiseitegelegt. Er vermittelt die    ║        
+        ║ Verbindungen aller Mitglieder. Port 443 bleibt bei caddy,    ║        
+        ║ dort entsteht eine Route:                                    ║        
+        ║ Die Route gibt es schon.                                     ║        
+        ║                                                              ║        
+        ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
+        ║ enter Server einrichten  esc Abbrechen                       ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+s Server einrichten  h Server umziehen  l Sprache wechseln  ? Hilfe  q Beenden  

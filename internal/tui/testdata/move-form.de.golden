@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Serve╔═ Server umziehen ════════════════════════════════════════════╗        
+>  Mitgl║               ╭────────────────────────────────────────────╮ ║ates    
+────────║   Aktion      │ in eine neue Datei exportieren           ▾ │ ║────────
+        ║               ╰────────────────────────────────────────────╯ ║        
+  Hier s║               ╭────────────────────────────────────────────╮ ║        
+  Revers║   Datei       │ /root/relay.export                         │ ║        
+        ║               ╰────────────────────────────────────────────╯ ║        
+  System║               ╔════════════════════════════════════════════╗ ║        
+  Du dar║ > Passwort    ║ ••••••••••••••_                            ║ ║        
+        ║               ╚════════════════════════════════════════════╝ ║        
+        ║               Es verschlüsselt die Datei. Wer beides hat,    ║        
+        ║               kann sich als dieser Server ausgeben. Bewahre  ║        
+        ║               es getrennt auf.                               ║        
+        ║               ╭────────────────────────────────────────────╮ ║        
+        ║   Noch einmal │ leer                                       │ ║        
+        ║               ╰────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 weiter ]  [ esc Abbrechen ]                             ║        
+        ║                                                              ║        
+        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+s Server einrichten  h Server umziehen  l Sprache wechseln  ? Hilfe  q Beenden  
