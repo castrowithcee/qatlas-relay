@@ -2,6 +2,7 @@ package tui
 
 import (
 	"slices"
+	"strconv"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
@@ -79,4 +80,30 @@ func pageIDs(ps []page) []string {
 		ids[i] = string(p.id)
 	}
 	return ids
+}
+
+// openNumber opens the page with the number on a key, where 0 is the tenth.
+func (m *model) openNumber(key string) {
+	if n, err := strconv.Atoi(key); err == nil && (n+9)%10 < len(m.shown) {
+		m.open(m.shown[(n+9)%10].id)
+	}
+}
+
+func (m *model) open(id kit.TabID) {
+	if id != m.page {
+		m.shares.read, m.members.read, m.rights.read = false, false, false
+		m.members.showRights = false
+	}
+	m.page = id
+}
+
+// step opens the page that many places on, across the roles and with wrap-around.
+func (m *model) step(by int) {
+	n := len(m.shown)
+	m.open(m.shown[(m.index()+by+n)%n].id)
+}
+
+// index is the place of the open page among the pages shown.
+func (m *model) index() int {
+	return max(0, slices.IndexFunc(m.shown, func(p page) bool { return p.id == m.page }))
 }
