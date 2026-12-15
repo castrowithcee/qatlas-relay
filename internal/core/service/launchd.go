@@ -61,6 +61,11 @@ func (h daemons) install(ctx context.Context, role state.Role) (Installed, error
 			return Installed{}, err
 		}
 	}
+	if h.beforeStart != nil {
+		if err := h.beforeStart(); err != nil {
+			return Installed{}, err
+		}
+	}
 	info, err := os.Stat(p.State)
 	if err != nil {
 		return Installed{}, err

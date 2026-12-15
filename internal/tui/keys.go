@@ -43,6 +43,7 @@ const (
 	actProxy    kit.ActionID = "use.proxy"
 	actDirect   kit.ActionID = "use.port"
 	actClient   kit.ActionID = "set.client"
+	actSwitch   kit.ActionID = "set.mode"
 	actJoin     kit.ActionID = "relay.join"
 	actCheck    kit.ActionID = "machine.check"
 	actConfirm  kit.ActionID = "machine.confirm"
@@ -85,6 +86,7 @@ func keyTable() []kit.Action {
 		act(actTraefik, kit.LevelLetter, textKeyTraefik, "x"),
 		act(actDirect, kit.LevelLetter, textKeyDirect, "b"),
 		act(actClient, kit.LevelLetter, textKeyClient, "g"),
+		act(actSwitch, kit.LevelLetter, textKeySwitch, "z"),
 		act(actJoin, kit.LevelLetter, textKeyJoin, "j"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, "v"),
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, "y"),

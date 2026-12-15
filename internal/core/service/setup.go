@@ -47,6 +47,11 @@ func Install(ctx context.Context, role state.Role, confirmed bool) (Installed, e
 	if err != nil {
 		return Installed{}, err
 	}
+	if role == state.RoleClient {
+		if err := h.keptState(ctx, state.ModeSystem); err != nil {
+			return Installed{}, err
+		}
+	}
 	return h.install(ctx, role)
 }
 

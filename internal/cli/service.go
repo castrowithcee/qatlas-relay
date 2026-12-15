@@ -48,7 +48,8 @@ Under Linux a service can write only to its state folder. Root and the members
 of the group ` + control.Group + ` manage the running client, root and those of
 ` + control.ServerGroup + ` the running server.`,
 	}
-	cmd.AddCommand(newServiceInstallCommand(program), newServiceRemoveCommand(program), newServiceRunCommand())
+	cmd.AddCommand(newServiceInstallCommand(program), newServiceRemoveCommand(program), newServiceSwitchCommand(program),
+		newServiceRunCommand(), newServiceMoveCommand())
 	return cmd
 }
 

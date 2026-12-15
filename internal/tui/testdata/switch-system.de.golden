@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+> (Status)  Freigaben   Rechte   Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Verbunden mit Home.                                                           
+  Adress╔═ Ohne Anmeldung betreiben ═══════════════════════════════════╗        
+        ║ ⚠ Den Client zum Systemdienst machen, der mit dem Rechner    ║        
+  Client║   startet?                                                   ║        
+  Er sta║                                                              ║        
+        ║ Er arbeitet dann auch, während niemand angemeldet ist. Das   ║        
+        ║ braucht Adminrechte, deshalb fragt das System nach einem     ║        
+        ║ Passwort oder einer Erlaubnis. Der Rechner bleibt in seinem  ║        
+        ║ Relay derselbe.                                              ║        
+        ║                                                              ║        
+        ║ [ Wechseln ]  [ enter Abbrechen ]                            ║        
+        ║ y Wechseln  esc/enter Abbrechen                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+g Client anhalten  z Ohne Anmeldung betreiben  ? Hilfe  q Beenden               

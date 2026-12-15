@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Addres╔═ Run without sign-in ════════════════════════════════════════╗        
+        ║ ⚠ Make the client a service of the system, which starts with ║        
+  Client║   the machine?                                               ║        
+  It sta║                                                              ║        
+        ║ It then works while nobody is signed in. This needs          ║        
+        ║ administrator rights, so the system asks for a password or a ║        
+        ║ permission. The machine stays the same one in its relay.     ║        
+        ║                                                              ║        
+        ║ [ Switch ]  [ enter cancel ]                                 ║        
+        ║ y Switch  esc/enter cancel                                   ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+g stop the client  z run without sign-in  l switch language  ? help  q quit     

@@ -36,6 +36,11 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 	if err != nil {
 		return err
 	}
+	if role == state.RoleClient && mode == state.ModeUser {
+		if err := h.keptState(ctx, mode); err != nil {
+			return err
+		}
+	}
 	if err := transitions.Run(ctx, dir, os.Stderr); err != nil {
 		return err
 	}
