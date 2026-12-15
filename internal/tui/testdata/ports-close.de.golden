@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status   Freigaben   Rechte  (Ports)  Updates                                
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Ports dieses Rechners, die zu Diensten anderer Rechner führen. Hinein kommt   
+  nur der Benutzer, der den Port geöffnet hat, und wem das Recht zugeordnet     
+  ist.                                                                          
+        ╔═ Port schließen ═════════════════════════════════════════════╗        
+  127.0.║ ⚠ 127.0.0.1:5432 schließen?                                  ║Der     
+  Benutz║                                                              ║        
+        ║ Seine Verbindungen enden, und er öffnet sich nicht wieder.   ║        
+    ADRE║                                                              ║        
+    ────║ [ enter Port schließen ]  [ Abbrechen ]                      ║─       
+  > 127.║ enter Port schließen  esc Abbrechen                          ║r       
+    127.╚══════════════════════════════════════════════════════════════╝        
+    127.0.0.1:9000  bob       offen                web · Ada · laptop           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Port öffnen  d Port schließen  R Neu laden  ? Hilfe  q Beenden                

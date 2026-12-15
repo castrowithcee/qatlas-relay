@@ -54,6 +54,7 @@ type model struct {
 	members       membersPage
 	join          joining
 	rights        rightsPage
+	ports         portsPage
 	own           userClient
 	mode          modeSwitch
 	leave         leaving
@@ -101,7 +102,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame = text, kit.NewFrame(m.keys, text)
-	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights())
+	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts())
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -131,7 +132,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // loadPage asks for what the open page shows and does not know yet.
 func (m *model) loadPage() tea.Cmd {
-	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights())
+	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights(), m.loadPorts())
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {
@@ -180,6 +181,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handleMembers(msg)
 	case rightsMsg, usersMsg, givenMsg, groupGivenMsg, rightChangedMsg:
 		m.handleRights(msg)
+	case portsMsg, portOpenedMsg, portClosedMsg:
+		m.handlePorts(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case joinedMsg, decidedMsg:
@@ -228,6 +231,9 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	if part, input, answer = m.members.modal(m); part != nil {
 		return part, input, answer
 	}
+	if part, input, answer = m.ports.modal(m); part != nil {
+		return part, input, answer
+	}
 	return m.rights.modal(m)
 }
 
@@ -254,6 +260,8 @@ func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
 		return m.membersList(), func(kit.ItemID) tea.Cmd { m.membersAction(actEnter); return nil }
 	case m.rightsActive():
 		return m.rights.list, func(kit.ItemID) tea.Cmd { m.rightsAction(actEnter); return nil }
+	case m.portsActive():
+		return m.ports.list, func(kit.ItemID) tea.Cmd { return nil }
 	}
 	return nil, nil
 }
@@ -372,6 +380,8 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 		m.membersAction(action)
 	case m.page == pageRights:
 		m.rightsAction(action)
+	case m.page == pagePorts:
+		m.portsAction(action)
 	default:
 		return m.updatesAction(action)
 	}
@@ -408,7 +418,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints()),
+	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
@@ -457,6 +467,8 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.listPage(m.membersText(), room)
 	case m.page == pageRights:
 		spec.Workspace, inside = m.listPage(m.rightsText(), room)
+	case m.page == pagePorts:
+		spec.Workspace, inside = m.listPage(m.portsText(), room)
 	default:
 		p := m.shown[m.index()]
 		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.setupText()+m.joinText(), room.Width)

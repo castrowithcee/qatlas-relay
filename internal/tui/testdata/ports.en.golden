@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+   Status   Shared services   Rights  (Ports)  Updates                          
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Ports of this machine that lead to services of others. Only the user who      
+  opened one gets in, and whoever the right is assigned to.                     
+                                                                                
+  127.0.0.1:5432 turned a connection away at 2026-05-04 10:20:30. The user eve  
+  may not use it.                                                               
+                                                                                
+    ADDRESS         USER  STATE            LEADS TO                             
+    ─────────────────────────────────────────────────────────────               
+  > 127.0.0.1:5432  bob   open, 3 refused  database · Ada · tower               
+    127.0.0.1:8080  bob   not open         web · Ada · tower                    
+    127.0.0.1:9000  bob   open             web · Ada · laptop                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n open port  d close port  R reload  l switch language  ? help  q quit          

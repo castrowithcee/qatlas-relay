@@ -132,10 +132,11 @@ func onPage(t *testing.T, m *model, p page) {
 func TestEveryPageOpensByKey(t *testing.T) {
 	for _, roles := range roleSets {
 		m := newTestModel(t, roles...)
-		for i, p := range m.shown {
+		for i, p := range m.shown[:min(10, len(m.shown))] { // as many as there are digits
 			press(m, strconv.Itoa((i+1)%10))
 			onPage(t, m, p)
 		}
+		m.open(m.shown[len(m.shown)-1].id)
 		for _, p := range m.shown {
 			m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 			onPage(t, m, p)
