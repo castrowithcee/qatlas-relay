@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+>  Members   Invitations   Groups   Connections  (Operation)  Updates           
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Here y║ ⚠ Set up this machine as the server of the relay at          ║r       
+  direct║   moved.example?                                             ║        
+        ║                                                              ║        
+  System║ Goes on with the server "Home" as exported on 2030-01-02     ║        
+  You ma║ 03:04, with its key, members, groups and rights. Replaces    ║        
+        ║ the server that this machine has. Its members cannot connect ║        
+        ║ any more. Its state stays aside in its folder. It relays the ║        
+        ║ connections of all members. Port 443 stays with caddy, which ║        
+        ║ gets a route:                                                ║        
+        ║ The route exists already.                                    ║        
+        ║                                                              ║        
+        ║ [ enter set up server ]  [ cancel ]                          ║        
+        ║ enter set up server  esc cancel                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s set up server  M move server  l switch language  ? help  q quit               

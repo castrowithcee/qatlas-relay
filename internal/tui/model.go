@@ -185,6 +185,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handlePorts(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
+	case exportedMsg, openedMsg:
+		return m.handleMove(msg)
 	case joinedMsg, decidedMsg:
 		return m.handleJoin(msg)
 	case userClientMsg:
@@ -209,8 +211,6 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	switch {
 	case m.help != nil:
 		return m.help, m.help.Input(), m.helpDone
-	case m.setup.dialog() != nil:
-		return m.setup.dialog(), m.setup.dialog().Input(), m.answerSetup
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
 	case m.shares.form != nil:
@@ -228,13 +228,7 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	case m.mode.ask != nil:
 		return m.mode.ask, m.mode.ask.Input(), m.answerSwitch
 	}
-	if part, input, answer = m.members.modal(m); part != nil {
-		return part, input, answer
-	}
-	if part, input, answer = m.ports.modal(m); part != nil {
-		return part, input, answer
-	}
-	return m.rights.modal(m)
+	return m.firstOpen(m.setup.modal, m.members.modal, m.rights.modal, m.ports.modal)
 }
 
 func (m *model) paste(text string) {
@@ -364,6 +358,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.askLeave()
 	case actCopy:
 		m.showContact("")
+	case actMove:
+		m.openMoveForm()
 	case actOperator:
 		m.askOperator()
 	case actBack:
@@ -418,7 +414,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints()),
+	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.moveHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},

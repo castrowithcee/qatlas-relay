@@ -130,6 +130,13 @@ func (m machine) chooseParked(ctx context.Context, p *Plan) error {
 // Preview shows every change to a person.
 func (p Plan) Preview() string {
 	var parts []string
+	if p.Import != nil {
+		parts = append(parts, fmt.Sprintf("Goes on with the server %q as exported on %s, with its key, members, groups and rights.",
+			p.Import.Relay, p.Import.Created.Local().Format("2006-01-02 15:04")))
+	}
+	if p.Replaces {
+		parts = append(parts, "Replaces the server that this machine has. Its members cannot connect any more. Its state stays aside in its folder.")
+	}
 	if p.Stops != nil {
 		parts = append(parts, fmt.Sprintf("Stops %s. Every other site behind it goes offline.", p.Stops))
 	}

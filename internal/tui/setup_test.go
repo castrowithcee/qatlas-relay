@@ -24,6 +24,7 @@ type fakeSetup struct {
 	check, fail error
 	noProxy     bool // none runs on the machine
 	applied     []string
+	exported    []string
 }
 
 func (f *fakeSetup) Check() error { return f.check }
@@ -34,6 +35,10 @@ func (f *fakeSetup) Prepare(_ context.Context, r setup.Request) (setup.Plan, err
 	}
 	config := server.DefaultConfig()
 	config.Domain = r.Domain
+	if r.Import != nil {
+		config.Domain = r.Import.Domain
+		return setup.Plan{Config: config, Import: r.Import, Replaces: r.Replace, Route: proxy.Plan{Proxy: proxy.Proxy{Kind: proxy.Caddy}}}, nil
+	}
 	if r.Direct {
 		config.Direct = true
 		return setup.Plan{Config: config, Stops: &proxy.Stopped{Kind: proxy.Caddy, Unit: "caddy.service"}}, nil
@@ -46,6 +51,18 @@ func (f *fakeSetup) Prepare(_ context.Context, r setup.Request) (setup.Plan, err
 	return setup.Plan{Config: config, Route: proxy.Plan{Proxy: proxy.Proxy{Kind: proxy.Caddy}, Changes: []proxy.Change{
 		{Path: "/etc/caddy/qrelay.caddy", After: []byte(r.Domain + " {\n\treverse_proxy 127.0.0.1:4480\n}\n")},
 	}}}, nil
+}
+
+func (f *fakeSetup) Export(_ context.Context, mode state.Mode, path, password string) error {
+	f.exported = append(f.exported, string(mode)+" "+path+" "+password)
+	return f.fail
+}
+
+func (f *fakeSetup) Open(_ context.Context, path, password string) (*server.Backup, error) {
+	if password != "right password" {
+		return nil, &core.Error{Message: "the password does not open this export", NextStep: "Use the right one."}
+	}
+	return &server.Backup{About: server.About{Relay: "Home", Domain: "moved.example", Created: testExpiry}}, nil
 }
 
 func (f *fakeSetup) Apply(_ context.Context, p setup.Plan, confirmed bool) (setup.Result, error) {

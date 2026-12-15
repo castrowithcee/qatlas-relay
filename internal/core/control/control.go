@@ -30,7 +30,7 @@ const (
 	maxMessage = 4 << 20
 	// timeout bounds a connection on both ends, so neither waits forever for the other.
 	timeout = 10 * time.Second
-	// joinTimeout leaves room for the connections that a join makes one after the other.
+	// joinTimeout leaves room for the connections that a join makes one after the other, and for an export.
 	joinTimeout = 2 * time.Minute
 	// connectTimeout leaves room for the handshake with the other machine.
 	connectTimeout = 30 * time.Second
@@ -42,9 +42,17 @@ type Operation string
 // OpStatus asks for the Status of the role.
 const OpStatus Operation = "status"
 
+// limit bounds the answer. An export holds the whole server.
+func (o Operation) limit() int {
+	if o == OpExport {
+		return 1 << 30
+	}
+	return maxMessage
+}
+
 func (o Operation) timeout() time.Duration {
 	switch o {
-	case OpJoin:
+	case OpJoin, OpExport:
 		return joinTimeout
 	case OpConnect:
 		return connectTimeout
@@ -108,7 +116,7 @@ func (h Handlers) serve(ctx context.Context, conn net.Conn) {
 	defer limit.Stop()
 	var req request
 	in := bufio.NewReader(conn)
-	if err := read(in, &req); err != nil {
+	if err := read(in, &req, maxMessage); err != nil {
 		return
 	}
 	limit.Reset(req.Operation.timeout())
@@ -204,7 +212,7 @@ func ask(conn net.Conn, in *bufio.Reader, op Operation, arguments any) (json.Raw
 	// A role that refuses the caller answers without reading the request.
 	unsent := write(conn, req)
 	var got answer
-	if err := read(in, &got); err != nil {
+	if err := read(in, &got, op.limit()); err != nil {
 		return nil, noAnswer(cmp.Or(unsent, err))
 	}
 	if got.Error != nil {
@@ -224,12 +232,12 @@ func write(w io.Writer, v any) error {
 	return err
 }
 
-// read takes one line of at most maxMessage bytes.
-func read(in *bufio.Reader, v any) error {
+// read takes one line of at most limit bytes.
+func read(in *bufio.Reader, v any, limit int) error {
 	var line []byte
 	for {
 		part, err := in.ReadSlice('\n')
-		if line = append(line, part...); len(line) > maxMessage {
+		if line = append(line, part...); len(line) > limit {
 			return errors.New("the message is too long")
 		}
 		if err == nil {
