@@ -65,6 +65,22 @@ func (h host) restart(ctx context.Context, executable string, result selfupdate.
 	return errors.Join(errs...)
 }
 
+// RestartStarted restarts those of the roles that run by now: they started while an update had its program in place that
+// it took back.
+func RestartStarted(ctx context.Context, executable, installed string, roles []state.Role) error {
+	return thisHost().restartStarted(ctx, executable, installed, roles)
+}
+
+func (h host) restartStarted(ctx context.Context, executable, installed string, roles []state.Role) error {
+	var errs []error
+	for _, role := range h.updated(ctx, executable) {
+		if slices.Contains(roles, role) {
+			errs = append(errs, h.manager().restart(ctx, role, selfupdate.Result{Latest: installed}))
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // updated lists the roles whose service starts the program at executable.
 func (h host) updated(ctx context.Context, executable string) []state.Role {
 	m := h.manager()

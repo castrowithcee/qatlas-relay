@@ -28,3 +28,7 @@ func openFolder(dir string) (*os.Root, error) { return os.OpenRoot(dir) }
 
 // hasOtherNames reports whether the file could also be one of someone else: macOS lets everyone link it.
 func hasOtherNames(info os.FileInfo) bool { return info.Sys().(*syscall.Stat_t).Nlink > 1 }
+
+func openPrivate(path string, _ bool) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDWR|os.O_CREATE|unix.O_NOFOLLOW, 0o600)
+}
