@@ -1,0 +1,2 @@
+# Go tools expect LF; Windows checkouts would otherwise convert to CRLF and fail gofmt.
+* text=auto eol=lf
