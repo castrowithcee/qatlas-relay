@@ -29,8 +29,10 @@ type Host struct {
 
 // Serve takes the streams of session until it ends or ctx does.
 func (h *Host) Serve(ctx context.Context, session *mux.Session) {
+	ctx, cancel := context.WithCancel(ctx)
 	var open sync.WaitGroup
 	defer open.Wait()
+	defer cancel()
 	for {
 		st, err := session.Accept(ctx)
 		if err != nil {

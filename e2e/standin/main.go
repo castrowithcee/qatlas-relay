@@ -41,8 +41,10 @@ func run(args []string, out io.Writer) error {
 		return join(args[1], args[2], out)
 	case len(args) == 3 && args[0] == "admit":
 		return admit(args[1], args[2])
+	case len(args) == 1 && args[0] == "services":
+		return services(out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | server-key <addr> | join <address> <server key> | admit <key> <name>")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | server-key <addr> | join <address> <server key> | admit <key> <name> | services")
 }
 
 // ports holds all listeners until the end, so the printed ports differ.
@@ -105,6 +107,28 @@ func admit(key, name string) error {
 			return err
 		}
 		return server.Admit(ctx, store, k, name, name)
+	})
+}
+
+// services prints the machine and the name of every service that the server of this home knows of.
+func services(out io.Writer) error {
+	return with(state.RoleServer, func(ctx context.Context, store *state.Store) error {
+		rows, err := store.SQL().QueryContext(ctx, `SELECT machines.name, services.name FROM services
+			JOIN machines ON machines.id = services.machine ORDER BY 1, 2`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var machine, service string
+			if err := rows.Scan(&machine, &service); err != nil {
+				return err
+			}
+			if _, err := fmt.Fprintln(out, machine, service); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
 	})
 }
 

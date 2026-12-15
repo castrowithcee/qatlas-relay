@@ -121,3 +121,17 @@ func Admitted(ctx context.Context, store *state.Store, key protocol.PublicKey) (
 	}
 	return m, err == nil, err
 }
+
+// saveServices replaces the names of the services that a machine shares.
+func saveServices(ctx context.Context, store *state.Store, machine protocol.MachineID, names []string) error {
+	return store.Write(ctx, func(tx state.Tx) error {
+		_, err := tx.ExecContext(ctx, "DELETE FROM services WHERE machine = ?", machine[:])
+		for _, name := range names {
+			if err != nil {
+				break
+			}
+			_, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO services (machine, name) VALUES (?, ?)", machine[:], name)
+		}
+		return err
+	})
+}

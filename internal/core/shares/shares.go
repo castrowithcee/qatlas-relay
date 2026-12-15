@@ -132,6 +132,16 @@ func List(ctx context.Context, store *state.Store) ([]Share, error) {
 	return list, rows.Err()
 }
 
+// Names returns the names of the shares in store, all that the server learns about them.
+func Names(ctx context.Context, store *state.Store) ([]string, error) {
+	list, err := List(ctx, store)
+	var names []string
+	for _, s := range list {
+		names = append(names, s.Name)
+	}
+	return names, err
+}
+
 // Add shares a service under a new name.
 func Add(ctx context.Context, store *state.Store, s Share) (Share, error) {
 	s, err := s.Check()
