@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 
@@ -42,13 +43,24 @@ func ParseInvitation(text string) (protocol.Invite, error) {
 // MachineName checks the name that others see for this machine. Without one it is the name the system has.
 func MachineName(name string) (string, error) {
 	if name = strings.TrimSpace(name); name == "" {
-		name, _ = os.Hostname()
+		host, _ := os.Hostname()
+		name = shortHost(host)
 	}
 	if !protocol.ValidName(name) {
 		return "", &core.Error{Code: output.CodeInvalidRequest, Message: "this is no name for a machine",
 			NextStep: "Choose a short name with --name, such as laptop."}
 	}
 	return name, nil
+}
+
+// shortHost is the name of a system without its domain, which some networks make very long.
+func shortHost(host string) string {
+	host, _, _ = strings.Cut(host, ".")
+	for len(host) > protocol.MaxName {
+		_, size := utf8.DecodeLastRuneInString(host)
+		host = host[:len(host)-size]
+	}
+	return host
 }
 
 // Join redeems an invitation for the machine whose state is in store and keeps the relay there. No client may run on
