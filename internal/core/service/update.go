@@ -18,8 +18,13 @@ func Companions(executable string) []selfupdate.Companion { return thisHost().co
 
 func (h host) companions(executable string) []selfupdate.Companion {
 	var out []selfupdate.Companion
-	for _, role := range h.updated(context.Background(), executable) {
+	ctx := context.Background()
+	served := h.updated(ctx, executable)
+	for _, role := range served {
 		out = append(out, h.manager().companions(role)...)
+	}
+	if len(served) > 0 {
+		out = append(out, h.updaterCompanions(ctx)...)
 	}
 	return out
 }
@@ -34,6 +39,11 @@ func (h host) restart(ctx context.Context, executable string, result selfupdate.
 	var errs []error
 	for _, role := range h.updated(ctx, executable) {
 		errs = append(errs, h.manager().restart(ctx, role, result))
+	}
+	if slices.ContainsFunc(h.manager().updaterCompanions(), func(c selfupdate.Companion) bool {
+		return slices.Contains(result.Companions, c.Path)
+	}) {
+		errs = append(errs, h.manager().renewUpdater(ctx))
 	}
 	return errors.Join(errs...)
 }

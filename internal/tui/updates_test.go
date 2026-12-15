@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -13,6 +14,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 )
@@ -24,6 +27,8 @@ type fakeUpdater struct {
 	installErr error
 	installed  []string
 	lists      int
+	off        bool
+	switchErr  error
 }
 
 func newFakeUpdater() *fakeUpdater {
@@ -57,6 +62,15 @@ func (f *fakeUpdater) Install(ctx context.Context, t selfupdate.Target, _ io.Wri
 	}
 	f.installed = append(f.installed, t.Version)
 	return f.installErr
+}
+
+func (f *fakeUpdater) Auto() (update.Auto, error) { return update.Auto{On: !f.off}, nil }
+
+func (f *fakeUpdater) SetAuto(on bool) error {
+	if f.switchErr == nil {
+		f.off = !on
+	}
+	return f.switchErr
 }
 
 // settle runs the commands that follow from cmd until none is left and reports whether one quits.
@@ -209,5 +223,85 @@ func TestGoldenUpdates(t *testing.T) {
 		checkGolden(t, "updates."+code, m)
 		settle(m, enter(m))
 		checkGolden(t, "updates-ask."+code, m)
+	}
+}
+
+func TestSwitchAutomaticUpdates(t *testing.T) {
+	src := newFakeUpdater()
+	m := updatesModel(t, src)
+	wantScreen(t, m, "Automatic updates: on")
+	press(m, "a")
+	wantScreen(t, m, "Automatic updates: off")
+	settle(m, clickText(t, m, "a automatic"))
+	wantScreen(t, m, "Automatic updates: on")
+
+	src.switchErr = &core.Error{Message: "only an administrator", NextStep: "Use sudo."}
+	press(m, "a")
+	wantScreen(t, m, "Automatic updates: on", "only an administrator. Use sudo.")
+
+	// The key acts on the page that shows the switch alone.
+	src.switchErr = nil
+	press(m, "1")
+	press(m, "a")
+	if src.off {
+		t.Fatal("switched on another page")
+	}
+}
+
+// withUpdate is the first page of a role whose program has the updates a.
+func withUpdate(t *testing.T, language string, role state.Role, a update.Auto) *model {
+	t.Helper()
+	m := newTestModel(t, role)
+	m.prefs.Language = language
+	if err := m.rebuildText(); err != nil {
+		t.Fatal(err)
+	}
+	m.Update(statusMsg{infos: m.infos, autos: map[state.Mode]update.Auto{state.ModeSystem: a}})
+	if role == state.RoleServer {
+		press(m, "4")
+	}
+	return m
+}
+
+func TestGoldenStatusTellsAboutAnUpdate(t *testing.T) {
+	since := time.Date(2030, 1, 2, 3, 4, 0, 0, time.Local)
+	record := update.Record{Available: "v0.2.0"}
+	waits, failed := record, record
+	waits.WaitingSince, failed.Problem = &since, "no network"
+	auto := func(r update.Record, on bool) update.Auto {
+		return update.Auto{Record: r, On: on, Mode: state.ModeUser, Installs: true}
+	}
+	for _, c := range []struct {
+		auto update.Auto
+		want []string
+	}{
+		{auto(record, true), []string{"A newer version is available: v0.2.0", "installs itself once no connection"}},
+		{auto(record, false), []string{"v0.2.0", "Install it with: qrelay update"}},
+		{auto(waits, true), []string{"v0.2.0", "It waits since 2030-01-02 03:04", "which cuts them: qrelay update"}},
+		{auto(failed, true), []string{"failed: no network", "Install it with: qrelay update"}},
+		{update.Auto{On: true, Missing: true}, []string{"is not set up"}},
+	} {
+		for _, role := range []state.Role{state.RoleClient, state.RoleServer} {
+			wantScreen(t, withUpdate(t, uiprefs.LanguageEnglish, role, c.auto), c.want...)
+		}
+	}
+	checkGolden(t, "status-update.en", withUpdate(t, uiprefs.LanguageEnglish, state.RoleClient, auto(waits, true)))
+	checkGolden(t, "status-update.de", withUpdate(t, uiprefs.LanguageGerman, state.RoleClient, auto(waits, true)))
+}
+
+func TestNeededUpdateStandsOnEveryPage(t *testing.T) {
+	for want, s := range map[string]client.Status{
+		"UPDATE NEEDED: ":     {Phase: client.Waiting, Problem: &client.Problem{Reason: client.ClientTooOld, Release: "9.0.0"}},
+		"UPDATE NEEDED SOON:": {Phase: client.Connected, NeededRelease: "9.0.0"},
+	} {
+		m := withConnection(t, uiprefs.LanguageEnglish, s)
+		for _, page := range []string{"1", "3", "4"} {
+			press(m, page)
+			wantScreen(t, m, want, "Needed: release 9.0.0")
+		}
+	}
+	m := withConnection(t, uiprefs.LanguageEnglish, client.Status{Phase: client.Connected})
+	if strings.Contains(m.view, "UPDATE NEEDED") {
+		t.Fatal("a warning without a reason")
 	}
 }

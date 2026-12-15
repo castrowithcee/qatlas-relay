@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"syscall"
@@ -19,6 +20,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/setup"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 )
 
 func newServiceCommand(program *cobracli.Program) *cobra.Command {
@@ -31,6 +33,10 @@ Each role is its own service with its own unprivileged account: qrelay for the
 client, qrelay-server for the server. The client is a systemd service under
 Linux, a launchd daemon under macOS and a Windows service under Windows. The
 server runs only under Linux.
+
+With the first service the system gets the job ` + service.UpdaterName + `. It starts every 15
+minutes with administrator rights, which the services do not have, and updates
+their program, see "qrelay help update auto". It goes with the last service.
 
 Under Linux a service can write only to its state folder, and root and the
 members of the group ` + control.Group + ` manage the running client.`,
@@ -73,28 +79,40 @@ reverse proxy of this machine.`,
 				if err != nil {
 					return failure(err)
 				}
-				if program.Format() != output.FormatTable {
-					return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
-						{Name: "service", Value: done.Name}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
-						{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed}}})
-				}
-				fmt.Fprintf(c.OutOrStdout(), "The service %s is set up and runs.\n", done.Name)
-				if done.Copied {
-					fmt.Fprintf(c.OutOrStdout(), "It runs its own copy of the program, which is updated on its own:\n  \"%s\" update\n", done.Program)
-				}
-				if done.Group != "" {
-					fmt.Fprintf(c.OutOrStdout(), "Root and the members of the group %s manage it. Join and sign in again:\n  %s\n",
-						done.Group, control.JoinCommand)
-				}
-				if done.Shadowed {
-					fmt.Fprintf(c.OutOrStdout(), "Your own unit in /etc/systemd/system overrides %s.\n", done.Unit)
-				}
-				return nil
+				return writeInstalled(c.OutOrStdout(), program.Format(), done)
 			})
 		},
 	}
 	gate = program.AddGate(cmd, cobracli.Gates{Question: true})
 	return cmd
+}
+
+// writeInstalled tells about a service after its setup.
+func writeInstalled(w io.Writer, format output.Format, done service.Installed) error {
+	if format != output.FormatTable {
+		return output.Encode(w, format, output.Object{Fields: []output.Field{
+			{Name: "service", Value: done.Name}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
+			{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed},
+			{Name: "updater", Value: done.Updater}, {Name: "no_updater", Value: done.NoUpdater}}})
+	}
+	fmt.Fprintf(w, "The service %s is set up and runs.\n", done.Name)
+	if done.Copied {
+		fmt.Fprintf(w, "It runs its own copy of the program, which is updated on its own:\n  \"%s\" update\n", done.Program)
+	}
+	if done.Group != "" {
+		fmt.Fprintf(w, "Root and the members of the group %s manage it. Join and sign in again:\n  %s\n",
+			done.Group, control.JoinCommand)
+	}
+	if done.Shadowed {
+		fmt.Fprintf(w, "Your own unit in /etc/systemd/system overrides %s.\n", done.Unit)
+	}
+	if done.NoUpdater != "" {
+		fmt.Fprintf(w, "It does not update itself: %s. Give that path to root, then repeat the command.\n", done.NoUpdater)
+		return nil
+	}
+	fmt.Fprintf(w, "The job %s of the system updates it with administrator rights while no connection runs.\n"+
+		"Switch that off with:\n  \"%s\" update auto off\n", done.Updater, done.Program)
+	return nil
 }
 
 func newServiceRemoveCommand(program *cobracli.Program) *cobra.Command {
@@ -138,7 +156,8 @@ func newServiceRunCommand() *cobra.Command {
 		Long: `Work as the service of a role until it is stopped. The system calls this.
 
 With --mode user it runs in the foreground for the signed-in user, with the
-state of that user and without administrator rights.`,
+state of that user and without administrator rights. Such a client keeps its
+own program up to date, see "qrelay help update auto".`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])
@@ -151,7 +170,11 @@ state of that user and without administrator rights.`,
 			}
 			ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return service.Run(ctx, role, mode)
+			host, err := updateHost()
+			if err != nil {
+				return err
+			}
+			return update.RunRole(ctx, host, role, mode)
 		},
 	}
 	cmd.Flags().StringVar(&modeName, "mode", string(state.ModeSystem), "On whose behalf the role runs: system or user")

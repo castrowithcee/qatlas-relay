@@ -25,6 +25,9 @@ type Installed struct {
 	Group string
 	// Shadowed says that a unit of the administrator in /etc/systemd/system overrides the installed one.
 	Shadowed bool
+	// Updater is the job that keeps the program up to date. It is empty where NoUpdater says why there is none.
+	Updater   string
+	NoUpdater string
 }
 
 // Install sets up the service of a role, or brings an existing one up to the files of this program, and starts
@@ -98,6 +101,13 @@ func (h host) install(ctx context.Context, role state.Role) (Installed, error) {
 	if role == state.RoleClient && h.hasChannel() {
 		done.Group = h.endpoint.Group
 	}
+	done.NoUpdater, err = h.installUpdater(ctx)
+	if err != nil {
+		return Installed{}, err
+	}
+	if done.NoUpdater == "" {
+		done.Updater = UpdaterName
+	}
 	return done, nil
 }
 
@@ -107,7 +117,11 @@ func (h host) remove(ctx context.Context, role state.Role) (string, error) {
 		return "", &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("the service %s is not set up", Name(role)),
 			NextStep: "See the roles of this machine with: qrelay status"}
 	}
-	return m.remove(ctx, role)
+	dir, err := m.remove(ctx, role)
+	if err != nil {
+		return "", err
+	}
+	return dir, h.removeUpdater(ctx)
 }
 
 // settled is how often in a row a new service has to be found running. Neither launchd nor Windows tells when a

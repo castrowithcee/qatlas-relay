@@ -30,6 +30,7 @@ const (
 	actTheme    kit.ActionID = "set.theme"
 	actLanguage kit.ActionID = "set.language"
 	actServer   kit.ActionID = "set.server"
+	actAuto     kit.ActionID = "set.auto"
 )
 
 func keyTable() []kit.Action {
@@ -57,6 +58,7 @@ func keyTable() []kit.Action {
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
 		act(actServer, kit.LevelLetter, textKeyServer, "s"),
+		act(actAuto, kit.LevelLetter, textKeyAuto, "a"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }

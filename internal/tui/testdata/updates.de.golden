@@ -4,6 +4,7 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Installiert: v0.1.0                                                           
+  Automatische Updates: an                                                      
   Eine neuere Version ist verfügbar: v0.2.0                                     
                                                                                 
     VERSION      HINWEIS                                                        
@@ -20,5 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-enter Installieren  R Neu laden  l Sprache wechseln  ? Hilfe  q Beenden         
+enter Installieren  R Neu laden  a Automatik an/aus  ? Hilfe  q Beenden         

@@ -9,6 +9,9 @@ import (
 
 const adminStep = "Repeat the command with sudo."
 
+// AsAdmin is the command line that starts program with administrator rights.
+func AsAdmin(program string) string { return "sudo " + program }
+
 func isAdmin() bool { return os.Geteuid() == 0 }
 
 func (h host) manager() manager {

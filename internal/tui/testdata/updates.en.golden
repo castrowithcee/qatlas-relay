@@ -4,6 +4,7 @@ Qatlas Relay                                  theme: terminal  language: English
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Installed: v0.1.0                                                             
+  Automatic updates: on                                                         
   A newer version is available: v0.2.0                                          
                                                                                 
     VERSION      NOTE                                                           
@@ -20,5 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-enter install  R reload  t switch theme  l switch language  ? help  q quit      
+enter install  R reload  a automatic on/off  l switch language  ? help  q quit  

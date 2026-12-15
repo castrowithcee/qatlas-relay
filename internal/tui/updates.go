@@ -22,6 +22,8 @@ type updater interface {
 	Find(ctx context.Context, tag string) (selfupdate.Target, error)
 	Consequences(target selfupdate.Target) selfupdate.Consequences
 	Install(ctx context.Context, target selfupdate.Target, report io.Writer) error
+	Auto() (update.Auto, error)
+	SetAuto(on bool) error
 }
 
 type (
@@ -294,7 +296,7 @@ func (m *model) updatesHints() []kit.Hint {
 	if !showsUpdates(m.page) || u.loading || u.installing || u.done {
 		return nil
 	}
-	hints := []kit.Hint{{Action: actReload, Label: kit.TextKeyReload}}
+	hints := []kit.Hint{{Action: actReload, Label: kit.TextKeyReload}, {Action: actAuto, Label: textKeyAuto}}
 	if m.listActive() {
 		hints = append([]kit.Hint{{Action: actEnter, Label: textUpdatesInstall}}, hints...)
 	}
@@ -304,7 +306,7 @@ func (m *model) updatesHints() []kit.Hint {
 // updatesText is the sentence above the list, or instead of it.
 func (m *model) updatesText() string {
 	u := &m.updates
-	installed := m.text.Lookup(textUpdatesRunning, u.src.Installed()) + "\n"
+	installed := m.text.Lookup(textUpdatesRunning, u.src.Installed()) + "\n" + m.autoLine() + "\n"
 	switch {
 	case u.installing:
 		return installed + m.text.Lookup(textUpdatesInstalling, u.target.Version)
