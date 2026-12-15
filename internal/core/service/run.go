@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/core/transitions"
 )
@@ -54,7 +55,26 @@ func handlers(store *state.Store) control.Handlers {
 			format, err := store.Format(ctx)
 			return control.Status{Format: format}, err
 		},
+		control.OpShares: func(ctx context.Context, _ json.RawMessage) (any, error) { return shares.List(ctx, store) },
+		control.OpAddShare: func(ctx context.Context, arguments json.RawMessage) (any, error) {
+			return changeShare(ctx, store, arguments, shares.Add)
+		},
+		control.OpChangeShare: func(ctx context.Context, arguments json.RawMessage) (any, error) {
+			return changeShare(ctx, store, arguments, shares.Change)
+		},
+		control.OpRemoveShare: func(ctx context.Context, arguments json.RawMessage) (any, error) {
+			return changeShare(ctx, store, arguments, shares.Remove)
+		},
 	}
+}
+
+func changeShare(ctx context.Context, store *state.Store, arguments json.RawMessage,
+	change func(context.Context, *state.Store, shares.Share) (shares.Share, error)) (any, error) {
+	var s shares.Share
+	if err := json.Unmarshal(arguments, &s); err != nil {
+		return nil, err
+	}
+	return change(ctx, store, s)
 }
 
 // notify sends a message to the service manager that started this process, if one did.
