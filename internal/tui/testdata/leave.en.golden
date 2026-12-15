@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Addres╔═ Leave the relay ════════════════════════════════════════════╗        
+  Person║ ⚠ Leave the relay for good?                                  ║        
+  Code o║                                                              ║        
+        ║ Open connections end, the rights given and received are      ║        
+  The ne║ gone, and the client is removed from this machine with its   ║        
+  FFFFF-║ key and the list of its shared services. You come back only  ║        
+  Compar║ with a new invitation.                                       ║        
+        ║                                                              ║        
+  System║ [ this machine ]  [ all my machines ]  [ enter cancel ]      ║        
+  You ma║ y this machine  d all my machines  esc/enter cancel          ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+v check the new machine  h leave the relay  l switch language  ? help  q quit   

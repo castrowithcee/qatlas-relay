@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Server]                                                                      
+  (Members)  Invitations   Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  The members of this relay and their machines. People compare the codes to be  
+  sure whom they deal with. See who may reach what with enter.                  
+        ╔═ Remove ═════════════════════════════════════════════════════╗        
+    PERS║ ⚠ Remove the machine laptop, or Ada with all machines?       ║        
+    ────║                                                              ║        
+  > Ada ║ Open connections end at once, the rights given and received  ║        
+    Ada ║ are gone, and the key never comes in again. Without the last ║        
+        ║ confirmed machine the person goes as well.                   ║        
+        ║                                                              ║        
+        ║ [ the machine ]  [ the person ]  [ enter cancel ]            ║        
+        ║ y the machine  d the person  esc/enter cancel                ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n invite  enter Rights  d remove  o operator  R reload  ? help  q quit          

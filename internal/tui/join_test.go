@@ -31,6 +31,7 @@ type fakeJoiner struct {
 	idle    error // why the client does not run after the join
 	err     error
 	decided []string
+	left    []bool // whether the person left with all machines
 }
 
 func (f *fakeJoiner) Join(_ context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error) {
@@ -41,6 +42,11 @@ func (f *fakeJoiner) Join(_ context.Context, mode state.Mode, r control.JoinRequ
 func (f *fakeJoiner) Decide(_ context.Context, _ state.Mode, op control.Operation, code string) error {
 	f.decided = append(f.decided, string(op)+" "+code)
 	return f.err
+}
+
+func (f *fakeJoiner) Leave(_ context.Context, mode state.Mode, person bool) (service.Left, error) {
+	f.left = append(f.left, person)
+	return service.Left{Mode: mode, Stays: f.idle != nil}, f.err
 }
 
 func invitationText(t *testing.T) string {

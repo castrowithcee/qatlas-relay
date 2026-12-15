@@ -44,13 +44,14 @@ type Server struct {
 
 	mu       sync.Mutex
 	peers    map[protocol.MachineID]*peer // the newest connection of each machine
-	stopping bool                         // no connection joins open any more
-	open     sync.WaitGroup
+	open     map[*peer]bool               // every connection, those that a newer one replaced included
+	stopping bool                         // no connection joins served any more
+	served   sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}}
+	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}}
 }
 
 // Serve takes connections on l until ctx ends, and closes l. With a TLS configuration it speaks HTTPS itself,
@@ -77,7 +78,7 @@ func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) 
 	s.stopping = true
 	s.mu.Unlock()
 	done := make(chan struct{})
-	go func() { s.open.Wait(); close(done) }()
+	go func() { s.served.Wait(); close(done) }()
 	select {
 	case <-done:
 	case <-time.After(stopTimeout):
@@ -105,7 +106,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "stopping", http.StatusServiceUnavailable)
 		return
 	}
-	defer s.open.Done()
+	defer s.served.Done()
 	in, err := link.Accept(w, r)
 	if err != nil {
 		return
@@ -142,7 +143,7 @@ func (s *Server) begin() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.stopping {
-		s.open.Add(1)
+		s.served.Add(1)
 	}
 	return !s.stopping
 }
@@ -301,12 +302,7 @@ func (s *Server) request(ctx context.Context, p *peer, m protocol.Message) (uint
 		member, err := revokeGrant(ctx, s.store, p.id, m.Grant)
 		return m.Request, s.settled(err, p.member, member)
 	case *protocol.Leave:
-		if m.Person {
-			return m.Request, protocol.CodeUnsupported
-		}
-		err := reject(ctx, s.store, p.id, m.Machine)
-		s.announce(p.member)
-		return m.Request, codeOf(err)
+		return m.Request, codeOf(s.leave(ctx, p.id, m))
 	}
 	return 0, 0
 }
@@ -326,8 +322,6 @@ func codeOf(err error) protocol.Code {
 		return 0
 	case errors.Is(err, errRefused):
 		return protocol.CodeRefused
-	case errors.Is(err, errUnsupported):
-		return protocol.CodeUnsupported
 	}
 	return protocol.CodeInternal
 }

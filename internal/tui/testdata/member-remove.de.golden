@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Server]                                                                      
+  (Mitglieder)  Einladungen   Gruppen   Verbindungen   Betriebsart   Updates    
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen      
+  sicher, mit wem sie es zu tun haben. Wer was erreichen darf, siehst du mit    
+  enter.╔═ Entfernen ══════════════════════════════════════════════════╗        
+        ║ ⚠ Den Rechner laptop entfernen oder Ada mit allen Rechnern?  ║        
+    PERS║                                                              ║        
+    ────║ Offene Verbindungen enden sofort, vergebene und erhaltene    ║        
+  > Ada ║ Rechte verfallen, und der Schlüssel kommt nie wieder hinein. ║        
+    Ada ║ Ohne den letzten bestätigten Rechner geht auch die Person.   ║        
+        ║                                                              ║        
+        ║ [ Den Rechner ]  [ Die Person ]  [ enter Abbrechen ]         ║        
+        ║ y Den Rechner  d Die Person  esc/enter Abbrechen             ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Einladen  enter Rechte  d Entfernen  o Betreiber  ? Hilfe  q Beenden          

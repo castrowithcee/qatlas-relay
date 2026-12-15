@@ -26,6 +26,7 @@ type fakeInviter struct {
 	members     []server.Member
 	invitations []server.Invitation
 	rights      []server.Right
+	removed     []server.Removal
 	groups      []server.Group
 	changes     []server.GroupChange
 	err         error
@@ -47,6 +48,11 @@ func (f *fakeInviter) Invite(_ context.Context, _ state.Mode, r server.Request) 
 
 func (f *fakeInviter) Withdraw(_ context.Context, _ state.Mode, id int64) error {
 	f.invitations = slices.DeleteFunc(f.invitations, func(i server.Invitation) bool { return i.ID == id })
+	return f.err
+}
+
+func (f *fakeInviter) Remove(_ context.Context, _ state.Mode, r server.Removal) error {
+	f.removed = append(f.removed, r)
 	return f.err
 }
 
@@ -176,5 +182,18 @@ func TestGoldenMembers(t *testing.T) {
 		if strings.Contains(ansi.Strip(m.view), "%!") {
 			t.Fatal("a text misses a value")
 		}
+	}
+}
+
+// Moving the mark leaves the list open; only enter goes on to the rights.
+func TestMarkAnotherMember(t *testing.T) {
+	m := membersModel(t, ada(), "1")
+	typed(m, tea.KeyDown)
+	if id, _ := m.members.people.Selected(); m.showsMemberRights() || id != "FFFFF-GGGGG-HHHHH-IIIII-JJJJJ" {
+		t.Fatalf("the mark is on %s, the rights show: %v", id, m.showsMemberRights())
+	}
+	typed(m, tea.KeyEnter)
+	if !m.showsMemberRights() {
+		t.Fatal("enter does not open the rights")
 	}
 }

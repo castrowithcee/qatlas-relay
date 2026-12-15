@@ -254,5 +254,6 @@ func (m *model) askServer(spec kit.DialogSpec, label kit.TextID, do func(src inv
 		m.fail(err)
 		return
 	}
-	m.members.ask, m.members.confirmed = ask, do
+	m.members.ask = ask
+	m.members.confirmed = map[kit.ActionID]func(inviter, state.Mode) error{actEnter: do}
 }

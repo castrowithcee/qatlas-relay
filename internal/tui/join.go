@@ -23,6 +23,7 @@ const pageStatus kit.TabID = "client-status"
 type joiner interface {
 	Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error)
 	Decide(ctx context.Context, mode state.Mode, op control.Operation, code string) error
+	Leave(ctx context.Context, mode state.Mode, person bool) (service.Left, error)
 }
 
 // thisClient joins on the machine the interface runs on.

@@ -113,7 +113,7 @@ func (b *book) destination(d Destination) (protocol.MachineID, error) {
 
 // is reports whether text names p, and whether that leaves no doubt: a name that another one had before does.
 func (p Party) is(text string) (named, sure bool) {
-	if plainCode(p.Code) == plainCode(text) {
+	if protocol.SameCode(p.Code, text) {
 		return true, true
 	}
 	return p.Name != "" && p.Name == strings.TrimSpace(text), !p.Suspicious
