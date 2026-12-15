@@ -11,6 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -20,15 +21,6 @@ const program = "qrelay"
 //
 //go:embed units
 var unitFiles embed.FS
-
-// Error is a request the host does not allow, with what the person can do about it.
-type Error struct {
-	Code     output.Code
-	Message  string
-	NextStep string
-}
-
-func (e *Error) Error() string { return e.Message }
 
 // Name returns the name of the service of a role. Its user, its group and its folders have the same name.
 func Name(role state.Role) string {
@@ -44,7 +36,7 @@ func ParseRole(s string) (state.Role, error) {
 	case state.RoleClient, state.RoleServer:
 		return role, nil
 	}
-	return "", &Error{Code: output.CodeUsage, Message: "unknown role \"" + s + "\"", NextStep: "Use client or server."}
+	return "", &core.Error{Code: output.CodeUsage, Message: "unknown role \"" + s + "\"", NextStep: "Use client or server."}
 }
 
 // unit returns the unit file of a role.
@@ -54,7 +46,7 @@ func unit(role state.Role) ([]byte, error) {
 
 func supported() error {
 	if runtime.GOOS != "linux" {
-		return &Error{Code: output.CodeInvalidRequest, Message: "a system service is supported only under Linux so far",
+		return &core.Error{Code: output.CodeInvalidRequest, Message: "a system service is supported only under Linux so far",
 			NextStep: "Run qrelay under Linux."}
 	}
 	return nil

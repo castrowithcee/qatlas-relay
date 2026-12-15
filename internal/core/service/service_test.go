@@ -9,13 +9,16 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -74,7 +77,7 @@ func (f *fakeHost) take() []string {
 
 func wantCode(t *testing.T, err error, code output.Code) {
 	t.Helper()
-	var e *Error
+	var e *core.Error
 	if !errors.As(err, &e) || e.Code != code || e.NextStep == "" {
 		t.Fatalf("want the code %s with a next step, got %v", code, err)
 	}
@@ -164,7 +167,7 @@ func TestInstallNamesTheLogWhenTheServiceDoesNotStart(t *testing.T) {
 	f := newFakeHost(t)
 	f.fail = "systemctl restart"
 	_, err := f.install(t.Context(), state.RoleClient)
-	var e *Error
+	var e *core.Error
 	if !errors.As(err, &e) || !strings.Contains(e.NextStep, "journalctl -u qrelay") {
 		t.Fatalf("got %v", err)
 	}
@@ -268,40 +271,99 @@ func TestUpdate(t *testing.T) {
 	}
 }
 
-func TestRunTellsTheServiceManager(t *testing.T) {
-	newFakeHost(t)
+// channelHost is a fake host whose client service runs as the person who runs the test, on a channel of its own.
+func channelHost(t *testing.T) *fakeHost {
+	t.Helper()
+	f := newFakeHost(t)
 	// The folder of t.TempDir can be too long for a socket.
-	dir, err := os.MkdirTemp("", "notify")
+	dir, err := os.MkdirTemp("", "qrelay")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(dir)
-	socket := filepath.Join(dir, "s")
-	conn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: socket, Net: "unixgram"})
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	group, err := user.LookupGroupId(strconv.Itoa(os.Getgid()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
-	t.Setenv("NOTIFY_SOCKET", socket)
+	if err := os.Chown(dir, -1, os.Getgid()); err != nil {
+		t.Fatal(err)
+	}
+	f.endpoint = localipc.ServiceEndpoint{Dir: dir, SocketBase: "control", ServiceUser: "root", Group: group.Name}
+	return f
+}
 
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	done := make(chan error, 1)
-	go func() {
-		done <- Run(ctx, state.RoleClient)
-		// Unblocks the read if Run ended without a message.
-		_ = conn.Close()
-	}()
-	buf := make([]byte, 64)
-	n, err := conn.Read(buf)
-	if err != nil || string(buf[:n]) != "READY=1" {
-		t.Fatalf("message %q, read: %v", buf[:n], err)
+func TestServe(t *testing.T) {
+	for _, role := range roles {
+		f := channelHost(t)
+		socket := filepath.Join(f.endpoint.Dir, "notify")
+		conn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: socket, Net: "unixgram"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		t.Setenv("NOTIFY_SOCKET", socket)
+		if _, err := f.install(t.Context(), role); err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() {
+			done <- f.serve(ctx, role)
+			// Unblocks the read if the service ended without a message.
+			_ = conn.Close()
+		}()
+		buf := make([]byte, 64)
+		n, err := conn.Read(buf)
+		if err != nil || string(buf[:n]) != "READY=1" {
+			cancel()
+			t.Fatalf("%s: message %q, read: %v, service: %v", role, buf[:n], err, <-done)
+		}
+
+		// The channel answers for the client alone.
+		want := Access("")
+		if role == state.RoleClient {
+			want = Manage
+		}
+		infos, err := f.status(ctx)
+		if err != nil || len(infos) != 1 || infos[0].Access != want || infos[0].Format < 1 || infos[0].Err != nil {
+			t.Fatalf("%s: got %+v, err %v", role, infos, err)
+		}
+		cancel()
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
 	}
-	if infos, err := state.Status(ctx); err != nil || len(infos) != 1 || infos[0].Mode != state.ModeSystem {
-		t.Fatalf("got %+v, err %v", infos, err)
-	}
-	cancel()
-	if err := <-done; err != nil {
+}
+
+func TestAccessOfOthers(t *testing.T) {
+	f := channelHost(t)
+	if _, err := f.install(t.Context(), state.RoleClient); err != nil {
 		t.Fatal(err)
 	}
+	only := func() RoleInfo {
+		t.Helper()
+		infos, err := f.status(t.Context())
+		if err != nil || len(infos) != 1 {
+			t.Fatalf("got %+v, err %v", infos, err)
+		}
+		return infos[0]
+	}
+	if got := only(); got.Access != "" {
+		t.Fatalf("access without a service: %+v", got)
+	}
+	wantCode(t, only().Err, output.CodeUnreachable)
+
+	if os.Getuid() == 0 {
+		t.Skip("no folder is closed to root")
+	}
+	if err := os.Chmod(f.endpoint.Dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(f.endpoint.Dir, 0o700)
+	if got := only(); got.Access != Denied {
+		t.Fatalf("got %+v", got)
+	}
+	wantCode(t, only().Err, output.CodePermission)
 }

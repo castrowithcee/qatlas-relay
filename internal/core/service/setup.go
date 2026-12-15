@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -31,7 +32,7 @@ type Installed struct {
 // it. It needs root. The server relays the connections of other people, so it needs confirmed; the client ignores it.
 func Install(ctx context.Context, role state.Role, confirmed bool) (Installed, error) {
 	if role == state.RoleServer && !confirmed {
-		return Installed{}, &Error{Code: output.CodeConfirmationRequired,
+		return Installed{}, &core.Error{Code: output.CodeConfirmationRequired,
 			Message:  "the server role is set up only after a confirmation",
 			NextStep: "Review the effects, then repeat this request with --yes."}
 	}
@@ -59,15 +60,15 @@ func changeable() (host, error) {
 	}
 	h := thisHost()
 	if h.root != "" {
-		return host{}, &Error{Code: output.CodeInvalidRequest, Message: "a service cannot be changed while " + state.RootEnv + " is set",
+		return host{}, &core.Error{Code: output.CodeInvalidRequest, Message: "a service cannot be changed while " + state.RootEnv + " is set",
 			NextStep: "Unset " + state.RootEnv + "."}
 	}
 	if h.euid() != 0 {
-		return host{}, &Error{Code: output.CodePermission, Message: "a system service needs administrator rights",
+		return host{}, &core.Error{Code: output.CodePermission, Message: "a system service needs administrator rights",
 			NextStep: "Repeat the command with sudo."}
 	}
 	if ok, err := exists("/run/systemd/system"); err != nil || !ok {
-		return host{}, &Error{Code: output.CodeInvalidRequest, Message: "systemd does not run on this machine",
+		return host{}, &core.Error{Code: output.CodeInvalidRequest, Message: "systemd does not run on this machine",
 			NextStep: "Use a machine that systemd manages."}
 	}
 	return h, nil
@@ -95,7 +96,7 @@ func (h host) install(ctx context.Context, role state.Role) (Installed, error) {
 	// restart instead of start, so a running service takes over the new unit and program.
 	for _, args := range [][]string{{"daemon-reload"}, {"enable", "--quiet", name}, {"restart", name}} {
 		if err := h.systemctl(ctx, args...); err != nil {
-			return Installed{}, &Error{Code: output.CodeRuntime, Message: fmt.Sprintf("set up the service %s: %v", name, err),
+			return Installed{}, &core.Error{Code: output.CodeRuntime, Message: fmt.Sprintf("set up the service %s: %v", name, err),
 				NextStep: "Read the log of the service with: journalctl -u " + name}
 		}
 	}
@@ -111,7 +112,7 @@ func (h host) checkProgram(want string) error {
 	if sameFile(own, want) {
 		return nil
 	}
-	return &Error{Code: output.CodeInvalidRequest,
+	return &core.Error{Code: output.CodeInvalidRequest,
 		Message:  fmt.Sprintf("a system service runs %s, but this program is %s", want, own),
 		NextStep: "Install qrelay for the whole system and repeat the command with " + want + "."}
 }
@@ -128,7 +129,7 @@ func (h host) ensureUser(ctx context.Context, role state.Role) error {
 	u, err := h.lookup(name)
 	if err == nil {
 		if uid, err := strconv.Atoi(u.Uid); err != nil || uid == 0 || uid > maxSystemUID {
-			return &Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("the user %s exists and is not a system user", name),
+			return &core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf("the user %s exists and is not a system user", name),
 				NextStep: "Rename or remove this user, then repeat the command."}
 		}
 		return nil
@@ -166,7 +167,7 @@ func (h host) remove(ctx context.Context, role state.Role) (string, error) {
 		return "", err
 	}
 	if !ok {
-		return "", &Error{Code: output.CodeNotFound, Message: fmt.Sprintf("the service %s is not set up", name),
+		return "", &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("the service %s is not set up", name),
 			NextStep: "See the roles of this machine with: qrelay status"}
 	}
 	if err := h.systemctl(ctx, "disable", "--quiet", "--now", name); err != nil {
