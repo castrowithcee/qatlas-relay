@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strconv"
 	"sync"
 	"time"
 
@@ -110,7 +111,7 @@ func (h Handlers) serve(ctx context.Context, conn net.Conn) {
 		return
 	}
 	limit.Reset(req.Operation.timeout())
-	a, stream := h.answer(ctx, req)
+	a, stream := h.answer(context.WithValue(ctx, connKey{}, conn), req)
 	if stream != nil {
 		defer stream.Close()
 		limit.Stop()
@@ -141,6 +142,25 @@ func (h Handlers) answer(ctx context.Context, req request) (answer, Stream) {
 		return answer{Result: raw}, nil
 	}
 	return answer{Error: worded(err)}, nil
+}
+
+type connKey struct{}
+
+// Caller returns the ID of the user who made the request that a handler got with ctx: the numeric one, or the SID under
+// Windows. The kernel says it, not the caller.
+func Caller(ctx context.Context) (string, error) {
+	conn, ok := ctx.Value(connKey{}).(net.Conn)
+	if !ok {
+		return "", errors.New("no request on a local channel")
+	}
+	peer, err := localipc.PeerOf(conn)
+	if err != nil {
+		return "", err
+	}
+	if peer.SID != "" {
+		return peer.SID, nil
+	}
+	return strconv.FormatUint(uint64(peer.UID), 10), nil
 }
 
 func worded(err error) *core.Error {

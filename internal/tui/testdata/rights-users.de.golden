@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status   Freigaben  (Rechte)  Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Wer we╔═ Lokale Benutzer dieses Rechts ══════════════════════════════╗er bei  
+  andere║                   ╔════════════════════════════════════════╗ ║        
+        ║ > Lokale Benutzer ║ bob_                                   ║ ║        
+    RECH║                   ╚════════════════════════════════════════╝ ║        
+    ────║                   Die Benutzer dieses Rechners, die sich     ║──      
+    verg║                   damit verbinden dürfen, durch Kommas       ║        
+    verg║                   getrennt. Wer den Client verwaltet, darf   ║n!      
+  > erha║                   es ohnehin.                                ║        
+        ║                                                              ║        
+        ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
+        ║                                                              ║        
+        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Recht geben  c Mein Kontakttext  enter Code  ? Hilfe  q Beenden               

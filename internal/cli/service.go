@@ -46,7 +46,9 @@ their program, see "qrelay help update auto". It goes with the last service.
 
 Under Linux a service can write only to its state folder. Root and the members
 of the group ` + control.Group + ` manage the running client, root and those of
-` + control.ServerGroup + ` the running server.`,
+` + control.ServerGroup + ` the running server. Those of ` + control.UsersGroup + ` connect
+through the client with the rights that a manager assigned to them, see
+"qrelay right assign --help".`,
 	}
 	cmd.AddCommand(newServiceInstallCommand(program), newServiceRemoveCommand(program), newServiceSwitchCommand(program),
 		newServiceRunCommand(), newServiceMoveCommand())

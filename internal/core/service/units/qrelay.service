@@ -15,8 +15,9 @@ RestartSec=5
 ProtectSystem=strict
 StateDirectory=qrelay
 StateDirectoryMode=0700
-# The socket of the local channel; members of the group manage the client through it.
-RuntimeDirectory=qrelay
+# The sockets of the local channels: members of the group qrelay manage the client through the first one, those of
+# qrelay-users connect through the second one.
+RuntimeDirectory=qrelay qrelay-users
 RuntimeDirectoryMode=0750
 ConfigurationDirectory=qrelay
 UMask=0077

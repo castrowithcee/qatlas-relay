@@ -178,7 +178,7 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handleShares(msg)
 	case membersMsg, invitedMsg, withdrawnMsg, groupSavedMsg:
 		m.handleMembers(msg)
-	case rightsMsg, givenMsg, groupGivenMsg, rightChangedMsg:
+	case rightsMsg, usersMsg, givenMsg, groupGivenMsg, rightChangedMsg:
 		m.handleRights(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
@@ -315,7 +315,7 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 	switch action {
 	case actQuit, actForceQuit:
 		return m.quitNow()
-	case actReload, actEnter, actNew, actDelete:
+	case actReload, actEnter, actNew, actDelete, actEdit:
 		return m.listAction(action)
 	case actPage:
 		m.openNumber(key)

@@ -45,7 +45,7 @@ func (c *Client) Leave(ctx context.Context, person bool) error {
 // run on the store meanwhile. The next one makes a new key.
 func Forget(ctx context.Context, store *state.Store) error {
 	return store.Write(ctx, func(tx state.Tx) error {
-		for _, table := range []string{"relay", "grants", "shares", "contacts", "machine"} {
+		for _, table := range []string{"relay", "grants", "local_users", "shares", "contacts", "machine"} {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
 				return err
 			}

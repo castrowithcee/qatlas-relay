@@ -18,6 +18,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
@@ -61,6 +62,11 @@ func (h systemd) install(ctx context.Context, role state.Role) (Installed, error
 	}
 	if err := h.ensureUser(ctx, role); err != nil {
 		return Installed{}, err
+	}
+	if role == state.RoleClient {
+		if err := h.ensureUsersGroup(ctx); err != nil {
+			return Installed{}, err
+		}
 	}
 	text, err := unit(role)
 	if err != nil {
@@ -185,6 +191,16 @@ func (h systemd) ensureUser(ctx context.Context, role state.Role) error {
 	}
 	_, err = h.run(ctx, "useradd", "--system", "--user-group", "--no-create-home",
 		"--home-dir", sysservice.ServicePaths(program, name).State, "--shell", "/usr/sbin/nologin", name)
+	return err
+}
+
+// ensureUsersGroup creates the group of those who may connect through the client. The account of the service joins it,
+// because only a member can give the channel to the group.
+func (h systemd) ensureUsersGroup(ctx context.Context) error {
+	if _, err := h.run(ctx, "groupadd", "--system", "--force", control.UsersGroup); err != nil {
+		return err
+	}
+	_, err := h.run(ctx, "usermod", "--append", "--groups", control.UsersGroup, Name(state.RoleClient))
 	return err
 }
 

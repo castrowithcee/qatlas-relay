@@ -18,7 +18,7 @@ import (
 func TestUpdaterComesWithTheFirstServiceAndGoesWithTheLast(t *testing.T) {
 	f := newFakeHost(t)
 	for _, role := range roles {
-		f.users[Name(role)] = "998"
+		f.accounts[Name(role)] = "998"
 		if done, err := f.install(t.Context(), role); err != nil || done.Updater != UpdaterName || done.NoUpdater != "" {
 			t.Fatalf("got %+v, err %v", done, err)
 		}
@@ -42,7 +42,7 @@ func TestNoUpdaterForAProgramThatOthersChange(t *testing.T) {
 	if _, err := f.install(t.Context(), state.RoleClient); err != nil {
 		t.Fatal(err)
 	}
-	f.users[Name(state.RoleClient)] = "998"
+	f.accounts[Name(state.RoleClient)] = "998"
 	f.secure = func(string) error { return errors.New("others can change it") }
 	done, err := f.install(t.Context(), state.RoleClient)
 	if err != nil || done.Updater != "" || done.NoUpdater != "others can change it" || f.manager().hasUpdater(t.Context()) {

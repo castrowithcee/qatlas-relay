@@ -58,6 +58,7 @@ func TestShare(t *testing.T) {
 		{"share remove web", 0, "does not share web any more"},
 		{"share remove web", 1, "no service is shared"},
 		{"share add ssh", 2, "accepts 2 arg"},
+		{"right assign aaaaaaaa root", 1, "signed-in user alone"},
 		{"share list --mode other", 2, "Use user or system."},
 	} {
 		code, out, errOut := run(t, strings.Fields(c.args)...)
