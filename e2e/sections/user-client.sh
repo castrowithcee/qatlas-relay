@@ -3,7 +3,7 @@
 # hand and after one of its own, and goes away again. It uses the real home of the account, because the system starts the
 # client there, so it runs only on a CI machine.
 section_user_client() {
-	user_client_prepare
+	user_client_prepare user-client
 	relay_setup
 	relay_server
 
@@ -49,15 +49,15 @@ section_user_client() {
 	rm -rf "${own:?}" "${account_HOME:?}/.qatlas/relay"
 }
 
-# user_client_prepare makes the releases, whose addresses the client gets as well, and names the program in own.
+# user_client_prepare <section> makes the releases, whose addresses the client gets as well, and names the program in own.
 user_client_prepare() {
-	[ "${CI:-}" = true ] || fail "the section user-client changes the account and runs only in CI"
+	[ "${CI:-}" = true ] || fail "the section $1 changes the account and runs only in CI"
 	own=$account_HOME/.local/bin/qrelay
 	if [ "$system" = windows ]; then own=$(cygpath -m "$account_LOCALAPPDATA")/Programs/qrelay/bin/qrelay.exe; fi
 	for path in "$own" "$account_HOME/.qatlas/relay"; do
 		[ ! -e "$path" ] || fail "$path exists already"
 	done
-	releases_prepare "$work/user-client"
+	releases_prepare "$work/$1"
 	release_build v0.1.0
 	release_build v0.1.1
 	node_start shop "$fakerelease" serve "$d/keys" "v0.1.1=$d/v0.1.1$exe" "v0.1.0=$d/v0.1.0$exe" -- \
