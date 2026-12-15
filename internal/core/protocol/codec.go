@@ -214,6 +214,9 @@ func checkName(s string) error {
 	return nil
 }
 
+// ValidName reports whether s can be the name of a person, a machine, a service or the relay.
+func ValidName(s string) bool { return checkName(s) == nil }
+
 func printable(s string) bool {
 	if !utf8.ValidString(s) {
 		return false

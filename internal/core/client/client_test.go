@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -41,12 +40,12 @@ func newRelay(t *testing.T) *relay {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	settings, err := server.LoadSettings(t.Context(), store)
+	settings, err := server.LoadSettings(t.Context(), store, state.ModeSystem)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := server.LoadSettings(t.Context(), store)
-	if err != nil || again.Key.Public() != settings.Key.Public() || !slices.Equal(again.Proxies, settings.Proxies) {
+	again, err := server.LoadSettings(t.Context(), store, state.ModeSystem)
+	if err != nil || again.Key.Public() != settings.Key.Public() {
 		t.Fatalf("the settings changed: %+v, err %v", again, err)
 	}
 	return &relay{t: t, store: store, settings: settings, addr: "127.0.0.1:0", setup: func(*server.Server) {}}

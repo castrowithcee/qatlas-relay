@@ -47,6 +47,7 @@ type model struct {
 	help          *kit.Help
 	updates       updates
 	shares        sharesPage
+	setup         serverSetup
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -127,10 +128,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		}
 		return tea.Batch(cmds...)
 	case statusMsg:
-		if msg.err == nil {
-			m.infos = msg.infos
-		}
+		m.takeStatus(msg)
 		return m.nextStatus()
+	case freshMsg:
+		m.takeStatus(statusMsg(msg))
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.ForegroundColorMsg:
@@ -147,6 +148,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.handleUpdates(msg)
 	case sharesMsg, shareChangedMsg:
 		m.handleShares(msg)
+	case planMsg, setupMsg:
+		return m.handleSetup(msg)
 	case tea.MouseMsg:
 		if res := m.mouse.Handle(msg); res.Handled {
 			return m.pointer(res)
@@ -167,6 +170,8 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	switch {
 	case m.help != nil:
 		return m.help, m.help.Input(), m.helpDone
+	case m.setup.dialog() != nil:
+		return m.setup.dialog(), m.setup.dialog().Input(), m.answerSetup
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
 	case m.shares.form != nil:
@@ -274,6 +279,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.save()
 	case actLanguage:
 		m.switchLanguage()
+	case actServer:
+		m.startSetup()
 	case actHelp, actHelpF9:
 		m.openHelp()
 	}
@@ -328,7 +335,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(append(m.updatesHints(), m.sharesHints()...),
+	footer := append(slices.Concat(m.setupHints(), m.updatesHints(), m.sharesHints()),
 		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
 		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
@@ -371,7 +378,7 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.listPage(m.sharesText(), room)
 	default:
 		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p), room.Width)
+		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.setupText(), room.Width)
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, inside...)

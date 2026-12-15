@@ -248,8 +248,12 @@ func (m *model) answerUpdate(answer kit.ActionID, ok bool) tea.Cmd {
 }
 
 // quitNow ends the interface. A running installation is never cut off: its download stops at once, a replacement
-// that has begun runs to its end first.
+// that has begun runs to its end first, and so does a setup of the server.
 func (m *model) quitNow() tea.Cmd {
+	if m.setup.applying {
+		m.setup.quit = true
+		return nil
+	}
 	if u := &m.updates; u.installing {
 		u.quit = true
 		u.cancel()

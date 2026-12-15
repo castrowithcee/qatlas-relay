@@ -43,7 +43,7 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
 	if role == state.RoleServer {
-		return serveRelay(ctx, store)
+		return serveRelay(ctx, store, mode)
 	}
 	l, err := h.listen(mode)
 	if err != nil {
@@ -67,8 +67,8 @@ func (h host) listen(mode state.Mode) (net.Listener, error) {
 	return e.Listen()
 }
 
-func serveRelay(ctx context.Context, store *state.Store) error {
-	settings, err := server.LoadSettings(ctx, store)
+func serveRelay(ctx context.Context, store *state.Store, mode state.Mode) error {
+	settings, err := server.LoadSettings(ctx, store, mode)
 	if err != nil {
 		return err
 	}

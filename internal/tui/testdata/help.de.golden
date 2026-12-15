@@ -12,12 +12,12 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   ║   gehe mit ← und → durch die Seiten.                                     ║  
   ║ • Wechsle die Farben mit t und die Sprache mit l, oder klicke oben       ║  
   ║   darauf. Beides gilt für dieses Gerät.                                  ║  
+  ║ • Richte diesen Rechner mit s als Server ein. Das braucht Adminrechte    ║  
+  ║   und fragt, bevor es etwas ändert.                                      ║  
   ║ • Beende mit q.                                                          ║  
   ║                                                                          ║  
   ║ Rollen                                                                   ║  
-  ║ • Client: verbindet diesen Rechner mit einem Relay, gibt die Dienste     ║  
-  ║   frei, die du auswählst, und erreicht, was andere für dich freigeben.   ║  
-  ║ Zeilen 1-17 von 19                                                       ║  
+  ║ Zeilen 1-17 von 21                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  

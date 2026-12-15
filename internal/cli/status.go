@@ -13,6 +13,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 )
 
@@ -35,7 +36,10 @@ Root may, and every member of the group ` + control.Group + `. Join it and sign 
 For a running client it also tells whether the client is connected to its
 relay, why not, and which release is needed when the versions do not fit. The
 JSON output has this in the columns connection, relay, problem and
-needed_release.`,
+needed_release.
+
+For a server it tells how the clients reach it, in JSON in the columns domain,
+proxy and listen.`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			infos, err := service.Status(c.Context())
 			if err != nil {
@@ -47,12 +51,14 @@ needed_release.`,
 			}
 			list := output.Collection{Columns: []string{"role", "mode", "service", "manage", "format", "database", "error"}}
 			if program.Format() != output.FormatTable {
-				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release")
+				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
+					"domain", "proxy", "listen")
 			}
 			for _, i := range infos {
 				row := statusRow(i)
 				if program.Format() != output.FormatTable {
 					addConnection(row, i.Connection)
+					addServer(row, i.Server)
 				}
 				list.Rows = append(list.Rows, row)
 			}
@@ -62,7 +68,10 @@ needed_release.`,
 			if err := writeRefusals(c.OutOrStdout(), infos); err != nil {
 				return err
 			}
-			return writeConnections(c.OutOrStdout(), infos)
+			if err := writeConnections(c.OutOrStdout(), infos); err != nil {
+				return err
+			}
+			return writeServers(c.OutOrStdout(), infos)
 		},
 	}
 }
@@ -136,6 +145,36 @@ func writeConnections(w io.Writer, infos []service.RoleInfo) error {
 		}
 		if s.Retry != nil {
 			text += "\nIt tries again at " + s.Retry.Local().Format("15:04:05") + "."
+		}
+		if _, err := fmt.Fprintf(w, "\n%s\n", text); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func addServer(row output.Row, s *server.Config) {
+	if s == nil {
+		return
+	}
+	row["listen"] = s.Listen
+	if s.Domain != "" {
+		row["domain"] = s.Domain
+	}
+	if s.Route != nil {
+		row["proxy"] = string(s.Route.Kind)
+	}
+}
+
+// writeServers tells a person how each server is reached.
+func writeServers(w io.Writer, infos []service.RoleInfo) error {
+	for _, i := range infos {
+		if i.Server == nil {
+			continue
+		}
+		text := "The server has no domain yet. Set it up with: sudo qrelay server setup <domain>"
+		if s := i.Server; s.Domain != "" && s.Route != nil {
+			text = fmt.Sprintf("Clients reach the server at https://%s through %s. It listens on %s.", s.Domain, s.Route.Kind, s.Listen)
 		}
 		if _, err := fmt.Fprintf(w, "\n%s\n", text); err != nil {
 			return err

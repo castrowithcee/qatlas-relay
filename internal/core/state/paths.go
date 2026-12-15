@@ -86,6 +86,15 @@ func Dir(role Role, mode Mode) (string, error) {
 	return underRoot(dir)
 }
 
+// ConfigDir returns the folder with the configuration of a role, which a service only reads. Where the system has no
+// folder of its own for it, it is the folder of the state.
+func ConfigDir(role Role, mode Mode) (string, error) {
+	if mode != ModeSystem || runtime.GOOS != "linux" {
+		return Dir(role, mode)
+	}
+	return underRoot(filepath.FromSlash(sysservice.ServicePaths(program, ServiceName(role)).Config))
+}
+
 // ServiceName returns the name of the system service of a role. Its account and its folders are named after it.
 func ServiceName(role Role) string {
 	if role == RoleServer {

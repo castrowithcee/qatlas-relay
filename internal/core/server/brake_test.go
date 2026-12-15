@@ -66,7 +66,7 @@ func TestPendingConnectionsAreBounded(t *testing.T) {
 }
 
 func TestSource(t *testing.T) {
-	s := &Server{settings: Settings{Proxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}}}
+	s := &Server{settings: Settings{Config: Config{Proxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}}}}
 	for _, c := range []struct {
 		remote    string
 		forwarded []string

@@ -43,7 +43,8 @@ Without a command, qrelay opens its interface in a terminal.`,
 		_, _ = io.WriteString(stderr, "qrelay: "+err.Error()+"\n")
 		return 1
 	}
-	root.AddCommand(newStatusCommand(program), newShareCommand(program), newServiceCommand(program), newUpdateCommand(program),
+	root.AddCommand(newStatusCommand(program), newShareCommand(program), newServerCommand(program), newServiceCommand(program),
+		newUpdateCommand(program),
 		newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)
 }

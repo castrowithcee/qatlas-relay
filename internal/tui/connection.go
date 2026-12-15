@@ -6,13 +6,16 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 )
 
-// statusText is what the status page of the client shows: its connection, or what will be here without a running client.
+// statusText is what the page of a role shows: how the running client is connected or the server reached, or what
+// will be here.
 func (m *model) statusText(p page) string {
-	if p.id == "client-status" {
-		for _, i := range m.infos {
-			if i.Role == p.role && i.Connection != nil {
-				return m.connectionText(*i.Connection)
-			}
+	for _, i := range m.infos {
+		switch {
+		case i.Role != p.role:
+		case p.id == "client-status" && i.Connection != nil:
+			return m.connectionText(*i.Connection)
+		case p.id == "server-operation" && i.Server != nil:
+			return m.operationText(i)
 		}
 	}
 	return m.text.Lookup(p.text)

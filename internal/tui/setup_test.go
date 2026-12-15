@@ -1,0 +1,100 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/proxy"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/setup"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+// fakeSetup plans a route of Caddy and remembers what was confirmed.
+type fakeSetup struct {
+	check, fail error
+	applied     []string
+}
+
+func (f *fakeSetup) Check() error { return f.check }
+
+func (f *fakeSetup) Prepare(_ context.Context, r setup.Request) (setup.Plan, error) {
+	config := server.DefaultConfig()
+	config.Domain = r.Domain
+	return setup.Plan{Config: config, Route: proxy.Plan{Proxy: proxy.Proxy{Kind: proxy.Caddy}, Changes: []proxy.Change{
+		{Path: "/etc/caddy/qrelay.caddy", After: []byte(r.Domain + " {\n\treverse_proxy 127.0.0.1:4480\n}\n")},
+	}}}, nil
+}
+
+func (f *fakeSetup) Apply(_ context.Context, p setup.Plan, confirmed bool) (setup.Result, error) {
+	if !confirmed {
+		return setup.Result{}, errors.New("not confirmed")
+	}
+	f.applied = append(f.applied, p.Config.Domain)
+	return setup.Result{Address: "https://" + p.Config.Domain}, f.fail
+}
+
+func TestGoldenServerIsSetUpOnlyAfterTheQuestion(t *testing.T) {
+	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
+		m := newTestModel(t)
+		src := &fakeSetup{}
+		m.setup.src, m.prefs.Language = src, lang.pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		press(m, "s")
+		for _, r := range "relay.example" {
+			press(m, string(r))
+		}
+		settle(m, enter(m))
+		if m.setup.ask == nil || len(src.applied) != 0 {
+			t.Fatalf("no question, applied %v:\n%s", src.applied, ansi.Strip(m.view))
+		}
+		checkGolden(t, "setup-ask."+lang.code, m)
+
+		// Going back changes nothing.
+		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		if m.setup.dialog() != nil || len(src.applied) != 0 {
+			t.Fatalf("applied %v", src.applied)
+		}
+
+		config := server.DefaultConfig()
+		config.Domain, config.Route = "relay.example", &proxy.Record{Kind: proxy.Caddy}
+		m.load = func(context.Context) ([]service.RoleInfo, error) {
+			return []service.RoleInfo{{Info: state.Info{Role: state.RoleServer, Mode: state.ModeSystem}, Service: service.Running, Server: &config}}, nil
+		}
+		plan, _ := src.Prepare(t.Context(), setup.Request{Domain: "relay.example"})
+		m.Update(planMsg{plan: plan})
+		cmd := enter(m)
+		if !m.setup.applying || isQuit(press(m, "q")) {
+			t.Fatal("quitting cuts the setup off")
+		}
+		m.setup.quit = false
+		settle(m, cmd)
+		if len(src.applied) != 1 {
+			t.Fatalf("applied %v", src.applied)
+		}
+		m.page = "server-operation"
+		m.refresh()
+		checkGolden(t, "setup-done."+lang.code, m)
+	}
+}
+
+func TestSetupTellsWhatToDo(t *testing.T) {
+	m := newTestModel(t)
+	refusal := &core.Error{Message: "needs rights", NextStep: "Use sudo."}
+	m.setup.src = &fakeSetup{check: refusal}
+	press(m, "s")
+	if m.setup.dialog() != nil || !strings.Contains(m.view, "needs rights") || !strings.Contains(m.view, "Use sudo.") {
+		t.Fatalf("the refusal is missing:\n%s", ansi.Strip(m.view))
+	}
+}

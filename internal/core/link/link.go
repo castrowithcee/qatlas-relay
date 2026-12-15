@@ -4,6 +4,7 @@ package link
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -125,6 +126,26 @@ func Dial(ctx context.Context, address string, transport http.RoundTripper, cfg 
 		return nil, nil, err
 	}
 	return newConn(ws, res), res, nil
+}
+
+// errProbed ends the handshake of Probe.
+var errProbed = errors.New("probe")
+
+// Probe returns the key of the relay at address. It leaves before it tells who it is.
+func Probe(ctx context.Context, address string, transport http.RoundTripper) (protocol.PublicKey, error) {
+	var found protocol.PublicKey
+	key, err := protocol.GenerateKey()
+	if err != nil {
+		return found, err
+	}
+	_, _, err = Dial(ctx, address, transport, handshake.Config{Key: key, CheckPeer: func(peer protocol.Identity) error {
+		found = peer.Key
+		return errProbed
+	}})
+	if errors.Is(err, errProbed) {
+		err = nil
+	}
+	return found, err
 }
 
 // Incoming is a connection of a client that has not proven who it is.

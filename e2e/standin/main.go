@@ -1,5 +1,5 @@
 // Command standin supports the scenario: it finds free ports, probes addresses and prepares the state of a server
-// and its clients where no command of qrelay does it yet. The state is that of the signed-in user.
+// and its clients where no command of qrelay does it yet.
 package main
 
 import (
@@ -26,25 +26,31 @@ func main() {
 }
 
 func run(args []string, out io.Writer) error {
-	switch {
-	case len(args) == 2 && args[0] == "ports":
+	if len(args) == 0 {
+		args = []string{""}
+	}
+	// The name with the number of its arguments.
+	switch fmt.Sprintf("%s/%d", args[0], len(args)-1) {
+	case "ports/1":
 		return ports(args[1], out)
-	case len(args) == 2 && args[0] == "probe":
+	case "probe/1":
 		c, err := net.Dial("tcp", args[1])
 		if err != nil {
 			return err
 		}
 		return c.Close()
-	case len(args) == 2 && args[0] == "server-key":
-		return serverKey(args[1], out)
-	case len(args) == 3 && args[0] == "join":
+	case "listen/1":
+		return listen(args[1])
+	case "server-key/0":
+		return serverKey(out)
+	case "join/2":
 		return join(args[1], args[2], out)
-	case len(args) == 3 && args[0] == "admit":
+	case "admit/2":
 		return admit(args[1], args[2])
-	case len(args) == 1 && args[0] == "services":
+	case "services/0":
 		return services(out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | server-key <addr> | join <address> <server key> | admit <key> <name> | services")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | server-key | join <address> <server key> | admit <key> <name> | services")
 }
 
 // ports holds all listeners until the end, so the printed ports differ.
@@ -66,15 +72,28 @@ func ports(count string, out io.Writer) error {
 	return nil
 }
 
-// serverKey makes the state of a server that listens on addr and prints its key.
-func serverKey(addr string, out io.Writer) error {
+// modeEnv makes the stand-in work on the state of a system service, as "system".
+const modeEnv = "STANDIN_MODE"
+
+func mode() state.Mode {
+	if os.Getenv(modeEnv) == string(state.ModeSystem) {
+		return state.ModeSystem
+	}
+	return state.ModeUser
+}
+
+// listen makes the server of this home listen on addr.
+func listen(addr string) error {
+	config := server.DefaultConfig()
+	config.Listen = addr
+	return server.SaveConfig(mode(), config)
+}
+
+// serverKey prints the key of the server.
+func serverKey(out io.Writer) error {
 	return with(state.RoleServer, func(ctx context.Context, store *state.Store) error {
-		settings, err := server.LoadSettings(ctx, store)
+		settings, err := server.LoadSettings(ctx, store, mode())
 		if err != nil {
-			return err
-		}
-		settings.Listen = addr
-		if err := server.SaveSettings(ctx, store, settings); err != nil {
 			return err
 		}
 		return printKey(out, settings.Key.Public())
@@ -133,7 +152,7 @@ func services(out io.Writer) error {
 }
 
 func with(role state.Role, do func(context.Context, *state.Store) error) error {
-	store, err := state.Open(role, state.ModeUser)
+	store, err := state.Open(role, mode())
 	if err != nil {
 		return err
 	}

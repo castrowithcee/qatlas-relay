@@ -31,12 +31,37 @@ func (m *model) nextStatus() tea.Cmd {
 	if load == nil {
 		return nil
 	}
-	return tea.Tick(statusInterval, func(time.Time) tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), statusInterval)
-		defer cancel()
-		infos, err := load(ctx)
-		return statusMsg{infos: infos, err: err}
-	})
+	return tea.Tick(statusInterval, func(time.Time) tea.Msg { return loadStatus(load) })
+}
+
+// readStatus reads the status now, beside the regular look.
+func (m *model) readStatus() tea.Cmd {
+	load := m.load
+	if load == nil {
+		return nil
+	}
+	return func() tea.Msg { return freshMsg(loadStatus(load)) }
+}
+
+// freshMsg is a status between two regular ones.
+type freshMsg statusMsg
+
+func loadStatus(load statusLoader) statusMsg {
+	ctx, cancel := context.WithTimeout(context.Background(), statusInterval)
+	defer cancel()
+	infos, err := load(ctx)
+	return statusMsg{infos: infos, err: err}
+}
+
+// takeStatus keeps a status that was read and shows the pages of its roles.
+func (m *model) takeStatus(msg statusMsg) {
+	if msg.err != nil {
+		return
+	}
+	m.infos, m.shown = msg.infos, pagesOf(rolesOf(msg.infos))
+	if !slices.Contains(pageIDs(m.shown), string(m.page)) {
+		m.page = m.shown[0].id
+	}
 }
 
 // rolesOf lists the roles in infos. A role whose state only its service may read counts as well.
