@@ -124,7 +124,11 @@ Darwin) system=macos ;;
 *) system=windows ;;
 esac
 system_qrelay=/usr/local/bin/qrelay
-if [ "$system" = windows ]; then system_qrelay=$(cygpath -m "$PROGRAMFILES")/qrelay/qrelay.exe; fi
+if [ "$system" = windows ]; then
+	system_qrelay=$(cygpath -m "$PROGRAMFILES")/qrelay/qrelay.exe
+	# 35 is the folder for program data.
+	system_data=$(cygpath -m -F 35)/qrelay
+fi
 
 system_only_ci() {
 	[ "${CI:-}" = true ] || fail "the section $1 changes the system and runs only in CI"
@@ -147,12 +151,12 @@ system_client_install() {
 	}
 }
 
-# system_state <service> prints the folder that holds the state of a service.
+# system_state <service> prints the folder that holds the state of a service; under Windows only the client has one.
 system_state() {
 	case $system in
 	linux) printf '/var/lib/%s' "$1" ;;
 	macos) printf '/var/db/%s' "$1" ;;
-	windows) printf '%s/%s/state' "$(cygpath -m "$PROGRAMDATA")" "$1" ;;
+	windows) printf '%s/state' "$system_data" ;;
 	esac
 }
 
@@ -160,7 +164,7 @@ system_state() {
 system_remove() {
 	case $system in
 	macos) sudo rm -rf "$system_qrelay" /var/db/qrelay /etc/qrelay ;;
-	windows) rm -rf "${system_qrelay%/*}" "$(cygpath -m "$PROGRAMDATA")/qrelay" ;;
+	windows) rm -rf "${system_qrelay%/*}" "$system_data" ;;
 	linux)
 		sudo rm -rf "$system_qrelay" /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
 		for system_user in qrelay qrelay-server; do
