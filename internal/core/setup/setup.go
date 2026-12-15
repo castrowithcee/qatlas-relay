@@ -386,9 +386,11 @@ func (m machine) removeAll(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	parked := config.Parked
-	if config.Route != nil || parked != nil && !config.Direct {
-		for _, r := range routes(config) {
+	if config.Direct && config.Parked != nil {
+		return m.removeDirect(ctx, config)
+	}
+	if left := routes(config); len(left) > 0 {
+		for _, r := range left {
 			if err := m.proxies.Remove(ctx, r); err != nil {
 				return "", err
 			}
@@ -403,9 +405,27 @@ func (m machine) removeAll(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := server.RemoveConfig(state.ModeSystem); err != nil || parked == nil || !config.Direct {
-		return dir, err
+	return dir, server.RemoveConfig(state.ModeSystem)
+}
+
+// removeDirect removes a server that took port 443 from a proxy, and gives the port back. The configuration goes last,
+// so a proxy that does not start can be fixed and the removal repeated.
+func (m machine) removeDirect(ctx context.Context, config server.Config) (string, error) {
+	dir, err := state.Dir(state.RoleServer, state.ModeSystem)
+	if err != nil {
+		return "", err
 	}
-	// The proxy gets port 443 back, and takes its route out while it runs.
-	return dir, errors.Join(m.proxies.Start(ctx, parked.Proxy), m.proxies.Remove(ctx, parked.Route))
+	if m.installed(ctx) {
+		if dir, err = m.remove(ctx); err != nil {
+			return "", err
+		}
+	}
+	if err := m.proxies.Start(ctx, config.Parked.Proxy); err != nil {
+		return "", &core.Error{Code: output.CodeRuntime, Message: fmt.Sprintf("the server is removed, but the proxy that had port 443 before did not come back: %v", err),
+			NextStep: "Fix the cause, then repeat the command. It also takes the route to the relay out of the proxy."}
+	}
+	if err := m.proxies.Remove(ctx, config.Parked.Route); err != nil {
+		return "", err
+	}
+	return dir, server.RemoveConfig(state.ModeSystem)
 }

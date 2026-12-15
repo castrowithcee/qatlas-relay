@@ -50,6 +50,7 @@ type bareMachine struct {
 	running []proxy.Process
 	entry   string // where port 443 really is
 	direct  bool   // the relay holds port 443
+	stuck   bool   // no proxy starts
 	refuse  bool   // the relay does not start on port 443
 	broken  bool   // it passes nothing on
 	stop    func() // ends the server, nil while none runs
@@ -154,6 +155,8 @@ func (b *bareMachine) run(_ context.Context, c proxy.Command) (string, error) {
 	case strings.HasSuffix(line, "-t any-version caddy"):
 		b.put("etc/caddy/Caddyfile", ":80 {\n}\n")
 		return "", b.serve(proxy.Caddy)
+	case strings.HasPrefix(line, "systemctl enable") && b.stuck:
+		return "", errors.New("exit status 1")
 	case line == "systemctl enable --quiet --now caddy.service":
 		return "", b.serve(proxy.Caddy)
 	case strings.HasPrefix(line, "systemctl enable --quiet --now traefik"):

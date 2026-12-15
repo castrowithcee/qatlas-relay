@@ -144,6 +144,12 @@ func TestRemovalGivesPort443Back(t *testing.T) {
 	b := newBareMachine(t)
 	b.change(Request{Domain: "relay.example", Install: proxy.Caddy})
 	b.change(toDirect)
+	// A proxy that does not start is no dead end.
+	b.stuck = true
+	if _, err := b.removeAll(t.Context()); err == nil || b.direct {
+		t.Fatalf("err %v, relay %v", err, b.direct)
+	}
+	b.stuck = false
 	if _, err := b.removeAll(t.Context()); err != nil {
 		t.Fatal(err)
 	}
