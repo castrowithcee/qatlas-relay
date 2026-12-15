@@ -60,12 +60,14 @@ func (m *model) askEndRight() {
 		return
 	}
 	m.members.ask = ask
-	m.members.confirmed = func(src inviter, mode state.Mode) error { return src.EndRight(context.Background(), mode, r.ID) }
+	m.members.confirmed = map[kit.ActionID]func(inviter, state.Mode) error{
+		actEnter: func(src inviter, mode state.Mode) error { return src.EndRight(context.Background(), mode, r.ID) }}
 }
 
 // answerQuestion does what the open question of the pages of the server is about, or nothing.
 func (m *model) answerQuestion(answer kit.ActionID, ok bool) tea.Cmd {
-	if !ok || answer != actEnter && answer != actBack {
+	do := m.members.confirmed[answer]
+	if !ok || do == nil && answer != actBack {
 		return nil
 	}
 	m.members.ask = nil
@@ -73,6 +75,6 @@ func (m *model) answerQuestion(answer kit.ActionID, ok bool) tea.Cmd {
 		return nil
 	}
 	mode, _ := m.managedServer()
-	src, do := m.members.src, m.members.confirmed
+	src := m.members.src
 	return func() tea.Msg { return withdrawnMsg{do(src, mode)} }
 }

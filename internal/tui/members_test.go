@@ -26,6 +26,7 @@ type fakeInviter struct {
 	members     []server.Member
 	invitations []server.Invitation
 	rights      []server.Right
+	removed     []server.Removal
 	err         error
 }
 
@@ -45,6 +46,11 @@ func (f *fakeInviter) Invite(_ context.Context, _ state.Mode, r server.Request) 
 
 func (f *fakeInviter) Withdraw(_ context.Context, _ state.Mode, id int64) error {
 	f.invitations = slices.DeleteFunc(f.invitations, func(i server.Invitation) bool { return i.ID == id })
+	return f.err
+}
+
+func (f *fakeInviter) Remove(_ context.Context, _ state.Mode, r server.Removal) error {
+	f.removed = append(f.removed, r)
 	return f.err
 }
 

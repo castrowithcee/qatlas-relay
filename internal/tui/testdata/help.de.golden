@@ -12,12 +12,12 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   ║ beigetreten, und seine Person hat ihn noch nicht bestätigt. Bis dahin    ║  
   ║ nutzt er keines ihrer Rechte.                                            ║  
   ║                                                                          ║  
-  ║ Rechte zwischen Mitgliedern                                              ║  
-  ║ Öffne mit enter die Rechte aller Mitglieder und gehe mit esc zurück. Ein ║  
-  ║ Recht auf einen Dienst vergibt nur der Besitzer des Rechners. Du kannst  ║  
-  ║ das markierte mit d entziehen. Offene Verbindungen laufen weiter.        ║  
-  ║                                                                          ║  
-  ║ Zeilen 1-17 von 31                                                       ║  
+  ║ Entfernen                                                                ║  
+  ║ Markiere einen Rechner und öffne die Frage mit d. y entfernt den         ║  
+  ║ Rechner, d die Person mit allen Rechnern. Offene Verbindungen enden      ║  
+  ║ sofort, vergebene und erhaltene Rechte verfallen, und der Schlüssel      ║  
+  ║ kommt nie wieder hinein. Ohne den letzten bestätigten Rechner geht auch  ║  
+  ║ Zeilen 1-17 von 38                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
