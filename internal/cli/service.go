@@ -38,8 +38,9 @@ With the first service the system gets the job ` + service.UpdaterName + `. It s
 minutes with administrator rights, which the services do not have, and updates
 their program, see "qrelay help update auto". It goes with the last service.
 
-Under Linux a service can write only to its state folder, and root and the
-members of the group ` + control.Group + ` manage the running client.`,
+Under Linux a service can write only to its state folder. Root and the members
+of the group ` + control.Group + ` manage the running client, root and those of
+` + control.ServerGroup + ` the running server.`,
 	}
 	cmd.AddCommand(newServiceInstallCommand(program), newServiceRemoveCommand(program), newServiceRunCommand())
 	return cmd
@@ -87,6 +88,14 @@ reverse proxy of this machine.`,
 	return cmd
 }
 
+// joinCommand makes the person who runs it a member of the group that manages a service.
+func joinCommand(group string) string {
+	if group == control.ServerGroup {
+		return control.ServerJoinCommand
+	}
+	return control.JoinCommand
+}
+
 // writeInstalled tells about a service after its setup.
 func writeInstalled(w io.Writer, format output.Format, done service.Installed) error {
 	if format != output.FormatTable {
@@ -101,7 +110,7 @@ func writeInstalled(w io.Writer, format output.Format, done service.Installed) e
 	}
 	if done.Group != "" {
 		fmt.Fprintf(w, "Root and the members of the group %s manage it. Join and sign in again:\n  %s\n",
-			done.Group, control.JoinCommand)
+			done.Group, joinCommand(done.Group))
 	}
 	if done.Shadowed {
 		fmt.Fprintf(w, "Your own unit in /etc/systemd/system overrides %s.\n", done.Unit)

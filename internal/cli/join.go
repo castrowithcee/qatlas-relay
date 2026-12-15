@@ -1,0 +1,174 @@
+package cli
+
+import (
+	"context"
+	"fmt"
+	"io"
+
+	"github.com/spf13/cobra"
+
+	"github.com/castrowithcee/qatlas-kit/cobracli"
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+func newJoinCommand(program *cobracli.Program) *cobra.Command {
+	var name, modeName string
+	cmd := &cobra.Command{
+		Use:   "join INVITATION",
+		Short: "Join a relay with an invitation",
+		Long: `Join a relay with an invitation. The operator of the relay sends it as a command
+that also installs qrelay; this is its last part.
+
+This machine makes a key of its own, which never leaves it, and remembers the
+key of the server. It belongs to one relay. Repeating the command after an
+interruption is safe.
+
+If you have other machines in the relay, this one uses your rights only after
+you have confirmed it on one of them, see "qrelay help machine confirm".
+
+It needs no administrator rights: the client belongs to the signed-in user.
+With --mode system it is the client that runs as a service of the system.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(c *cobra.Command, args []string) error {
+			mode, err := service.ParseMode(modeName)
+			if err != nil {
+				return failure(err)
+			}
+			joined, running, err := service.Join(c.Context(), mode, control.JoinRequest{Invitation: args[0], Name: name})
+			if err != nil {
+				return failure(err)
+			}
+			return writeJoined(c.OutOrStdout(), program.Format(), joined, running)
+		},
+	}
+	cmd.Flags().StringVar(&name, "name", "", "Name that others see for this machine; default: the name of the system")
+	cmd.Flags().StringVar(&modeName, "mode", string(state.ModeUser), "Which client joins: user or system")
+	return cmd
+}
+
+func writeJoined(w io.Writer, format output.Format, joined client.Joined, running bool) error {
+	if format != output.FormatTable {
+		return output.Encode(w, format, output.Object{Fields: []output.Field{{Name: "relay", Value: joined.Address},
+			{Name: "code", Value: joined.Code}, {Name: "waiting", Value: joined.Unconfirmed}, {Name: "running", Value: running}}})
+	}
+	text := fmt.Sprintf("This machine belongs to the relay at %s now.\n", joined.Address)
+	if joined.Unconfirmed {
+		text += unconfirmedText(joined.Code) + "\n"
+	}
+	if !running {
+		text += "The client does not run yet. Start it with: qrelay service run client --mode user\n"
+	}
+	_, err := io.WriteString(w, text)
+	return err
+}
+
+// unconfirmedText says how a machine gets the rights of its person.
+func unconfirmedText(code string) string {
+	return "It waits until you confirm it on another machine of yours. Compare the code there with this one:\n  " + code
+}
+
+func newMachineCommand(program *cobracli.Program) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "machine",
+		Short: "See your machines in the relay and confirm new ones",
+		Long: `See your machines in the relay and confirm new ones.
+
+These commands need the running client, the right to manage it and its
+connection, see "qrelay status".`,
+	}
+	dial := modeFlag(cmd, "client", service.DialManagedClient, service.DialClient)
+	cmd.AddCommand(newMachineListCommand(program, dial),
+		newDecisionCommand(program, dial, control.OpConfirm), newDecisionCommand(program, dial, control.OpReject))
+	return cmd
+}
+
+func newMachineListCommand(program *cobracli.Program, dial finder) *cobra.Command {
+	return &cobra.Command{
+		Use:   "list",
+		Short: "Show your machines and those that wait for your confirmation",
+		RunE: func(c *cobra.Command, _ []string) error {
+			status, err := connectionOf(c.Context(), dial)
+			if err != nil {
+				return failure(err)
+			}
+			if program.Format() == output.FormatTable && len(status.Machines) == 0 {
+				text := "The client is not connected. See why with: qrelay status"
+				if status.Unconfirmed {
+					text = "This machine sees your other ones once it is confirmed.\n" + unconfirmedText(status.Code)
+				}
+				_, err := fmt.Fprintln(c.OutOrStdout(), text)
+				return err
+			}
+			rows := output.Collection{Columns: []string{"name", "this", "online", "waiting", "code"}}
+			waiting := false
+			for _, m := range status.Machines {
+				waiting = waiting || m.Waiting
+				rows.Rows = append(rows.Rows, output.Row{"name": m.Name, "this": m.This, "online": m.Online, "waiting": m.Waiting, "code": m.Code})
+			}
+			if err := output.Encode(c.OutOrStdout(), program.Format(), rows); err != nil || !waiting || program.Format() != output.FormatTable {
+				return err
+			}
+			_, err = fmt.Fprintln(c.OutOrStdout(), "\n"+waitingText)
+			return err
+		},
+	}
+}
+
+const waitingText = `A machine waits for your confirmation. Compare its code with the one it shows itself:
+if both are the same and it is yours, use "qrelay machine confirm CODE", else
+"qrelay machine reject CODE".`
+
+func connectionOf(ctx context.Context, dial finder) (client.Status, error) {
+	running, err := dial(ctx)
+	if err != nil {
+		return client.Status{}, err
+	}
+	var status control.Status
+	err = control.Call(ctx, running, control.OpStatus, nil, &status)
+	return status.Connection, err
+}
+
+// newDecisionCommand returns the command for op, which confirms or rejects a waiting machine.
+func newDecisionCommand(program *cobracli.Program, dial finder, op control.Operation) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "confirm CODE",
+		Short: "Confirm that a waiting machine is yours",
+		Long: `Confirm that a waiting machine is yours. From then on it uses your rights.
+
+Take the code from the screen of the new machine, where "qrelay status" shows
+it, not from this one. The operator of the relay makes the invitations, so only
+this comparison tells your machine from a foreign one.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(c *cobra.Command, args []string) error {
+			running, err := dial(c.Context())
+			if err == nil {
+				err = control.Decide(c.Context(), running, op, args[0])
+			}
+			if err != nil {
+				return failure(err)
+			}
+			if program.Format() != output.FormatTable {
+				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
+					{Name: "code", Value: args[0]}, {Name: "confirmed", Value: op == control.OpConfirm}}})
+			}
+			text := "The machine is confirmed and uses your rights now."
+			if op == control.OpReject {
+				text = "The machine is rejected and removed from the relay."
+			}
+			_, err = fmt.Fprintln(c.OutOrStdout(), text)
+			return err
+		},
+	}
+	if op == control.OpReject {
+		cmd.Use, cmd.Short = "reject CODE", "Remove a waiting machine that is not yours"
+		cmd.Long = `Remove a waiting machine that is not yours, or whose code differs from the one it
+shows. Its key never comes in again. Tell the operator of the relay when you did
+not expect it.`
+	}
+	return cmd
+}

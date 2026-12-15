@@ -15,7 +15,6 @@ import (
 )
 
 func newShareCommand(program *cobracli.Program) *cobra.Command {
-	var modeName string
 	cmd := &cobra.Command{
 		Use:   "share",
 		Short: "Choose which services of this machine others can reach",
@@ -29,24 +28,14 @@ Sharing a service lets nobody in yet: only someone you give a right to can
 reach it. These commands need the running client and the right to manage it,
 see qrelay status.`,
 	}
-	cmd.PersistentFlags().StringVar(&modeName, "mode", "", "which client where two run: user or system")
-	dial := func(ctx context.Context) (control.Dialer, error) {
-		if modeName == "" {
-			return service.DialManagedClient(ctx)
-		}
-		mode, err := service.ParseMode(modeName)
-		return service.DialClient(mode), err
-	}
+	dial := modeFlag(cmd, "client", service.DialManagedClient, service.DialClient)
 	cmd.AddCommand(newShareListCommand(program, dial), newShareSetCommand(program, dial, control.OpAddShare),
 		newShareSetCommand(program, dial, control.OpChangeShare), newShareRemoveCommand(program, dial))
 	return cmd
 }
 
-// clientFinder returns the way to the client that a command is for.
-type clientFinder func(context.Context) (control.Dialer, error)
-
-// change sends op to the client that dial finds.
-func (dial clientFinder) change(ctx context.Context, op control.Operation, s shares.Share) (shares.Share, error) {
+// changeShare sends op to the client that dial finds.
+func changeShare(ctx context.Context, dial finder, op control.Operation, s shares.Share) (shares.Share, error) {
 	client, err := dial(ctx)
 	if err != nil {
 		return s, failure(err)
@@ -55,7 +44,7 @@ func (dial clientFinder) change(ctx context.Context, op control.Operation, s sha
 	return s, failure(err)
 }
 
-func newShareListCommand(program *cobracli.Program, dial clientFinder) *cobra.Command {
+func newShareListCommand(program *cobracli.Program, dial finder) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "Show the shared services",
@@ -82,7 +71,7 @@ func newShareListCommand(program *cobracli.Program, dial clientFinder) *cobra.Co
 }
 
 // newShareSetCommand returns the command for op, which adds or changes a share.
-func newShareSetCommand(program *cobracli.Program, dial clientFinder, op control.Operation) *cobra.Command {
+func newShareSetCommand(program *cobracli.Program, dial finder, op control.Operation) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add NAME TARGET",
 		Short: "Share a service",
@@ -95,7 +84,7 @@ port of this machine, or one of its addresses with a port:
   qrelay share add web 127.0.0.1:8080`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(c *cobra.Command, args []string) error {
-			s, err := dial.change(c.Context(), op, shares.Share{Name: args[0], Target: args[1]})
+			s, err := changeShare(c.Context(), dial, op, shares.Share{Name: args[0], Target: args[1]})
 			if err != nil {
 				return err
 			}
@@ -115,7 +104,7 @@ go on. The name cannot change, because rights refer to it.`
 	return cmd
 }
 
-func newShareRemoveCommand(program *cobracli.Program, dial clientFinder) *cobra.Command {
+func newShareRemoveCommand(program *cobracli.Program, dial finder) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "Stop sharing a service",
@@ -123,7 +112,7 @@ func newShareRemoveCommand(program *cobracli.Program, dial clientFinder) *cobra.
 open go on.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			s, err := dial.change(c.Context(), control.OpRemoveShare, shares.Share{Name: args[0]})
+			s, err := changeShare(c.Context(), dial, control.OpRemoveShare, shares.Share{Name: args[0]})
 			if err != nil {
 				return err
 			}
