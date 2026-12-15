@@ -40,6 +40,8 @@ const (
 	textServiceFailed       kit.TextID = "relay.service.failed"
 	textServiceNotInstalled kit.TextID = "relay.service.notinstalled"
 	textServiceUnknown      kit.TextID = "relay.service.unknown"
+	textManage              kit.TextID = "relay.manage"
+	textManageDenied        kit.TextID = "relay.manage.denied"
 
 	textKeyPage     kit.TextID = "relay.key.page"
 	textKeyTheme    kit.TextID = "relay.key.theme"
@@ -93,6 +95,9 @@ func english() map[kit.TextID]string {
 		textServiceFailed:       "failed",
 		textServiceNotInstalled: "not set up",
 		textServiceUnknown:      "unknown",
+		textManage:              "You may manage this client.",
+		textManageDenied: "You may not manage this client. Root and the members of the group %s may.\n" +
+			"Join the group and sign in again: %s",
 
 		textKeyPage:     "open page",
 		textKeyTheme:    "switch theme",
@@ -142,6 +147,9 @@ func german() map[kit.TextID]string {
 		textServiceFailed:       "fehlgeschlagen",
 		textServiceNotInstalled: "nicht eingerichtet",
 		textServiceUnknown:      "unbekannt",
+		textManage:              "Du darfst diesen Client verwalten.",
+		textManageDenied: "Du darfst diesen Client nicht verwalten. Das dürfen root und die Mitglieder der Gruppe %s.\n" +
+			"Tritt der Gruppe bei und melde dich neu an: %s",
 
 		textKeyPage:     "Seite öffnen",
 		textKeyTheme:    "Farben wechseln",
