@@ -70,7 +70,7 @@ service_check_channel() {
 	# sudo reads the groups again, like a new sign-in.
 	for as in "$me" root; do
 		out=$(sudo -u "$as" "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for $as"
-		case $out in *'"error"'*) fail "$as is refused: $out" ;; *'"manage":true,"format":'*) ;; *) fail "$as may not manage: $out" ;; esac
+		case $out in *'"manage":true,"format":'*'"error":null'*) ;; *) fail "$as may not manage: $out" ;; esac
 	done
 	out=$(sudo -u nobody "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for nobody"
 	case $out in *'"manage":false'*) ;; *) fail "nobody is not refused any more: $out" ;; esac
