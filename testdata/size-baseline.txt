@@ -1,0 +1,3 @@
+# Frozen size overruns: <kind> <key> <value>, kinds file (lines), len (function lines), cx (complexity).
+# Entries marked permanent are data tables that may grow. Rewritten only by `just size-update`.
+

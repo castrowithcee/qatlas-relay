@@ -10,3 +10,7 @@ test-fast *args:
 # Formatting, vet, build and all Go tests. Optional test name filter.
 test filter="":
     @{{run}} sh -ec 'f=$(gofmt -l .); [ -z "$f" ] || { echo "gofmt: $f" >&2; exit 1; }; go build ./...; go vet ./...; if [ -n "$1" ]; then go test -count=1 -run "$1" ./...; else go test -count=1 ./...; fi' sh "$1"
+
+# Lowers the frozen size list to the current values and drops resolved entries.
+size-update:
+    @{{run}} go test -count=1 -run '^TestSizeLimits$' . -update
