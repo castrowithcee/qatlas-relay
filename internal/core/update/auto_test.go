@@ -21,7 +21,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/releasefake"
 )
 
-// The self-update runs the program it installed for the transitions. Here that is a copy of the test binary.
+// The self-update runs the program it installed for the transitions. Under Windows that is a copy of the test binary here.
 const programEnv = "QRELAY_TEST_AS_PROGRAM"
 
 func TestMain(m *testing.M) {
@@ -44,13 +44,14 @@ type machine struct {
 
 func newMachine(t *testing.T, signer, trusted ssh.Signer, tags ...string) *machine {
 	t.Helper()
-	self, err := os.ReadFile(os.Args[0])
-	if err != nil {
-		t.Fatal(err)
-	}
-	name := "qrelay"
+	// A script is much smaller than the test binary, which only Windows needs.
+	name, program := "qrelay", []byte("#!/bin/sh\nexit 0\n")
 	if runtime.GOOS == "windows" {
-		name += ".exe"
+		self, err := os.ReadFile(os.Args[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		name, program = "qrelay.exe", self
 	}
 	m := &machine{t: t, exe: filepath.Join(t.TempDir(), name), old: []byte("v0.1.0"), clock: time.Now(), role: t.TempDir(), pauses: func() {}}
 	if err := os.WriteFile(m.exe, m.old, 0o755); err != nil {
@@ -58,7 +59,7 @@ func newMachine(t *testing.T, signer, trusted ssh.Signer, tags ...string) *machi
 	}
 	var releases []releasefake.Release
 	for _, tag := range tags {
-		releases = append(releases, releasefake.Release{Tag: tag, Program: self})
+		releases = append(releases, releasefake.Release{Tag: tag, Program: program})
 	}
 	srv := releasefake.New(t, signer, releases...)
 	t.Setenv(state.RootEnv, t.TempDir())

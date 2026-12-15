@@ -37,7 +37,7 @@ auto_update_system() {
 	program_is "$system_qrelay" v0.1.0 || fail "an update was installed although that is switched off"
 	admin "$system_qrelay" update auto on || fail "the updates were not switched on"
 
-	auto_hold admin env STANDIN_MODE=system
+	if [ "$system" = windows ]; then auto_hold env STANDIN_MODE=system; else auto_hold sudo env STANDIN_MODE=system; fi
 	auto_job_start
 	wait_for 60 "the update to wait for the stream" auto_status '"update":"v0.1.1","auto_update":true,"update_waiting_since":"2' "$system_qrelay"
 	program_is "$system_qrelay" v0.1.0 || fail "the update did not wait for the stream"
