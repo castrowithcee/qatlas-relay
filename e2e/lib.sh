@@ -33,6 +33,22 @@ home_use() {
 		XDG_CONFIG_HOME="$1/config" XDG_DATA_HOME="$1/data" XDG_STATE_HOME="$1/state" XDG_CACHE_HOME="$1/cache"
 }
 
+# account_save remembers the per-user folders of the account, and account_run runs a command with them. The system starts
+# the client of the signed-in user with the home of the account, so only there the client can be set up.
+account_vars='HOME USERPROFILE APPDATA LOCALAPPDATA XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME'
+account_save() {
+	for account_var in $account_vars; do
+		eval "account_$account_var=\${$account_var-}"
+	done
+}
+account_run() (
+	for account_var in $account_vars; do
+		eval "account_value=\$account_$account_var"
+		if [ -n "$account_value" ]; then export "$account_var=$account_value"; else unset "$account_var"; fi
+	done
+	"$@"
+)
+
 # node_home prints the home of a node.
 node_home() { printf '%s/nodes/%s/home' "$work" "$1"; }
 

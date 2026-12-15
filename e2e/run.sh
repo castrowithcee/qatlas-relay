@@ -31,6 +31,7 @@ standin=$work/bin/standin$exe
 # sections that build again keep using them.
 export GOMODCACHE=$(go env GOMODCACHE) GOCACHE=$(go env GOCACHE)
 home=$work/home
+account_save
 home_use "$home"
 
 for name in $selected; do
