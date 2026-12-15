@@ -22,6 +22,9 @@ type setupSource interface {
 	Check() error
 	Prepare(ctx context.Context, r setup.Request) (setup.Plan, error)
 	Apply(ctx context.Context, p setup.Plan, confirmed bool) (setup.Result, error)
+	// Export writes the running server of mode to the new file at path, and Open reads such a file.
+	Export(ctx context.Context, mode state.Mode, path, password string) error
+	Open(ctx context.Context, path, password string) (*server.Backup, error)
 }
 
 // thisServer is the setup of the machine the interface runs on.
@@ -59,6 +62,8 @@ type serverSetup struct {
 	plan    setup.Plan
 	// working is set while the plan is made, applying while the machine changes; quit waits for the end of that.
 	working, applying, quit bool
+	move                    *kit.Form // asks for an export or an import
+	moving                  bool      // that is under way
 	// note is what came of the last attempt.
 	note string
 }
@@ -72,6 +77,17 @@ func (s *serverSetup) dialog() *kit.Dialog {
 		return s.choice
 	}
 	return s.ask
+}
+
+// modal returns the form or the question that is open over the page.
+func (s *serverSetup) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.ActionID, bool) tea.Cmd) {
+	if s.move != nil {
+		return s.move, s.move.Input(), m.answerMove
+	}
+	if d := s.dialog(); d != nil {
+		return d, d.Input(), m.answerSetup
+	}
+	return nil, kit.InputNavigation, nil
 }
 
 // offersSetup reports whether the page tells about the server role, and so offers its setup.
@@ -190,6 +206,12 @@ func (m *model) askSetup(plan setup.Plan) {
 	case plan.Route.Install != nil:
 		consequence = m.text.Lookup(textSetupInstall, plan.Way())
 	}
+	if plan.Replaces {
+		consequence = m.text.Lookup(textMoveReplaces) + " " + consequence
+	}
+	if b := plan.Import; b != nil {
+		consequence = m.text.Lookup(textMoveGoesOn, b.Relay, b.Created.Local().Format("2006-01-02 15:04")) + " " + consequence
+	}
 	ask, err := kit.NewDialog(kit.DialogSpec{
 		Title:       textSetupTitle,
 		Question:    m.text.Lookup(textSetupAsk, plan.Config.Domain),
@@ -248,11 +270,7 @@ func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
 		return nil
 	}
 	s.working = true
-	request := s.request
-	return func() tea.Msg {
-		plan, err := src.Prepare(context.Background(), request)
-		return planMsg{plan, err}
-	}
+	return m.planSetup()
 }
 
 func (m *model) handleSetup(msg tea.Msg) tea.Cmd {

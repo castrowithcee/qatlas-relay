@@ -32,7 +32,7 @@ func admitBob(t *testing.T) {
 	})
 }
 
-// testGroups sorts Ada, whose client runs, and Bob into groups. Ada shares ssh.
+// testGroups sorts Ada, whose client runs, and Bob into groups. Ada shares ssh. Then the server moves.
 func testGroups(t *testing.T, says func(string, ...string)) {
 	admitBob(t)
 	says("There is no group", "group", "list")
@@ -81,4 +81,5 @@ func testGroups(t *testing.T, says func(string, ...string)) {
 	says("In the group The family: Ada.", "group", "take", "The family", "Bob")
 	says("The family is gone", "group", "remove", "The family")
 	says("no group has the name", "group", "remove", "The family")
+	testMove(t, says)
 }

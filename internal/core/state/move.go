@@ -13,7 +13,7 @@ import (
 
 // movedFiles are what a role needs to go on in another folder. The second one holds changes that a role which was
 // killed left out of its database. The log belongs to the database: it names the transitions that were made.
-var movedFiles = []string{dbFile, dbFile + "-wal", filepath.Join("transitions", "log.json")}
+var movedFiles = []string{dbFile, dbFile + "-wal", transitionsLog}
 
 const replacedPrefix = "replaced-"
 
@@ -81,29 +81,52 @@ func copyFile(source, target *os.Root, name string) error {
 }
 
 // SetAside moves a state that an earlier role left in dir into a folder of its own there, because it holds the key of
-// another machine.
-func SetAside(dir string) error {
+// another machine. It returns the name of that folder for PutBack, or nothing where there was no state.
+func SetAside(dir string) (aside string, err error) {
+	root, names, err := contents(dir)
+	if root == nil || err != nil {
+		return "", err
+	}
+	defer root.Close()
+	if _, err := root.Lstat(dbFile); err != nil {
+		return "", eraseAll(root, names) // rests without a key
+	}
+	aside = replacedPrefix + time.Now().UTC().Format("20060102T150405.000000000")
+	if err := root.Mkdir(aside, 0o700); err != nil {
+		return "", err
+	}
+	err = ownLikeFolder(root, aside)
+	for i := 0; err == nil && i < len(names); i++ {
+		err = root.Rename(names[i], filepath.Join(aside, names[i]))
+	}
+	if err != nil {
+		return "", errors.Join(err, bringBack(root, aside))
+	}
+	return aside, nil
+}
+
+func bringBack(root *os.Root, aside string) error {
+	kept, err := fs.ReadDir(root.FS(), aside)
+	for _, e := range kept {
+		err = errors.Join(err, root.Rename(filepath.Join(aside, e.Name()), e.Name()))
+	}
+	return errors.Join(err, root.Remove(aside))
+}
+
+// PutBack deletes the state in dir and brings back what SetAside kept there as aside.
+func PutBack(dir, aside string) error {
+	if aside == "" {
+		return Erase(dir)
+	}
 	root, names, err := contents(dir)
 	if root == nil || err != nil {
 		return err
 	}
 	defer root.Close()
-	if _, err := root.Lstat(dbFile); err != nil {
-		return eraseAll(root, names) // rests without a key
-	}
-	aside := replacedPrefix + time.Now().UTC().Format("20060102T150405.000000000")
-	if err := root.Mkdir(aside, 0o700); err != nil {
+	if err := eraseAll(root, names); err != nil {
 		return err
 	}
-	if err := ownLikeFolder(root, aside); err != nil {
-		return err
-	}
-	for _, name := range names {
-		if err := root.Rename(name, filepath.Join(aside, name)); err != nil {
-			return err
-		}
-	}
-	return nil
+	return bringBack(root, aside)
 }
 
 // Erase deletes the state in dir and its backups, and then dir. What SetAside kept stays, and the folder with it. An empty
