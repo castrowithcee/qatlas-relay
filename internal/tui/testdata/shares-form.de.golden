@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status  (Freigaben)  Rechte   Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Dienst freigeben ═══════════════════════════════════════════╗        
+  Dienst║        ╔═══════════════════════════════════════════════════╗ ║ht      
+  gibst.║ > Name ║ ssh 2_                                            ║ ║        
+        ║        ╚═══════════════════════════════════════════════════╝ ║        
+    NAME║        Nutze Kleinbuchstaben, Ziffern und einzelne           ║        
+    ────║        Bindestriche, etwa ssh oder web-2.                    ║        
+  > ssh ║        [!] Das ist kein Name für eine Freigabe.              ║        
+    web ║        ╭───────────────────────────────────────────────────╮ ║        
+        ║   Ziel │ 22                                                │ ║        
+        ║        ╰───────────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
+        ║                                                              ║        
+        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Freigeben  enter Bearbeiten  d Freigabe beenden  ? Hilfe  q Beenden           

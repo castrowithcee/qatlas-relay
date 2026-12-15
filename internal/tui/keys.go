@@ -15,6 +15,9 @@ const (
 	actBack      = kit.ActionBack
 	actSearch    = kit.ActionSearch
 	actReload    = kit.ActionReload
+	actNew       = kit.ActionNew
+	actDelete    = kit.ActionDelete
+	actSave      = kit.ActionSave
 
 	actPage     kit.ActionID = "page"
 	actLeft     kit.ActionID = "left"
@@ -26,6 +29,9 @@ const (
 	actFirst    kit.ActionID = "first"
 	actLast     kit.ActionID = "last"
 	actEnter    kit.ActionID = "enter"
+	actNext     kit.ActionID = "tab.next"
+	actPrev     kit.ActionID = "tab.prev"
+	actToggle   kit.ActionID = "toggle"
 	actOutline  kit.ActionID = "help.outline"
 	actTheme    kit.ActionID = "set.theme"
 	actLanguage kit.ActionID = "set.language"
@@ -38,7 +44,7 @@ func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave}
 	var table []kit.Action
 	for _, a := range kit.StandardActions() {
 		if slices.Contains(shared, a.ID) {
@@ -56,6 +62,9 @@ func keyTable() []kit.Action {
 		act(actFirst, kit.LevelMove, kit.TextKeyFirst, "home"),
 		act(actLast, kit.LevelMove, kit.TextKeyLast, "end"),
 		act(actEnter, kit.LevelMove, kit.TextKeyEnter, "enter"),
+		act(actNext, kit.LevelMove, kit.TextKeyNext, "tab"),
+		act(actPrev, kit.LevelMove, kit.TextKeyPrevious, "shift+tab"),
+		act(actToggle, kit.LevelMove, kit.TextKeyToggle, "space"),
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
 		act(actServer, kit.LevelLetter, textKeyServer, "s"),

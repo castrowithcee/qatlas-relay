@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+   Status  (Freigaben)  Rechte   Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Dienste dieses Rechners, die andere erreichen, sobald du ihnen das Recht      
+  gibst.                                                                        
+        ╔═ Freigabe beenden ═══════════════════════════════════════════╗        
+    NAME║ ⚠ Freigabe ssh beenden?                                      ║        
+    ────║                                                              ║        
+  > ssh ║ Niemand kann sich mehr damit verbinden. Offene Verbindungen  ║        
+    web ║ laufen weiter.                                               ║        
+        ║                                                              ║        
+        ║ [ enter Freigabe beenden ]  [ Abbrechen ]                    ║        
+        ║ enter Freigabe beenden  esc Abbrechen                        ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Freigeben  enter Bearbeiten  d Freigabe beenden  ? Hilfe  q Beenden           

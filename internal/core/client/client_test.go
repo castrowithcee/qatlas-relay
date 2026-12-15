@@ -175,6 +175,40 @@ func TestConnectionLostWithoutFarewell(t *testing.T) {
 	})
 }
 
+func TestServerLearnsTheNamesOfTheServices(t *testing.T) {
+	r := newRelay(t)
+	r.start()
+	key := newKey(t)
+	r.admit(key.Public())
+	var mu sync.Mutex
+	var names []string
+	set := func(n ...string) { mu.Lock(); defer mu.Unlock(); names = n }
+	known := func(want string) {
+		t.Helper()
+		testwait.Until(t, wait, "the server to know "+want, func() bool {
+			var got string
+			err := r.store.SQL().QueryRow(`SELECT coalesce(group_concat(services.name, ' ' ORDER BY services.name), '') FROM services
+				JOIN machines ON machines.id = services.machine`).Scan(&got)
+			return err == nil && got == want
+		})
+	}
+	c := r.client(key)
+	c.Names = func(context.Context) ([]string, error) { mu.Lock(); defer mu.Unlock(); return names, nil }
+	set("ssh", "web")
+	run(t, c)
+	known("ssh web")
+	set("web", "db")
+	c.NamesChanged()
+	known("db web")
+
+	// What changes while the server is away, it learns with the next connection.
+	r.stop()
+	set()
+	c.NamesChanged()
+	r.start()
+	known("")
+}
+
 func TestUnknownKeyIsRefused(t *testing.T) {
 	r := newRelay(t)
 	r.start()

@@ -129,6 +129,14 @@ service_check_channel() {
 		out=$(sudo -u "$as" "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for $as"
 		case $out in *'"manage":true,"format":'*'"error":null'*) ;; *) fail "$as may not manage: $out" ;; esac
 	done
+
+	# An address besides the loopback: the confined service has to recognize it as one of this machine.
+	own=$(hostname -I | cut -d ' ' -f 1)
+	sudo -u "$me" "$system_qrelay" share add ssh 22 || fail "a member of the group may not share a service"
+	sudo -u "$me" "$system_qrelay" share add web "$own:8080" || fail "the service does not recognize $own"
+	expect_fail sudo -u "$me" "$system_qrelay" share add other 192.0.2.1:22
+	expect_fail sudo -u nobody "$system_qrelay" share add other 22
+
 	out=$(sudo -u nobody "$system_qrelay" --output json status) || fail "qrelay status exited non-zero for nobody"
 	case $out in *'"manage":false'*) ;; *) fail "nobody is not refused any more: $out" ;; esac
 }
