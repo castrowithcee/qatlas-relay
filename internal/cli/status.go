@@ -8,7 +8,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
 
-	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 )
 
 func newStatusCommand(program *cobracli.Program) *cobra.Command {
@@ -18,10 +18,11 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 		Long: `Show the roles set up on this machine, with the version of their state format.
 
 The mode "user" runs for the signed-in user, the mode "system" as a service of
-the system. The state of a service is readable for its own user and the
-administrator only; for anyone else the column error says so.`,
+the system; the column service then says what that service does. The state of a
+service is readable for its own user and the administrator only; for anyone
+else the column error says so.`,
 		RunE: func(c *cobra.Command, _ []string) error {
-			infos, err := state.Status(c.Context())
+			infos, err := service.Status(c.Context())
 			if err != nil {
 				return err
 			}
@@ -29,13 +30,19 @@ administrator only; for anyone else the column error says so.`,
 				_, err := fmt.Fprintln(c.OutOrStdout(), "No role is set up on this machine.")
 				return err
 			}
-			list := output.Collection{Columns: []string{"role", "mode", "format", "database", "error"}}
+			list := output.Collection{Columns: []string{"role", "mode", "service", "format", "database", "error"}}
 			for _, i := range infos {
-				row := output.Row{"role": string(i.Role), "mode": string(i.Mode), "database": i.Database}
+				row := output.Row{"role": string(i.Role), "mode": string(i.Mode)}
+				if i.Database != "" {
+					row["database"] = i.Database
+				}
 				if i.Err != nil {
 					row["error"] = i.Err.Error()
-				} else {
+				} else if i.Database != "" {
 					row["format"] = int64(i.Format)
+				}
+				if i.Service != "" {
+					row["service"] = string(i.Service)
 				}
 				list.Rows = append(list.Rows, row)
 			}

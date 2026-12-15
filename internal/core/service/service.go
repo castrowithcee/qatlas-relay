@@ -1,0 +1,71 @@
+// Package service runs a role as a service of the system: it sets the service up, removes it, reports its state
+// and restarts it after an update. Only Linux with systemd is supported so far.
+package service
+
+import (
+	"embed"
+	"path"
+	"path/filepath"
+	"runtime"
+
+	"github.com/castrowithcee/qatlas-kit/output"
+	"github.com/castrowithcee/qatlas-kit/sysservice"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+const program = "qrelay"
+
+// The release archive carries the same files at sysservice.UnitEntry, so an update replaces them.
+//
+//go:embed units
+var unitFiles embed.FS
+
+// Error is a request the host does not allow, with what the person can do about it.
+type Error struct {
+	Code     output.Code
+	Message  string
+	NextStep string
+}
+
+func (e *Error) Error() string { return e.Message }
+
+// Name returns the name of the service of a role. Its user, its group and its folders have the same name.
+func Name(role state.Role) string {
+	if role == state.RoleServer {
+		return program + "-server"
+	}
+	return program
+}
+
+// ParseRole returns the role named s.
+func ParseRole(s string) (state.Role, error) {
+	switch role := state.Role(s); role {
+	case state.RoleClient, state.RoleServer:
+		return role, nil
+	}
+	return "", &Error{Code: output.CodeUsage, Message: "unknown role \"" + s + "\"", NextStep: "Use client or server."}
+}
+
+// unit returns the unit file of a role.
+func unit(role state.Role) ([]byte, error) {
+	return unitFiles.ReadFile(path.Join("units", Name(role)+".service"))
+}
+
+func supported() error {
+	if runtime.GOOS != "linux" {
+		return &Error{Code: output.CodeInvalidRequest, Message: "a system service is supported only under Linux so far",
+			NextStep: "Run qrelay under Linux."}
+	}
+	return nil
+}
+
+// paths are the places of the service on this host, below the root of h.
+func (h host) paths(role state.Role) sysservice.Paths {
+	p := sysservice.ServicePaths(program, Name(role))
+	if h.root == "" {
+		return p
+	}
+	under := func(s string) string { return filepath.Join(h.root, filepath.FromSlash(s)) }
+	return sysservice.Paths{Program: under(p.Program), Unit: under(p.Unit), Config: under(p.Config), State: under(p.State)}
+}

@@ -10,7 +10,7 @@ import (
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
-	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 )
 
 // minWidth and minHeight are the smallest terminal the frame is drawn in.
@@ -28,6 +28,8 @@ type model struct {
 
 	shown  []page // the pages of the roles set up
 	page   kit.TabID
+	infos  []service.RoleInfo
+	load   statusLoader // nil keeps infos as they are
 	themes *kit.ThemeSet
 	keys   *kit.Keymap
 	text   kit.Translator
@@ -47,8 +49,8 @@ type model struct {
 	view          string
 }
 
-// newModel builds the interface with the pages of roles and the settings kept in dir.
-func newModel(dir string, roles []state.Role, profile kit.ColorProfile, charset kit.CharsetMode) (*model, error) {
+// newModel builds the interface with the pages of the roles in infos and the settings kept in dir.
+func newModel(dir string, infos []service.RoleInfo, profile kit.ColorProfile, charset kit.CharsetMode) (*model, error) {
 	themes, err := kit.NewThemeSet(nil)
 	if err != nil {
 		return nil, err
@@ -61,7 +63,7 @@ func newModel(dir string, roles []state.Role, profile kit.ColorProfile, charset 
 	schema := uiprefs.Schema{Themes: themes.Names(), Areas: pageIDs(pages), DefaultArea: string(startPage)}
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
 	m := &model{dir: dir, prefs: prefs, schema: schema, themes: themes, keys: keys, profile: profile, charset: charset,
-		shown: pagesOf(roles), mouse: kit.NewMouseMap(nil, false)}
+		shown: pagesOf(rolesOf(infos)), infos: infos, mouse: kit.NewMouseMap(nil, false)}
 	if err := kit.CheckAreas(areasOf(m.shown)); err != nil {
 		return nil, err
 	}
@@ -101,9 +103,9 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.nextStatus())
 	}
-	return nil
+	return m.nextStatus()
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -120,6 +122,11 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			cmds = append(cmds, m.handle(one))
 		}
 		return tea.Batch(cmds...)
+	case statusMsg:
+		if msg.err == nil {
+			m.infos = msg.infos
+		}
+		return m.nextStatus()
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.ForegroundColorMsg:
@@ -297,7 +304,8 @@ func (m *model) refresh() {
 // pageText is the text of the open page, wrapped with a margin.
 func (m *model) pageText(width int) string {
 	lines := []string{""}
-	for _, par := range strings.Split(m.text.Lookup(m.shown[m.index()].text), "\n") {
+	p := m.shown[m.index()]
+	for _, par := range strings.Split(m.text.Lookup(p.text)+m.serviceText(p), "\n") {
 		for _, line := range kit.Wrap(par, width-4) {
 			lines = append(lines, "  "+line)
 		}
