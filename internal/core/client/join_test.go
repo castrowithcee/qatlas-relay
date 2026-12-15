@@ -330,8 +330,8 @@ func TestServerChecksTheConfirmation(t *testing.T) {
 		{"a stolen signature", bob, endorse(ada, ada.Public().Member(), phone), protocol.CodeRefused},
 		{"an unknown machine", ada, endorse(ada, ada.Public().Member(), newKey(t)), protocol.CodeRefused},
 		{"rejected by another person", bob, &protocol.Leave{Request: 7, Machine: phone.Public().Machine()}, protocol.CodeRefused},
-		{"rejected by itself", phone, &protocol.Leave{Request: 7, Machine: phone.Public().Machine()}, protocol.CodeRefused},
-		{"a confirmed machine rejected", ada, &protocol.Leave{Request: 7, Machine: ada.Public().Machine()}, protocol.CodeUnsupported},
+		{"the person removed by the waiting machine", phone, &protocol.Leave{Request: 7, Person: true}, protocol.CodeRefused},
+		{"the confirmed machine removed by the waiting one", phone, &protocol.Leave{Request: 7, Machine: ada.Public().Machine()}, protocol.CodeRefused},
 		{"the right one", ada, endorse(ada, ada.Public().Member(), phone), 0},
 	} {
 		if got := request(t, r, c.sender, c.m); got != c.want {

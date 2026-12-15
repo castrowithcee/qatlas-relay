@@ -28,7 +28,7 @@ func operationModel(t *testing.T, src *fakeSetup) *model {
 func TestExportTheServer(t *testing.T) {
 	src := &fakeSetup{}
 	m := operationModel(t, src)
-	press(m, "h")
+	press(m, "M")
 	typed(m, tea.KeyF2)
 	wantScreen(t, m, "Say which file.")
 	typed(m, "/tmp/x", tea.KeyTab, "short", tea.KeyF2)
@@ -54,7 +54,7 @@ func TestImportAServer(t *testing.T) {
 	src := &fakeSetup{check: &core.Error{Message: "needs rights", NextStep: "Use sudo."}}
 	m := newTestModel(t)
 	m.setup.src = src
-	press(m, "h")
+	press(m, "M")
 	typed(m, tea.KeyTab, "/tmp/x", tea.KeyTab, "wrong", tea.KeyF2)
 	wantScreen(t, m, "needs rights", "Use sudo.")
 	src.check = nil
@@ -84,7 +84,7 @@ func TestGoldenMoveTheServer(t *testing.T) {
 		}
 		m.refresh()
 		checkGolden(t, "operation."+code, m)
-		press(m, "h")
+		press(m, "M")
 		typed(m, tea.KeyTab, "/root/relay.export", tea.KeyTab, "right password")
 		checkGolden(t, "move-form."+code, m)
 		typed(m, tea.KeyUp, tea.KeyUp, tea.KeyRight, tea.KeyF2)

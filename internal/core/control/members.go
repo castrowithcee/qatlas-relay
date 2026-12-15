@@ -13,6 +13,7 @@ const (
 	OpInvitations Operation = "invitations"
 	OpInvite      Operation = "invite"   // takes a server.Request and returns a server.Invited
 	OpWithdraw    Operation = "withdraw" // takes the number of an invitation
+	OpRemove      Operation = "remove"   // takes a server.Removal and returns a server.Removed
 )
 
 // Requests to the client about the relay it belongs to.
@@ -20,12 +21,18 @@ const (
 	OpJoin    Operation = "join"    // takes a JoinRequest and returns a client.Joined
 	OpConfirm Operation = "confirm" // takes the security code of a waiting machine, like OpReject
 	OpReject  Operation = "reject"
+	OpLeave   Operation = "leave" // takes a LeaveRequest
 )
 
 // JoinRequest is an invitation to redeem. Invitation may be the whole command that was copied.
 type JoinRequest struct {
 	Invitation string `json:"invitation"`
 	Name       string `json:"name"`
+}
+
+// LeaveRequest says who leaves the relay: this machine, or the person with all machines.
+type LeaveRequest struct {
+	Person bool `json:"person"`
 }
 
 // Members lists the members of the relay.
@@ -52,6 +59,18 @@ func Invite(ctx context.Context, dial Dialer, r server.Request) (server.Invited,
 // Withdraw makes an open invitation worthless.
 func Withdraw(ctx context.Context, dial Dialer, id int64) error {
 	return Call(ctx, dial, OpWithdraw, id, new(any))
+}
+
+// Remove takes a machine or a person out of the relay.
+func Remove(ctx context.Context, dial Dialer, r server.Removal) (server.Removed, error) {
+	var out server.Removed
+	err := Call(ctx, dial, OpRemove, r, &out)
+	return out, err
+}
+
+// Leave makes the running client leave its relay and forget it.
+func Leave(ctx context.Context, dial Dialer, person bool) error {
+	return Call(ctx, dial, OpLeave, LeaveRequest{Person: person}, new(any))
 }
 
 // Join makes the running client redeem an invitation.

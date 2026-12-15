@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-g stop the client  z run without sign-in  l switch language  ? help  q quit     
+g stop the client  z run without sign-in  h leave the relay  ? help  q quit     

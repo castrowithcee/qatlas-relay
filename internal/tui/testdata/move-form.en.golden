@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
         ║ F2 save             tab next field  shift+tab previous field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-s set up server  h move server  l switch language  ? help  q quit               
+s set up server  M move server  l switch language  ? help  q quit               
