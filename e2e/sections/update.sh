@@ -27,7 +27,7 @@ section_update() {
 	[ "$("$old" version)" = "qrelay v0.1.0" ] || fail "update --check or --list changed the installed program"
 
 	out=$(update_serve otherkeys "$old" update --yes 2>&1) && fail "a release signed by another key was installed"
-	case $out in *signature*) ;; *) fail "the refused signature said: $out" ;; esac
+	case $out in *"is not trusted"*) ;; *) fail "the refused signature said: $out" ;; esac
 	[ "$("$old" version)" = "qrelay v0.1.0" ] || fail "a refused release changed the installed program"
 
 	update_serve keys "$old" update --yes >/dev/null || fail "update failed"
