@@ -1,0 +1,5 @@
+go.work
+go.work.sum
+/qrelay
+/qrelay.exe
+/dist/
