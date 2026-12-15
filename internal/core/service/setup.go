@@ -88,7 +88,15 @@ func changeable() (host, error) {
 	return h, h.manager().usable()
 }
 
-func (h host) install(ctx context.Context, role state.Role) (Installed, error) {
+func (h host) install(ctx context.Context, role state.Role) (done Installed, err error) {
+	err = h.exclusively(ctx, func() error {
+		done, err = h.setUp(ctx, role)
+		return err
+	})
+	return done, err
+}
+
+func (h host) setUp(ctx context.Context, role state.Role) (Installed, error) {
 	m := h.manager()
 	done, err := m.install(ctx, role)
 	if err != nil {
@@ -111,17 +119,21 @@ func (h host) install(ctx context.Context, role state.Role) (Installed, error) {
 	return done, nil
 }
 
-func (h host) remove(ctx context.Context, role state.Role) (string, error) {
-	m := h.manager()
-	if m.condition(ctx, role) == NotInstalled {
-		return "", &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("the service %s is not set up", Name(role)),
-			NextStep: "See the roles of this machine with: qrelay status"}
-	}
-	dir, err := m.remove(ctx, role)
+func (h host) remove(ctx context.Context, role state.Role) (dir string, err error) {
+	err = h.exclusively(ctx, func() error {
+		if m := h.manager(); m.condition(ctx, role) == NotInstalled {
+			err = &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("the service %s is not set up", Name(role)),
+				NextStep: "See the roles of this machine with: qrelay status"}
+		} else {
+			dir, err = m.remove(ctx, role)
+		}
+		// The job also goes where something failed after the last service was gone.
+		return errors.Join(err, h.removeUpdater(ctx))
+	})
 	if err != nil {
 		return "", err
 	}
-	return dir, h.removeUpdater(ctx)
+	return dir, nil
 }
 
 // settled is how often in a row a new service has to be found running. Neither launchd nor Windows tells when a

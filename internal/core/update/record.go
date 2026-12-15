@@ -117,7 +117,7 @@ func (u *Updater) SetAuto(on bool) error {
 		if errors.Is(err, fs.ErrNotExist) {
 			err = nil
 		}
-	} else if err = makeDir(dir, mode); err == nil {
+	} else if err = state.MakeUpdatesDir(dir, mode); err == nil {
 		err = os.WriteFile(filepath.Join(dir, offName), nil, 0o644)
 	}
 	if errors.Is(err, fs.ErrPermission) {
@@ -132,18 +132,6 @@ func isOff(dir string) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
-}
-
-// makeDir makes the folder of the records. Everyone may read those of the system, whatever the umask of the
-// administrator says.
-func makeDir(dir string, mode state.Mode) error {
-	if mode == state.ModeUser {
-		return os.MkdirAll(dir, 0o700)
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	return os.Chmod(dir, 0o755)
 }
 
 // readRecord returns an empty record where there is none that can be read: the next look makes a new one.
@@ -162,7 +150,7 @@ func writeRecord(dir string, mode state.Mode, r Record) error {
 	if err != nil {
 		return err
 	}
-	if err := makeDir(dir, mode); err != nil {
+	if err := state.MakeUpdatesDir(dir, mode); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(dir, "."+recordName+"-*")

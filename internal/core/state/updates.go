@@ -1,6 +1,7 @@
 package state
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 
@@ -27,4 +28,16 @@ func UpdatesDir(mode Mode) (string, error) {
 		dir = filepath.Join(filepath.Dir(p.Program), "update")
 	}
 	return underRoot(filepath.FromSlash(dir))
+}
+
+// MakeUpdatesDir makes the folder that UpdatesDir names. Everyone may read the one of the system, whatever the umask of
+// the administrator says.
+func MakeUpdatesDir(dir string, mode Mode) error {
+	if mode == ModeUser {
+		return os.MkdirAll(dir, 0o700)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.Chmod(dir, 0o755)
 }

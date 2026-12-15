@@ -18,7 +18,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
 )
 
-// onlyAdminsChange trusts the folder of the program, which the setup of the service closes to everyone else.
+// onlyAdminsChange trusts the folder of the program, the only one an update writes to: the setup of the service closes
+// it to everyone else.
 func onlyAdminsChange(string) error { return nil }
 
 // updaterTask is the job as a task of the Task Scheduler. S-1-5-18 is the system itself.

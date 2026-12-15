@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -39,11 +40,14 @@ type automatic struct {
 	mode    state.Mode
 	dir     string   // folder of the record, which only administrators change for the system services
 	streams []string // state folders of the roles that run the program
+	// stateDirs reads streams again and safe refuses files that others can replace. Only the job has them.
+	stateDirs func(context.Context) ([]string, error)
+	safe      func(context.Context) error
 	// install is false where the program can only tell about a release.
 	install bool
 	// restarts says that this process is the role itself, so no stream may begin until it ends.
 	restarts bool
-	// held keeps the lock until the process ends; without a reference the file would be closed earlier.
+	// held keeps the locks until the process ends; without a reference the files would be closed earlier.
 	held   func()
 	report io.Writer
 	now    func() time.Time
@@ -79,12 +83,20 @@ func (a *automatic) pass(ctx context.Context) (installed bool, err error) {
 
 // renew installs the newest release while no stream runs.
 func (a *automatic) renew(ctx context.Context, r *Record) (installed bool, err error) {
+	if a.safe != nil {
+		if err := a.safe(ctx); err != nil {
+			return false, a.failed(ctx, r, err)
+		}
+	}
 	// The download waits as well: streams may run for days, and each pass would load the release again.
-	release, ok := a.hold(ctx, r)
+	end, ok := a.begin(ctx, r)
 	if !ok {
 		return false, nil
 	}
-	release()
+	if a.updater.replaced() {
+		return a.follow(end), nil
+	}
+	end()
 	// What to install comes from the release source alone, never from the record.
 	target, err := a.updater.Find(ctx, "")
 	if err != nil || target.Current {
@@ -94,17 +106,20 @@ func (a *automatic) renew(ctx context.Context, r *Record) (installed bool, err e
 	if err != nil {
 		return false, a.failed(ctx, r, err)
 	}
-	if release, ok = a.hold(ctx, r); !ok {
+	if end, ok = a.begin(ctx, r); !ok {
 		return false, nil
 	}
+	if a.updater.replaced() {
+		return a.follow(end), nil
+	}
 	if a.restarts {
-		a.held = release
+		a.held = end
 	} else {
-		defer release()
+		defer end()
 	}
 	err = a.updater.installPrepared(ctx, prepared, a.report)
 	if _, unfinished := errors.AsType[*Unfinished](err); err != nil && !unfinished {
-		release()
+		end()
 		return false, a.failed(ctx, r, err)
 	}
 	next := Record{Installed: target.Version}
@@ -112,6 +127,51 @@ func (a *automatic) renew(ctx context.Context, r *Record) (installed bool, err e
 		next.Problem, next.NextCheck = err.Error(), a.now().Add(checkEvery)
 	}
 	return true, errors.Join(err, writeRecord(a.dir, a.mode, next))
+}
+
+// begin waits for the end of the streams and then keeps new ones and every other update and setup away until end is
+// called. It returns false where this pass has to give up, also because a service was set up or removed since it
+// began.
+func (a *automatic) begin(ctx context.Context, r *Record) (end func(), ok bool) {
+	release, ok := a.hold(ctx, r)
+	if !ok {
+		return nil, false
+	}
+	_ = a.waiting(r, false)
+	unlock, err := service.LockProgram(ctx, a.dir, a.mode, 0)
+	if err != nil {
+		release()
+		if !errors.Is(err, service.ErrInstalling) {
+			_ = a.failed(ctx, r, err)
+		}
+		return nil, false
+	}
+	end = func() { unlock(); release() }
+	if a.outdated(ctx) {
+		end()
+		return nil, false
+	}
+	return end, true
+}
+
+// outdated reports whether the services are others than at the start of the pass.
+func (a *automatic) outdated(ctx context.Context) bool {
+	if a.stateDirs == nil {
+		return false
+	}
+	dirs, err := a.stateDirs(ctx)
+	return err != nil || !slices.Equal(dirs, a.streams) || a.updater.changed()
+}
+
+// follow ends a pass after somebody else replaced the program. A role goes on as the new one, whichever release that
+// is; the job leaves it to its next start.
+func (a *automatic) follow(end func()) (restart bool) {
+	if !a.restarts {
+		end()
+		return false
+	}
+	a.held = end
+	return true
 }
 
 // look asks for the newest release when it is time or when another version is installed than at the last look.
@@ -146,10 +206,13 @@ func (a *automatic) look(ctx context.Context, r *Record) error {
 	return writeRecord(a.dir, a.mode, *r)
 }
 
-// hold keeps new streams away once none runs. It gives up after waitForEnd, when ctx ends and when a person switches
-// the updates off.
+// hold keeps new streams away once none runs. It gives up after waitForEnd, when ctx ends, when a person switches the
+// updates off, and where the program of the job was replaced.
 func (a *automatic) hold(ctx context.Context, r *Record) (release func(), ok bool) {
 	for end := a.now().Add(waitForEnd); ; {
+		if !a.restarts && a.updater.replaced() {
+			return nil, false
+		}
 		if off, err := isOff(a.dir); off || err != nil {
 			_ = a.waiting(r, false)
 			return nil, false
@@ -208,11 +271,13 @@ func RunJob(ctx context.Context, h Host, report io.Writer) error {
 	if err != nil {
 		return err
 	}
-	streams, err := service.StateDirs(ctx, h.Executable)
+	stateDirs := func(ctx context.Context) ([]string, error) { return service.StateDirs(ctx, h.Executable) }
+	streams, err := stateDirs(ctx)
 	if err != nil {
 		return err
 	}
-	a := &automatic{updater: New(h), mode: state.ModeSystem, dir: dir, streams: streams, install: true,
+	a := &automatic{updater: New(h), mode: state.ModeSystem, dir: dir, streams: streams, stateDirs: stateDirs,
+		safe: service.CheckFiles, install: true,
 		report: report, now: time.Now, pause: pause}
 	_, err = a.pass(ctx)
 	if err != nil && !errors.Is(err, selfupdate.ErrDevelopmentBuild) {

@@ -3,6 +3,7 @@ package busy_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/busy"
@@ -77,5 +78,22 @@ func TestHoldFollowsNoLink(t *testing.T) {
 	}
 	if _, ok := busy.Hold(dir); ok {
 		t.Fatal("the update took a folder for the lock")
+	}
+}
+
+// The service could link a file of someone else into its folder.
+func TestHoldTakesNoFileWithSeveralNames(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows links only a file that the service may write to")
+	}
+	dir, elsewhere := t.TempDir(), filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(elsewhere, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(elsewhere, filepath.Join(dir, "streams.lock")); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := busy.Hold(dir); ok {
+		t.Fatal("the update locked a file of someone else")
 	}
 }
