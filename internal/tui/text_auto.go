@@ -21,7 +21,7 @@ func englishAuto() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textAutoOn:           "Automatic updates: on",
 		textAutoOff:          "Automatic updates: off",
-		textAutoMissing:      "The job of the system that installs updates is not set up. Repeat: qrelay service install",
+		textAutoMissing:      "The job of the system that installs updates is not set up. Repeat: qrelay service install client|server --mode system",
 		textAutoProblem:      "The last attempt to update failed: %s",
 		textAutoByHand:       "Install it with: %s",
 		textAutoWaits:        "It waits since %s for the end of the connections through this machine.",
@@ -37,7 +37,7 @@ func germanAuto() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textAutoOn:           "Automatische Updates: an",
 		textAutoOff:          "Automatische Updates: aus",
-		textAutoMissing:      "Der Auftrag des Systems, der Updates installiert, ist nicht eingerichtet. Wiederhole: qrelay service install",
+		textAutoMissing:      "Der Auftrag des Systems, der Updates installiert, ist nicht eingerichtet. Wiederhole: qrelay service install client|server --mode system",
 		textAutoProblem:      "Der letzte Versuch eines Updates schlug fehl: %s",
 		textAutoByHand:       "Installiere sie mit: %s",
 		textAutoWaits:        "Sie wartet seit %s auf das Ende der Verbindungen über diesen Rechner.",

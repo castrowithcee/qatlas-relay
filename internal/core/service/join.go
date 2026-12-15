@@ -13,6 +13,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/e2e"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/core/transitions"
@@ -102,37 +103,59 @@ func (m *membership) join(ctx context.Context, r control.JoinRequest) (client.Jo
 	return joined, errors.Join(err, m.start())
 }
 
+// Joined is what came of a join.
+type Joined struct {
+	client.Joined
+	// Idle says why the client does not run, and is nil for one that does.
+	Idle error
+}
+
 // Join makes this machine a client of the relay that the invitation is from. A client that runs does it itself and
-// connects at once. Without one it only prepares the state, which is possible for the signed-in user alone; running
-// then is false.
-func Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (joined client.Joined, running bool, err error) {
+// connects at once. Without one it prepares the state and then sets the client up, which is possible for the signed-in
+// user alone.
+func Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (Joined, error) {
+	return thisHost().join(ctx, mode, r)
+}
+
+func (h host) join(ctx context.Context, mode state.Mode, r control.JoinRequest) (Joined, error) {
 	invite, err := client.ParseInvitation(r.Invitation)
 	if err != nil {
-		return client.Joined{}, false, err
+		return Joined{}, err
 	}
 	if r.Name, err = client.MachineName(r.Name); err != nil {
-		return client.Joined{}, false, err
+		return Joined{}, err
 	}
-	dial := DialClient(mode)
+	dial := h.dial(state.RoleClient, mode)
 	var silent *core.Error
 	err = control.Call(ctx, dial, control.OpStatus, nil, new(control.Status))
 	if mode != state.ModeUser || !errors.As(err, &silent) || silent.Code != output.CodeUnreachable {
-		if err == nil {
-			joined, err = control.Join(ctx, dial, r)
+		if err != nil {
+			return Joined{}, err
 		}
-		return joined, true, err
+		joined, err := control.Join(ctx, dial, r)
+		return Joined{Joined: joined}, err
 	}
+	joined, err := joinStopped(ctx, mode, invite, r.Name)
+	if err != nil {
+		return Joined{}, err
+	}
+	_, idle := h.installForUser(ctx)
+	return Joined{Joined: joined, Idle: idle}, nil
+}
+
+// joinStopped joins in the place of a client that does not run.
+func joinStopped(ctx context.Context, mode state.Mode, invite protocol.Invite, name string) (client.Joined, error) {
 	dir, err := state.Dir(state.RoleClient, mode)
 	if err != nil {
-		return client.Joined{}, false, err
+		return client.Joined{}, err
 	}
 	if err := transitions.Run(ctx, dir, io.Discard); err != nil {
-		return client.Joined{}, false, err
+		return client.Joined{}, err
 	}
 	store, err := state.Open(state.RoleClient, mode)
 	if err != nil {
-		return client.Joined{}, false, err
+		return client.Joined{}, err
 	}
-	joined, err = client.Join(ctx, store, invite, r.Name, version.Version)
-	return joined, false, errors.Join(err, store.Close())
+	joined, err := client.Join(ctx, store, invite, name, version.Version)
+	return joined, errors.Join(err, store.Close())
 }

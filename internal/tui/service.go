@@ -78,12 +78,15 @@ func rolesOf(infos []service.RoleInfo) []state.Role {
 	return roles
 }
 
-// serviceText tells about the system service on the page that shows how a role runs.
+// serviceText tells about the service on the page that shows how a role runs.
 func (m *model) serviceText(p page) string {
 	if p.id != "client-status" && p.id != "server-operation" {
 		return ""
 	}
 	for _, i := range m.infos {
+		if i.Role == state.RoleClient && i.Role == p.role && i.Mode == state.ModeUser && i.Service != "" {
+			return m.userClientText(i)
+		}
 		if i.Role == p.role && i.Service != "" {
 			text := "\n\n" + m.text.Lookup(textService, m.text.Lookup(conditionText(i.Service)))
 			switch i.Access {

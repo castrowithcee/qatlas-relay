@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Connected to Home.                                                            
+  Address: https://relay.example                                                
+                                                                                
+  Client for you: running                                                       
+  It starts when you sign in.                                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+g stop the client  t switch theme  l switch language  ? help  q quit            

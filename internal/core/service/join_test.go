@@ -95,10 +95,10 @@ func TestManageTheServer(t *testing.T) {
 	if err := control.Withdraw(ctx, relay, open[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	_, running, err := Join(ctx, state.ModeUser, withdrawn)
+	_, err = Join(ctx, state.ModeUser, withdrawn)
 	var refused *core.Error
-	if running || !errors.As(err, &refused) || refused.Code != output.CodeNotFound {
-		t.Fatalf("running %v, err %v", running, err)
+	if !errors.As(err, &refused) || refused.Code != output.CodeNotFound {
+		t.Fatalf("got %v", err)
 	}
 }
 
@@ -116,16 +116,16 @@ func TestJoinOnThisMachine(t *testing.T) {
 	}
 	stop := runRole(t, state.RoleClient)
 	request := invite(t, relay, "Ada")
-	joined, running, err := Join(ctx, state.ModeUser, request)
-	if err != nil || !running || joined.Unconfirmed {
-		t.Fatalf("got %+v, running %v, err %v", joined, running, err)
+	joined, err := Join(ctx, state.ModeUser, request)
+	if err != nil || joined.Idle != nil || joined.Unconfirmed {
+		t.Fatalf("got %+v, err %v", joined, err)
 	}
 	connected()
 	again := func(wantRunning bool) {
 		t.Helper()
-		got, running, err := Join(ctx, state.ModeUser, request)
-		if err != nil || running != wantRunning || got != joined {
-			t.Fatalf("got %+v, running %v, err %v", got, running, err)
+		got, err := Join(ctx, state.ModeUser, request)
+		if err != nil || (got.Idle == nil) != wantRunning || got.Joined != joined.Joined {
+			t.Fatalf("got %+v, err %v", got, err)
 		}
 	}
 	again(true)

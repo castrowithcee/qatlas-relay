@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+> (Status)  Freigaben   Rechte   Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Verbunden mit Home.                                                           
+  Adress╔═ Client anhalten ════════════════════════════════════════════╗        
+        ║ ⚠ Den Client anhalten und bei der Anmeldung nicht mehr       ║        
+  Client║   starten?                                                   ║        
+  Er sta║                                                              ║        
+        ║ Dieser Rechner ist dann nicht mehr mit seinem Relay          ║        
+        ║ verbunden, bis du den Client wieder startest. Schlüssel und  ║        
+        ║ Mitgliedschaft bleiben.                                      ║        
+        ║                                                              ║        
+        ║ [ Anhalten ]  [ enter Abbrechen ]                            ║        
+        ║ y Anhalten  esc/enter Abbrechen                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+g Client anhalten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden    

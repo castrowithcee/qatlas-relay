@@ -1,6 +1,6 @@
-// Package service runs a role as a service of the system: it sets the service up, removes it, reports its state
-// and restarts it after an update. The client runs under systemd, under launchd and as a Windows service, the
-// server only under systemd.
+// Package service runs a role as a service: it sets the service up, removes it, reports its state and restarts it after
+// an update. The client runs for the signed-in user or, like the server, as a service of the system. As that the client
+// runs under systemd, under launchd and as a Windows service, the server only under systemd.
 package service
 
 import (

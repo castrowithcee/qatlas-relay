@@ -202,7 +202,7 @@ system_client_install() {
 		sudo install -m 0755 "$1" "$system_qrelay"
 		set -- "$system_qrelay"
 	fi
-	admin "$1" service install client || {
+	admin "$1" service install client --mode system || {
 		service_show qrelay || :
 		fail "the client service was not set up"
 	}

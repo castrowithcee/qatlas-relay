@@ -71,7 +71,7 @@ func managed(infos []RoleInfo, role state.Role) (state.Mode, error) {
 			modes = append(modes, i.Mode)
 		case i.Access == Denied:
 			refused = i.Err
-		case i.Service == Running && i.Err == nil && refused == nil:
+		case i.Mode == state.ModeSystem && i.Service == Running && i.Err == nil && refused == nil:
 			refused = errNoChannel
 		}
 	}

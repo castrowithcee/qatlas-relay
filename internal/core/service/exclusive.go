@@ -80,19 +80,19 @@ func ownReplaced() bool {
 	return err != nil || Replaced(path, ownFile)
 }
 
-// exclusively runs a setup or removal while no update of the program runs. A process that an update overtook must not
+// exclusively runs a setup or removal while no update of the program at path runs. A process that an update overtook must not
 // go on: it would put the units of the previous release beside the new program.
-func (h host) exclusively(ctx context.Context, do func() error) error {
-	if there, err := exists(h.manager().program()); err != nil {
+func (h host) exclusively(ctx context.Context, mode state.Mode, path string, do func() error) error {
+	if there, err := exists(path); err != nil {
 		return err
 	} else if !there {
 		return do() // there is nothing to update yet
 	}
-	dir, err := state.UpdatesDir(state.ModeSystem)
+	dir, err := state.UpdatesDir(mode)
 	if err != nil {
 		return err
 	}
-	release, err := LockProgram(ctx, dir, state.ModeSystem, LockWait)
+	release, err := LockProgram(ctx, dir, mode, LockWait)
 	if err != nil {
 		return err
 	}

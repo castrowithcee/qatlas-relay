@@ -43,7 +43,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	t.Setenv(state.RootEnv, root)
 	t.Setenv("HOME", filepath.Join(root, "home"))
 	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", users: map[string]string{}}
-	f.host = host{goos: "linux", secure: func(string) error { return nil }, replaced: func() bool { return false }, root: root, admin: func() bool { return true },
+	f.host = host{goos: "linux", secure: func(string) error { return nil }, replaced: func() bool { return false }, root: root, user: signedIn, admin: func() bool { return true },
 		executable: func() (string, error) { return f.program(), nil },
 		run: func(_ context.Context, name string, args ...string) (string, error) {
 			if args[0] == "show" || args[0] == "print" {
@@ -220,10 +220,35 @@ func TestStatus(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	want := []struct {
+		Condition
+		Start
+	}{{Stopped, ByHand}, {NotInstalled, ""}, {Running, AtBoot}}
 	got := status()
-	if len(got) != 3 || got[0].Service != "" || got[1].Service != NotInstalled || got[2].Service != Running {
-		t.Fatalf("got %+v", got)
+	for i, w := range want {
+		if len(got) != len(want) || got[i].Service != w.Condition || got[i].Start != w.Start {
+			t.Fatalf("got %+v", got)
+		}
 	}
+}
+
+func TestDefaultClientMode(t *testing.T) {
+	f := newFakeHost(t)
+	own := &fakeUser{t: t}
+	f.user = func() (userManager, error) { return own, nil }
+	want := func(want state.Mode) {
+		t.Helper()
+		if got := f.defaultClientMode(t.Context()); got != want {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	}
+	want(state.ModeUser)
+	if _, err := f.install(t.Context(), state.RoleClient); err != nil {
+		t.Fatal(err)
+	}
+	want(state.ModeSystem)
+	own.installed = true
+	want(state.ModeUser)
 }
 
 func TestSystemdCondition(t *testing.T) {

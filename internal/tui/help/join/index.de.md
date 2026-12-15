@@ -8,6 +8,12 @@ Der Betreiber eines Relays schickt dir eine Einladung: einen Befehl für das Ter
 
 Dieser Rechner erzeugt einen eigenen Schlüssel, der ihn nie verlässt. Er gehört zu einem Relay.
 
+# Wann der Client läuft
+
+Der Client läuft für dich, ohne Adminrechte: Er startet, wenn du dich anmeldest, und endet, wenn du dich abmeldest. Andere Benutzer dieses Rechners haben eigene Clients. Starte ihn oder halte ihn an mit {set.client}. Schlüssel und Mitgliedschaft bleiben.
+
+Ein Client als Systemdienst arbeitet auch, während niemand angemeldet ist. Ein Administrator richtet ihn mit „qrelay service install client --mode system“ ein.
+
 # Ein weiterer Rechner von dir
 
 Hast du schon andere Rechner im Relay, wartet der neue, bis du ihn auf einem davon bestätigst. Die Einladungen macht der Betreiber, deshalb kannst nur du deinen Rechner von einem fremden unterscheiden:

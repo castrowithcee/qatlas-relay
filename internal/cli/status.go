@@ -20,8 +20,9 @@ import (
 const statusLong = `Show the roles set up on this machine, with the version of their state format.
 
 The mode "user" runs for the signed-in user, the mode "system" as a service of
-the system; the column service then says what that service does. The state of a
-service is readable for its own user and the administrator only; for anyone
+the system. The column service says whether it runs, the column start what starts
+it: "sign-in" of its user, "boot" of the machine, or "manual". The state of a
+service of the system is readable for its own user and the administrator only; for anyone
 else the column error says so.
 
 The column manage says, under Linux, whether you may manage the service. Root
@@ -63,7 +64,7 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 				_, err := fmt.Fprintln(c.OutOrStdout(), "No role is set up on this machine.")
 				return err
 			}
-			list := output.Collection{Columns: []string{"role", "mode", "service", "manage", "format", "database", "error"}}
+			list := output.Collection{Columns: []string{"role", "mode", "service", "start", "manage", "format", "database", "error"}}
 			if program.Format() != output.FormatTable {
 				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
 					"person", "code", "unconfirmed", "waiting_machines",
@@ -113,6 +114,9 @@ func statusRow(i service.RoleInfo) output.Row {
 	}
 	if i.Service != "" {
 		row["service"] = string(i.Service)
+	}
+	if i.Start != "" {
+		row["start"] = string(i.Start)
 	}
 	if i.Access != "" {
 		row["manage"] = i.Access == service.Manage

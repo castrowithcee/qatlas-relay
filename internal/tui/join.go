@@ -21,14 +21,14 @@ const pageStatus kit.TabID = "client-status"
 
 // joiner makes this machine a client of a relay and decides about new machines; tests answer it without a client.
 type joiner interface {
-	Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (joined client.Joined, running bool, err error)
+	Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error)
 	Decide(ctx context.Context, mode state.Mode, op control.Operation, code string) error
 }
 
 // thisClient joins on the machine the interface runs on.
 type thisClient struct{}
 
-func (thisClient) Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (client.Joined, bool, error) {
+func (thisClient) Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error) {
 	return service.Join(ctx, mode, r)
 }
 
@@ -38,9 +38,8 @@ func (thisClient) Decide(ctx context.Context, mode state.Mode, op control.Operat
 
 type (
 	joinedMsg struct {
-		joined  client.Joined
-		running bool
-		err     error
+		joined service.Joined
+		err    error
 	}
 	decidedMsg struct {
 		op  control.Operation
@@ -156,8 +155,8 @@ func (m *model) answerJoin(action kit.ActionID, _ bool) tea.Cmd {
 		j.busy = true
 		src := j.src
 		return func() tea.Msg {
-			joined, running, err := src.Join(context.Background(), mode, r)
-			return joinedMsg{joined, running, err}
+			joined, err := src.Join(context.Background(), mode, r)
+			return joinedMsg{joined, err}
 		}
 	}
 	return nil
@@ -178,7 +177,11 @@ func (m *model) handleJoin(msg tea.Msg) tea.Cmd {
 		}
 		j.form, j.note = nil, m.text.Lookup(textJoinDone, msg.joined.Address)
 		// The page of the client tells the rest, and everything about one that runs.
-		if msg.joined.Unconfirmed && !msg.running {
+		if msg.joined.Idle == nil {
+			break
+		}
+		j.note += "\n\n" + explained(msg.joined.Idle)
+		if msg.joined.Unconfirmed {
 			j.note += "\n\n" + m.text.Lookup(textUnconfirmed, msg.joined.Code)
 		}
 	case decidedMsg:

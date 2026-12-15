@@ -27,6 +27,7 @@ func Run(ctx context.Context, role state.Role, mode state.Mode) error {
 	if mode == state.ModeSystem {
 		return underManager(ctx, work)
 	}
+	leaveConsole()
 	return work(ctx)
 }
 

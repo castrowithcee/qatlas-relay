@@ -95,7 +95,7 @@ func AutoOf(mode state.Mode) (Auto, error) {
 	off, err := isOff(dir)
 	a := Auto{Record: readRecord(dir), On: !off, Mode: mode, Installs: true}
 	if mode == state.ModeUser {
-		a.Installs = canRestart
+		a.Installs = canRestart(context.Background())
 	} else {
 		a.Missing = service.MissesUpdater(context.Background())
 	}
