@@ -4,6 +4,7 @@ param([string]$User, [string]$Password, [string]$Program)
 $ErrorActionPreference = 'Stop'
 $info = New-Object System.Diagnostics.ProcessStartInfo $Program, $env:AS_USER_ARGUMENTS
 $info.UserName = $User
+$info.Domain = $env:COMPUTERNAME
 $info.Password = ConvertTo-SecureString $Password -AsPlainText -Force
 $info.UseShellExecute = $false
 $info.WorkingDirectory = "$env:SystemDrive\"

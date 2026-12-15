@@ -3,6 +3,8 @@
 # Usage: e2e/run.sh [section...]   named sections plus the ones they need; none named runs every section.
 # Runs with an isolated home and on loopback only. Intended to run in CI via `just test-e2e`.
 set -eu
+# No program waits for input that never ends.
+exec </dev/null
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
