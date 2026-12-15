@@ -37,6 +37,15 @@ func ParseRole(s string) (state.Role, error) {
 	return "", &core.Error{Code: output.CodeUsage, Message: "unknown role \"" + s + "\"", NextStep: "Use client or server."}
 }
 
+// ParseMode returns the mode named s.
+func ParseMode(s string) (state.Mode, error) {
+	switch mode := state.Mode(s); mode {
+	case state.ModeUser, state.ModeSystem:
+		return mode, nil
+	}
+	return "", &core.Error{Code: output.CodeUsage, Message: "unknown mode \"" + s + "\"", NextStep: "Use user or system."}
+}
+
 // unit returns the unit file of a role.
 func unit(role state.Role) ([]byte, error) {
 	return unitFiles.ReadFile(path.Join("units", Name(role)+".service"))

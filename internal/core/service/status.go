@@ -10,6 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
@@ -35,6 +36,8 @@ type RoleInfo struct {
 	Service Condition
 	// Access says whether the person who asks may manage the role over its local channel.
 	Access Access
+	// Connection is the connection of a client that runs and answers the person who asks.
+	Connection *client.Status
 }
 
 // Access is empty where no channel answers: for a role without one and for a service that does not run.
@@ -64,6 +67,8 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 			if i.Mode == state.ModeSystem {
 				hasSystem, r.Service = true, h.condition(ctx, role)
 				h.askClient(ctx, &r)
+			} else if role == state.RoleClient {
+				askUserClient(ctx, &r)
 			}
 			out = append(out, r)
 		}
@@ -92,11 +97,26 @@ func (h host) askClient(ctx context.Context, r *RoleInfo) {
 	var refused *core.Error
 	switch {
 	case err == nil:
-		r.Access, r.Format, r.Err = Manage, got.Format, nil
+		r.Access, r.Format, r.Err, r.Connection = Manage, got.Format, nil, &got.Connection
 	case errors.As(err, &refused) && refused.Code == output.CodePermission:
 		r.Access, r.Err = Denied, err
 	default:
 		r.Err = err
+	}
+}
+
+// askUserClient completes r with the answer of the client that runs for the signed-in user. Without an answer it
+// does not run, and r stays as its state says.
+func askUserClient(ctx context.Context, r *RoleInfo) {
+	e, err := control.UserEndpoint()
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	var got control.Status
+	if control.Call(ctx, control.DialUser(e), control.OpStatus, nil, &got) == nil {
+		r.Access, r.Connection = Manage, &got.Connection
 	}
 }
 

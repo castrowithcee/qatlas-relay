@@ -93,19 +93,46 @@ free_ports() { "$standin" ports "$1"; }
 # port_open reports whether something listens on a loopback address.
 port_open() { "$standin" probe "$1"; }
 
-# The two commands behind relay_start. They run the stand-in as long as qrelay has no role to start; the change
-# that adds a role replaces its line here.
-relay_server() { node_start server "$standin" server "$relay_addr"; }
-relay_client() { node_start "$1" "$standin" client "$relay_addr"; }
-
-# relay_start starts a server on a free loopback port, in relay_addr, and the clients client-a and client-b, each
-# with its own home. relay_stop ends all three.
-relay_start() {
-	relay_addr=127.0.0.1:$(free_ports 1)
-	relay_server
+# relay_server and relay_client start the roles of a node with the state that relay_setup and relay_join made.
+relay_server() {
+	node_start server "$qrelay" service run server --mode user
 	wait_for 30 "the server on $relay_addr" port_open "$relay_addr"
-	relay_client client-a
-	relay_client client-b
+}
+relay_client() { node_start "$1" "$qrelay" service run client --mode user; }
+
+# relay_setup prepares a server on a free loopback port, in relay_addr, with its key in relay_key. It starts without the
+# state that an earlier section left.
+relay_setup() {
+	for node in server client-a client-b; do
+		if node_alive "$node"; then fail "$node still runs"; fi
+		rm -rf "${work:?}/nodes/$node"
+	done
+	relay_addr=127.0.0.1:$(free_ports 1)
+	relay_key=$(node_run server "$standin" server-key "$relay_addr") || fail "the server was not prepared"
+}
+
+# relay_join <client> ties a client to the server and prints its key; relay_admit <client> <key> lets it in.
+relay_join() { node_run "$1" "$standin" join "http://$relay_addr" "$relay_key" || fail "$1 was not prepared"; }
+relay_admit() { node_run server "$standin" admit "$2" "$1" || fail "$1 was not admitted"; }
+
+# client_is <client> <phase> [text] reports whether the status of a client names the phase of its connection, and the
+# text as well.
+client_is() {
+	client_status=$(node_run "$1" "$qrelay" --output json status) || return 1
+	case $client_status in *"\"connection\":\"$2\""*"${3:-}"*) ;; *) return 1 ;; esac
+}
+
+# relay_start starts a server and the clients client-a and client-b, each with its own home, and waits until both are
+# connected. relay_stop ends all three.
+relay_start() {
+	relay_setup
+	for client in client-a client-b; do
+		client_key=$(relay_join "$client")
+		relay_admit "$client" "$client_key"
+	done
+	relay_server
+	for client in client-a client-b; do relay_client "$client"; done
+	for client in client-a client-b; do wait_for 30 "$client to connect" client_is "$client" connected; done
 }
 
 relay_stop() {

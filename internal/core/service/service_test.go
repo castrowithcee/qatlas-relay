@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -19,7 +20,11 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
 
 // fakeHost is a host below a temporary folder that records the commands instead of running them.
@@ -306,11 +311,15 @@ func TestServe(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		if role == state.RoleServer {
+			listenAnywhere(t, state.ModeSystem)
+		}
+
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		done := make(chan error, 1)
 		go func() {
-			done <- f.serve(ctx, role)
+			done <- f.serve(ctx, role, state.ModeSystem)
 			// Unblocks the read if the service ended without a message.
 			_ = conn.Close()
 		}()
@@ -334,6 +343,78 @@ func TestServe(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// listenAnywhere makes the server take a free port of loopback.
+func listenAnywhere(t *testing.T, mode state.Mode) {
+	t.Helper()
+	store, err := state.Open(state.RoleServer, mode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	settings, err := server.LoadSettings(t.Context(), store)
+	if err == nil {
+		settings.Listen = "127.0.0.1:0"
+		err = server.SaveSettings(t.Context(), store, settings)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestUserClientTellsItsConnection runs the client for the signed-in user, which works on every system, and asks it
+// over its channel.
+func TestUserClientTellsItsConnection(t *testing.T) {
+	home, err := os.MkdirTemp("", "qrelay") // short, for the path of the socket
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(home)
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_RUNTIME_DIR"} {
+		t.Setenv(name, home)
+	}
+	store, err := state.Open(state.RoleClient, state.ModeUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := protocol.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const address = "http://127.0.0.1:1" // nothing answers there
+	err = client.SaveRelay(t.Context(), store, client.Relay{Address: address, ServerKey: key.Public()})
+	if err := errors.Join(err, store.Close()); err != nil {
+		t.Fatal(err)
+	}
+
+	only := func() RoleInfo {
+		t.Helper()
+		infos, err := Status(t.Context())
+		if err != nil || len(infos) != 1 {
+			t.Fatalf("got %+v, err %v", infos, err)
+		}
+		return infos[0]
+	}
+	if got := only(); got.Connection != nil || got.Err != nil {
+		t.Fatalf("a client that does not run answers: %+v", got)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- Run(ctx, state.RoleClient, state.ModeUser) }()
+	var got RoleInfo
+	testwait.Until(t, 20*time.Second, "the client to tell its problem", func() bool {
+		got = only()
+		return got.Connection != nil && got.Connection.Problem != nil
+	})
+	if got.Access != Manage || got.Connection.Address != address || got.Connection.Problem.Reason != client.Unreachable {
+		t.Fatalf("got %+v with %+v", got, got.Connection)
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }
 

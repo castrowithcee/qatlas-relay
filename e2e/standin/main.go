@@ -1,15 +1,21 @@
-// Command standin supports the scenario: it finds free ports, probes addresses and plays a server and clients
-// that keep one connection open and remember who they are.
+// Command standin supports the scenario: it finds free ports, probes addresses and prepares the state of a server
+// and its clients where no command of qrelay does it yet. The state is that of the signed-in user.
 package main
 
 import (
-	"bufio"
+	"context"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"os"
-	"path/filepath"
 	"strconv"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
 func main() {
@@ -29,14 +35,14 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return c.Close()
-	case len(args) == 2 && args[0] == "server":
-		return server(args[1])
-	case len(args) == 2 && args[0] == "client":
-		return client(args[1])
-	case len(args) == 1 && args[0] == "state":
-		return printState(out)
+	case len(args) == 2 && args[0] == "server-key":
+		return serverKey(args[1], out)
+	case len(args) == 3 && args[0] == "join":
+		return join(args[1], args[2], out)
+	case len(args) == 3 && args[0] == "admit":
+		return admit(args[1], args[2])
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | server <addr> | client <addr> | state")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | server-key <addr> | join <address> <server key> | admit <key> <name>")
 }
 
 // ports holds all listeners until the end, so the printed ports differ.
@@ -58,72 +64,67 @@ func ports(count string, out io.Writer) error {
 	return nil
 }
 
-// server gives every connection its own number and holds it open until the client leaves.
-func server(addr string) error {
-	l, err := net.Listen("tcp", addr)
-	if err != nil {
-		return err
-	}
-	for n := 1; ; n++ {
-		c, err := l.Accept()
+// serverKey makes the state of a server that listens on addr and prints its key.
+func serverKey(addr string, out io.Writer) error {
+	return with(state.RoleServer, func(ctx context.Context, store *state.Store) error {
+		settings, err := server.LoadSettings(ctx, store)
 		if err != nil {
 			return err
 		}
-		go func() {
-			defer c.Close()
-			if _, err := fmt.Fprintf(c, "peer-%d\n", n); err == nil {
-				_, _ = io.Copy(io.Discard, c)
-			}
-		}()
-	}
+		settings.Listen = addr
+		if err := server.SaveSettings(ctx, store, settings); err != nil {
+			return err
+		}
+		return printKey(out, settings.Key.Public())
+	})
 }
 
-// client stores the name the server gives it in its own configuration folder and stays connected.
-func client(addr string) error {
-	c, err := net.Dial("tcp", addr)
+// join ties the client of this home to the relay at address, without an invitation, and prints its key.
+func join(address, key string, out io.Writer) error {
+	return with(state.RoleClient, func(ctx context.Context, store *state.Store) error {
+		k, err := parseKey(key)
+		if err != nil {
+			return err
+		}
+		if err := client.SaveRelay(ctx, store, client.Relay{Address: address, ServerKey: k}); err != nil {
+			return err
+		}
+		own, err := client.MachineKey(ctx, store)
+		if err != nil {
+			return err
+		}
+		return printKey(out, own.Public())
+	})
+}
+
+// admit lets the machine with key into the relay of this home.
+func admit(key, name string) error {
+	return with(state.RoleServer, func(ctx context.Context, store *state.Store) error {
+		k, err := parseKey(key)
+		if err != nil {
+			return err
+		}
+		return server.Admit(ctx, store, k, name, name)
+	})
+}
+
+func with(role state.Role, do func(context.Context, *state.Store) error) error {
+	store, err := state.Open(role, state.ModeUser)
 	if err != nil {
 		return err
 	}
-	defer c.Close()
-	name, err := bufio.NewReader(c).ReadString('\n')
-	if err != nil {
-		return err
-	}
-	path, err := statePath()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	// Rename, so a reader never sees a partly written file.
-	if err := os.WriteFile(path+".new", []byte(name), 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(path+".new", path); err != nil {
-		return err
-	}
-	_, err = io.Copy(io.Discard, c)
+	return errors.Join(do(context.Background(), store), store.Close())
+}
+
+func printKey(out io.Writer, key protocol.PublicKey) error {
+	_, err := fmt.Fprintln(out, hex.EncodeToString(key.Encode()))
 	return err
 }
 
-func statePath() (string, error) {
-	dir, err := os.UserConfigDir()
+func parseKey(s string) (protocol.PublicKey, error) {
+	b, err := hex.DecodeString(s)
 	if err != nil {
-		return "", err
+		return protocol.PublicKey{}, err
 	}
-	return filepath.Join(dir, "standin", "name"), nil
-}
-
-func printState(out io.Writer) error {
-	path, err := statePath()
-	if err != nil {
-		return err
-	}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	_, err = out.Write(b)
-	return err
+	return protocol.ParsePublicKey(b)
 }
