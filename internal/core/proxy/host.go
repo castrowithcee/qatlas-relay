@@ -1,0 +1,179 @@
+// Package proxy finds the reverse proxy that runs on this machine and gives the relay a route in it. It writes a
+// file of its own, changes nothing that is there already, and takes everything back when the proxy does not accept
+// the result.
+package proxy
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+)
+
+// Kind names a reverse proxy by its program.
+type Kind string
+
+const (
+	Caddy   Kind = "caddy"
+	Traefik Kind = "traefik"
+	Nginx   Kind = "nginx"
+)
+
+var kinds = []Kind{Caddy, Traefik, Nginx}
+
+// ParseKind returns the proxy named s; empty stands for whichever runs.
+func ParseKind(s string) (Kind, error) {
+	if s == "" {
+		return "", nil
+	}
+	for _, k := range kinds {
+		if string(k) == s {
+			return k, nil
+		}
+	}
+	return "", &core.Error{Code: output.CodeUsage, Message: "unknown reverse proxy \"" + s + "\"", NextStep: "Use caddy, traefik or nginx."}
+}
+
+// Process is a running program as the kernel shows it.
+type Process struct {
+	PID        int
+	Name       string
+	Executable string
+	Args       []string // without the program itself
+	Env        []string
+	Dir        string
+	UID, GID   uint32
+	Container  string // ID of the Docker container it runs in
+	// Foreign marks a process in a container of another engine.
+	Foreign bool
+}
+
+// Command is a program to run. With As it runs with the user, the environment and the folder of that process, so a
+// proxy reads its configuration as the running one does.
+type Command struct {
+	Argv []string
+	As   *Process
+}
+
+// Host is the machine the package acts on; tests replace it.
+type Host struct {
+	Root      string // prepended to every path, empty outside of tests
+	Run       func(ctx context.Context, c Command) (string, error)
+	Processes func() ([]Process, error)
+}
+
+// ThisHost is the machine qrelay runs on.
+func ThisHost() Host { return Host{Run: run, Processes: processes} }
+
+func (h Host) path(p string) string { return filepath.Join(h.Root, p) }
+
+// run returns what the command printed on both streams, also when it fails.
+func run(ctx context.Context, c Command) (string, error) {
+	cmd := exec.CommandContext(ctx, c.Argv[0], c.Argv[1:]...)
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if c.As != nil {
+		cmd.Env, cmd.Dir = c.As.Env, c.As.Dir
+		runAs(cmd, c.As)
+	}
+	err := cmd.Run()
+	if err != nil {
+		err = fmt.Errorf("%s: %w: %s", strings.Join(c.Argv, " "), err, lastLines(out.String(), 5))
+	}
+	return out.String(), err
+}
+
+func lastLines(s string, n int) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	return strings.Join(lines[max(0, len(lines)-n):], "\n")
+}
+
+// processes lists the proxies that run. It skips what ends meanwhile.
+func processes() ([]Process, error) {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil, err
+	}
+	var out []Process
+	for _, e := range entries {
+		pid, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		dir := filepath.Join("/proc", e.Name())
+		name, err := os.ReadFile(filepath.Join(dir, "comm"))
+		if err != nil || !isProxy(strings.TrimSpace(string(name))) {
+			continue
+		}
+		p, err := readProcess(dir, pid, strings.TrimSpace(string(name)))
+		if err == nil {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+func isProxy(name string) bool {
+	k, err := ParseKind(name)
+	return err == nil && k != ""
+}
+
+func readProcess(dir string, pid int, name string) (Process, error) {
+	p := Process{PID: pid, Name: name}
+	cmdline, err1 := os.ReadFile(filepath.Join(dir, "cmdline"))
+	environ, err2 := os.ReadFile(filepath.Join(dir, "environ"))
+	cgroup, err3 := os.ReadFile(filepath.Join(dir, "cgroup"))
+	status, err4 := os.ReadFile(filepath.Join(dir, "status"))
+	var err5, err6 error
+	p.Executable, err5 = os.Readlink(filepath.Join(dir, "exe"))
+	p.Dir, err6 = os.Readlink(filepath.Join(dir, "cwd"))
+	if err := errors.Join(err1, err2, err3, err4, err5, err6); err != nil {
+		return p, err
+	}
+	// An update may have replaced the file of the running program.
+	p.Executable = strings.TrimSuffix(p.Executable, " (deleted)")
+	p.Args = splitArgs(string(cmdline))
+	p.Env = strings.FieldsFunc(string(environ), func(r rune) bool { return r == 0 })
+	p.UID, p.GID = idOf(string(status), "Uid:"), idOf(string(status), "Gid:")
+	p.Container, p.Foreign = containerOf(string(cgroup))
+	return p, nil
+}
+
+// splitArgs drops the program. nginx replaces its arguments with a title in one piece.
+func splitArgs(cmdline string) []string {
+	args := strings.Split(strings.TrimRight(cmdline, "\x00"), "\x00")
+	if len(args) == 1 && strings.HasPrefix(args[0], "nginx: ") {
+		return strings.Fields(strings.TrimPrefix(args[0], "nginx: "))
+	}
+	return args[1:]
+}
+
+func idOf(status, key string) uint32 {
+	for _, line := range strings.Split(status, "\n") {
+		if f := strings.Fields(line); len(f) > 2 && f[0] == key {
+			id, _ := strconv.ParseUint(f[2], 10, 32) // the effective one
+			return uint32(id)
+		}
+	}
+	return 0
+}
+
+var containerID = regexp.MustCompile(`(docker[-/])?([0-9a-f]{64})`)
+
+func containerOf(cgroup string) (id string, foreign bool) {
+	m := containerID.FindStringSubmatch(cgroup)
+	if m == nil {
+		return "", false
+	}
+	return m[2], m[1] == ""
+}
