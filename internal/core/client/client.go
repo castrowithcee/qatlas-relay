@@ -277,8 +277,8 @@ func (c *Client) takeStreams(ctx context.Context, session *mux.Session) {
 	}
 }
 
-// leaveWhenDraining gives up a connection that takes no new streams, so the client makes another one. Nothing runs
-// over the old one that had to finish first.
+// leaveWhenDraining gives up a connection that takes no new streams, so the client makes another one. Servers announce
+// that only when they close the connection, so this waits for no stream.
 func leaveWhenDraining(session *mux.Session) {
 	<-session.Draining()
 	select {
