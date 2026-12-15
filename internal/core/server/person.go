@@ -25,6 +25,7 @@ type peer struct {
 	member  protocol.MemberID
 	session *mux.Session
 	control *link.Control
+	welcome protocol.Welcome   // without the person of the operator
 	changed chan struct{}      // holds an entry while the client may not know the latest
 	told    map[subject][]byte // the last message about each subject
 }
@@ -67,10 +68,18 @@ func (s *Server) announce(members ...protocol.MemberID) {
 			concerned[o] = true
 		}
 	}
+	s.wake(func(m protocol.MemberID) bool { return everybody || concerned[m] })
+}
+
+// announceAll makes every connected machine learn what changed about who sees whom.
+func (s *Server) announceAll() { s.wake(func(protocol.MemberID) bool { return true }) }
+
+// wake makes the connected machines of the members that concerned picks look for news.
+func (s *Server) wake(concerned func(protocol.MemberID) bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, p := range s.peers {
-		if !everybody && !concerned[p.member] {
+		if !concerned(p.member) {
 			continue
 		}
 		select {
@@ -127,6 +136,7 @@ func (p *person) machine(id protocol.MachineID) *ownMachine {
 // querier is a database or a transaction.
 type querier interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
 const selectPersons = `SELECT members.root, members.name, machines.key, machines.name, machines.links

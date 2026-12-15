@@ -265,11 +265,9 @@ func (s *Server) neededRelease(version protocol.Version) string {
 
 // control sends the state a client starts with and answers its requests until the control stream ends.
 func (s *Server) control(ctx context.Context, p *peer, machine Machine, neededRelease string) error {
-	if err := p.control.Write(&protocol.Welcome{Relay: s.settings.Relay, Operator: s.settings.Operator, Release: s.release,
+	p.welcome = protocol.Welcome{Relay: s.settings.Relay, Operator: s.settings.Operator, Release: s.release,
 		Member: machine.Member, MemberName: machine.MemberName, MachineName: machine.Name, MaxStreams: mux.DefaultMaxStreams,
-		NeededRelease: neededRelease}); err != nil {
-		return err
-	}
+		NeededRelease: neededRelease}
 	if err := s.tell(ctx, p); err != nil {
 		return err
 	}

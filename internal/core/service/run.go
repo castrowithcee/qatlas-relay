@@ -130,6 +130,15 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 		control.OpWithdraw: taking(func(ctx context.Context, id int64) (any, error) {
 			return nil, s.Withdraw(ctx, id)
 		}),
+		control.OpOperator: taking(func(ctx context.Context, person string) (any, error) {
+			return nil, s.SetOperator(ctx, person)
+		}),
+		control.OpGroups:      func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Groups(ctx) },
+		control.OpAddGroup:    taking(s.AddGroup),
+		control.OpChangeGroup: taking(s.ChangeGroup),
+		control.OpRemoveGroup: taking(func(ctx context.Context, name string) (any, error) {
+			return nil, s.RemoveGroup(ctx, name)
+		}),
 		control.OpRights: func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Rights(ctx) },
 		control.OpRevokeRight: taking(func(ctx context.Context, id string) (any, error) {
 			return nil, s.EndRight(ctx, id)
@@ -204,7 +213,7 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 			if c := m.current(); c != nil {
 				return c.Rights(ctx)
 			}
-			return client.Rights{Given: []client.Right{}, Received: []client.Right{}}, nil
+			return client.Rights{Given: []client.Right{}, Received: []client.Right{}, People: []client.Person{}, Groups: []client.Group{}}, nil
 		},
 		control.OpGiveRight:   asking(m, (*client.Client).Give),
 		control.OpRevokeRight: deciding((*client.Client).Revoke),

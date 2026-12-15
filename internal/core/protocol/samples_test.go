@@ -79,6 +79,9 @@ func samples(t testing.TB) map[string]Message {
 			Name: "server"},
 		"endorse": &Endorse{Request: 5, Endorsement: link},
 		"leave":   &Leave{Request: 6, Machine: second.Public().Machine()},
+		"group-seen": &GroupSeen{Group: GroupID{4, 5, 6}, Name: "Family",
+			Members: []MemberID{first.Public().Member(), second.Public().Member()}},
+		"group-gone": &GroupGone{Group: GroupID{4, 5, 6}},
 	}
 }
 

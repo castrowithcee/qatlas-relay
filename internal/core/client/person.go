@@ -107,6 +107,7 @@ func greet(session *mux.Session, own protocol.PublicKey) (greeting, error) {
 	}
 	g.person = person{own: own, id: g.welcome.Member, machines: map[protocol.MachineID]personMachine{}}
 	g.view = newView(own.Machine(), g.welcome.Member)
+	g.view.take(g.welcome)
 	for {
 		m, err := g.control.Read()
 		if err != nil {

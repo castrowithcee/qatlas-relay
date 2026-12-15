@@ -38,6 +38,8 @@ const (
 	TypeEndorseRequest Type = 143
 	TypeEndorse        Type = 144
 	TypeLeave          Type = 145
+	TypeGroupSeen      Type = 146
+	TypeGroupGone      Type = 147
 )
 
 // Message is everything Encode accepts and Decode returns.
@@ -71,6 +73,8 @@ var messages = map[Type]func() Message{
 	TypeEndorseRequest: func() Message { return new(EndorseRequest) },
 	TypeEndorse:        func() Message { return new(Endorse) },
 	TypeLeave:          func() Message { return new(Leave) },
+	TypeGroupSeen:      func() Message { return new(GroupSeen) },
+	TypeGroupGone:      func() Message { return new(GroupGone) },
 }
 
 // UnknownTypeError reports a well framed message of a type this build does not know. On the control stream the
