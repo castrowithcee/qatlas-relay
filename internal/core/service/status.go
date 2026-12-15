@@ -12,6 +12,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -38,6 +39,8 @@ type RoleInfo struct {
 	Access Access
 	// Connection is the connection of a client that runs and answers the person who asks.
 	Connection *client.Status
+	// Server says how a server is reached.
+	Server *server.Config
 }
 
 // Access is empty where no channel answers: for a role without one and for a service that does not run.
@@ -57,6 +60,11 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 		return nil, err
 	}
 	var out []RoleInfo
+	defer func() {
+		for i := range out {
+			out[i].addConfig()
+		}
+	}()
 	for _, role := range roles {
 		hasSystem := false
 		for _, i := range infos {
@@ -82,6 +90,18 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 		}
 	}
 	return out, nil
+}
+
+func (r *RoleInfo) addConfig() {
+	if r.Role != state.RoleServer {
+		return
+	}
+	config, err := server.LoadConfig(r.Mode)
+	if err != nil {
+		r.Err = errors.Join(r.Err, err)
+		return
+	}
+	r.Server = &config
 }
 
 // askClient completes r with the answer of the running client service, which alone reads its state for everyone who

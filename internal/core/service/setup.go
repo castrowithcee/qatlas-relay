@@ -53,6 +53,15 @@ func Remove(ctx context.Context, role state.Role) (string, error) {
 	return h.remove(ctx, role)
 }
 
+// Changeable reports why no service can be set up or removed on this machine by the person who asks, or nil.
+func Changeable() error {
+	_, err := changeable()
+	return err
+}
+
+// IsInstalled reports whether the service of a role is set up.
+func IsInstalled(role state.Role) bool { return thisHost().installed(role) }
+
 // changeable returns this host if a service can be set up or removed on it.
 func changeable() (host, error) {
 	if err := supported(); err != nil {
