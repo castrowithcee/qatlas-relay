@@ -1,6 +1,7 @@
 package client_test
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -51,6 +52,8 @@ func (p *party) start() {
 	p.Client = client.New(r, p.key, "v0.1.0")
 	p.SetPause(briefly)
 	p.Store = p.store
+	p.Names = func(ctx context.Context) ([]string, error) { return shares.Names(ctx, p.store) }
+	p.Streams = (&shares.Host{Store: p.store, Local: e2e.Local{Key: p.key, Release: "v0.1.0"}, Proof: p.Proof, Allow: p.Allow}).Serve
 	p.stop = run(p.t, p.Client)
 	waitPhase(p.t, p.Client, client.Connected)
 }
@@ -266,6 +269,7 @@ func TestRightsOfSeveralMachines(t *testing.T) {
 	bob.waitRights("the right of the laptop to go", received(0))
 	phone.waitRights("the right of the phone", received(1))
 	// The owner sees no other machine of the person than the one with the right.
+	testwait.Until(t, wait, "Ada to see the laptop no more", func() bool { return !ada.Sees(bob.key.Public().Machine()) })
 	_, err = ada.Give(t.Context(), client.GiveRequest{Service: "ssh", Person: "Bob", Only: true, Machine: "laptop"})
 	wantCode(t, err, output.CodeNotFound)
 	ada.give(client.GiveRequest{Person: "Bob"})
