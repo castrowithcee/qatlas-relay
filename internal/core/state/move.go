@@ -1,0 +1,156 @@
+package state
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// movedFiles are what a role needs to go on in another folder. The second one holds changes that a role which was
+// killed left out of its database. The log belongs to the database: it names the transitions that were made.
+var movedFiles = []string{dbFile, dbFile + "-wal", filepath.Join("transitions", "log.json")}
+
+const replacedPrefix = "replaced-"
+
+// Copy copies the state of a role that does not run to the folder to, which must hold none. An administrator copies from
+// and to folders of others, so it follows no link out of them, and the copies belong to the owner of their folder.
+func Copy(from, to string) error {
+	source, err := os.OpenRoot(from)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	if err := os.MkdirAll(to, 0o700); err != nil {
+		return err
+	}
+	target, err := os.OpenRoot(to)
+	if err != nil {
+		return err
+	}
+	defer target.Close()
+	for _, name := range movedFiles {
+		err := copyFile(source, target, name)
+		if errors.Is(err, fs.ErrNotExist) && name != dbFile {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("copy %s from %s to %s: %w", name, from, to, err)
+		}
+	}
+	return nil
+}
+
+func copyFile(source, target *os.Root, name string) error {
+	before, err := source.Lstat(name)
+	if err != nil {
+		return err
+	}
+	if !before.Mode().IsRegular() {
+		return errors.New("it is no file")
+	}
+	in, err := source.Open(name)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	if opened, err := in.Stat(); err != nil || !os.SameFile(before, opened) {
+		return errors.Join(errors.New("it was replaced"), err)
+	}
+	if dir := filepath.Dir(name); dir != "." {
+		if err := target.Mkdir(dir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
+			return err
+		}
+		if err := ownLikeFolder(target, dir); err != nil {
+			return err
+		}
+	}
+	out, err := target.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	if err := errors.Join(err, out.Sync(), out.Close()); err != nil {
+		return err
+	}
+	return ownLikeFolder(target, name)
+}
+
+// SetAside moves a state that an earlier role left in dir into a folder of its own there, because it holds the key of
+// another machine.
+func SetAside(dir string) error {
+	root, names, err := contents(dir)
+	if root == nil || err != nil {
+		return err
+	}
+	defer root.Close()
+	if _, err := root.Lstat(dbFile); err != nil {
+		return eraseAll(root, names) // rests without a key
+	}
+	aside := replacedPrefix + time.Now().UTC().Format("20060102T150405.000000000")
+	if err := root.Mkdir(aside, 0o700); err != nil {
+		return err
+	}
+	if err := ownLikeFolder(root, aside); err != nil {
+		return err
+	}
+	for _, name := range names {
+		if err := root.Rename(name, filepath.Join(aside, name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Erase deletes the state in dir and its backups. What SetAside kept stays.
+func Erase(dir string) error {
+	root, names, err := contents(dir)
+	if root == nil || err != nil {
+		return err
+	}
+	defer root.Close()
+	return eraseAll(root, names)
+}
+
+func eraseAll(root *os.Root, names []string) error {
+	var errs []error
+	for _, name := range names {
+		errs = append(errs, root.RemoveAll(name))
+	}
+	return errors.Join(errs...)
+}
+
+// contents opens dir and lists what belongs to the state in it. The folder is nil where there is none.
+func contents(dir string) (*os.Root, []string, error) {
+	root, err := os.OpenRoot(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	entries, err := fs.ReadDir(root.FS(), ".")
+	if err != nil {
+		return nil, nil, errors.Join(err, root.Close())
+	}
+	var names []string
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), replacedPrefix) {
+			names = append(names, e.Name())
+		}
+	}
+	return root, names, nil
+}
+
+// Exists reports whether dir holds the state of a role.
+func Exists(dir string) (bool, error) {
+	_, err := os.Lstat(filepath.Join(dir, dbFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}

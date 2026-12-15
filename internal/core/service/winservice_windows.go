@@ -68,6 +68,11 @@ func (h services) install(ctx context.Context, role state.Role) (Installed, erro
 	if err := winservice.Install(ctx, definition(role), own); err != nil {
 		return Installed{}, err
 	}
+	if h.beforeStart != nil {
+		if err := h.beforeStart(); err != nil {
+			return Installed{}, err
+		}
+	}
 	err = restartOnFailure(role)
 	if err == nil {
 		err = winservice.Start(ctx, definition(role))

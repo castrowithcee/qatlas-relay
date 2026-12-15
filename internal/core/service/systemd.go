@@ -76,6 +76,11 @@ func (h systemd) install(ctx context.Context, role state.Role) (Installed, error
 	if err != nil {
 		return Installed{}, err
 	}
+	if h.beforeStart != nil {
+		if err := h.beforeStart(); err != nil {
+			return Installed{}, err
+		}
+	}
 	// restart instead of start, so a running service takes over the new unit and program.
 	for _, args := range [][]string{{"daemon-reload"}, {"enable", "--quiet", name}, {"restart", name}} {
 		if args[0] == "restart" {

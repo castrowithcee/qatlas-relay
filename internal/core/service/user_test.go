@@ -23,6 +23,7 @@ type fakeUser struct {
 	stop      func() // nil while the client does not run
 	starts    int
 	fail      error
+	onRemove  func()
 	silent    bool // the client runs, but does not answer this program
 }
 
@@ -40,6 +41,7 @@ func (f *fakeUser) Restart(context.Context) error {
 	f.end()
 	if f.silent {
 		f.starts++
+		f.stop = func() {}
 		return nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -66,6 +68,9 @@ func (f *fakeUser) end() {
 func (f *fakeUser) Remove(context.Context) error {
 	f.end()
 	f.installed = false
+	if f.onRemove != nil {
+		f.onRemove()
+	}
 	return nil
 }
 
