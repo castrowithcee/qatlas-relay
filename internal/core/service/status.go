@@ -2,9 +2,15 @@ package service
 
 import (
 	"context"
+	"errors"
 	"runtime"
 	"strings"
+	"time"
 
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -27,7 +33,17 @@ type RoleInfo struct {
 	state.Info
 	// Service is empty for a role that runs for the signed-in user.
 	Service Condition
+	// Access says whether the person who asks may manage the role over its local channel.
+	Access Access
 }
+
+// Access is empty where no channel answers: for a role without one and for a service that does not run.
+type Access string
+
+const (
+	Manage Access = "manage"
+	Denied Access = "denied"
+)
 
 // Status lists the roles of this machine: those with a state and those with a service.
 func Status(ctx context.Context) ([]RoleInfo, error) { return thisHost().status(ctx) }
@@ -47,6 +63,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 			r := RoleInfo{Info: i}
 			if i.Mode == state.ModeSystem {
 				hasSystem, r.Service = true, h.condition(ctx, role)
+				h.askClient(ctx, &r)
 			}
 			out = append(out, r)
 		}
@@ -54,10 +71,33 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 			continue
 		}
 		if c := h.condition(ctx, role); c != NotInstalled {
-			out = append(out, RoleInfo{Info: state.Info{Role: role, Mode: state.ModeSystem}, Service: c})
+			r := RoleInfo{Info: state.Info{Role: role, Mode: state.ModeSystem}, Service: c}
+			h.askClient(ctx, &r)
+			out = append(out, r)
 		}
 	}
 	return out, nil
+}
+
+// askClient completes r with the answer of the running client service, which alone reads its state for everyone who
+// may manage it.
+func (h host) askClient(ctx context.Context, r *RoleInfo) {
+	if r.Role != state.RoleClient || r.Service != Running {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	var got control.Status
+	err := control.Call(ctx, control.DialService(h.endpoint), control.OpStatus, nil, &got)
+	var refused *core.Error
+	switch {
+	case err == nil:
+		r.Access, r.Format, r.Err = Manage, got.Format, nil
+	case errors.As(err, &refused) && refused.Code == output.CodePermission:
+		r.Access, r.Err = Denied, err
+	default:
+		r.Err = err
+	}
 }
 
 func (h host) installed(role state.Role) bool {

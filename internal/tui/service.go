@@ -9,6 +9,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
@@ -49,14 +50,21 @@ func rolesOf(infos []service.RoleInfo) []state.Role {
 	return roles
 }
 
-// serviceText is the line about the system service on the page that shows how a role runs.
+// serviceText tells about the system service on the page that shows how a role runs.
 func (m *model) serviceText(p page) string {
 	if p.id != "client-status" && p.id != "server-operation" {
 		return ""
 	}
 	for _, i := range m.infos {
 		if i.Role == p.role && i.Service != "" {
-			return "\n\n" + m.text.Lookup(textService, m.text.Lookup(conditionText(i.Service)))
+			text := "\n\n" + m.text.Lookup(textService, m.text.Lookup(conditionText(i.Service)))
+			switch i.Access {
+			case service.Manage:
+				text += "\n" + m.text.Lookup(textManage)
+			case service.Denied:
+				text += "\n" + m.text.Lookup(textManageDenied, control.Group, control.JoinCommand)
+			}
+			return text
 		}
 	}
 	return ""

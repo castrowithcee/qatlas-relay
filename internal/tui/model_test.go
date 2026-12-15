@@ -36,7 +36,8 @@ func modelIn(t *testing.T, dir string, roles []state.Role) *model {
 	t.Helper()
 	var infos []service.RoleInfo
 	for _, r := range roles {
-		infos = append(infos, service.RoleInfo{Info: state.Info{Role: r, Mode: state.ModeSystem}, Service: service.Running})
+		infos = append(infos, service.RoleInfo{Info: state.Info{Role: r, Mode: state.ModeSystem}, Service: service.Running,
+			Access: map[state.Role]service.Access{state.RoleClient: service.Manage}[r]})
 	}
 	m, err := newModel(dir, infos, kit.ProfileNone, kit.CharsetUnicode)
 	if err != nil {
@@ -258,6 +259,12 @@ func TestServiceFollowsTheMachine(t *testing.T) {
 	}
 	if !strings.Contains(m.view, "System service: failed") {
 		t.Fatalf("the status did not change:\n%s", ansi.Strip(m.view))
+	}
+	for access, want := range map[service.Access]string{service.Manage: "You may manage", service.Denied: "sudo usermod -aG qrelay"} {
+		info.Access = access
+		if m.Update(statusMsg{infos: []service.RoleInfo{info}}); !strings.Contains(m.view, want) {
+			t.Fatalf("%s: %q is missing:\n%s", access, want, ansi.Strip(m.view))
+		}
 	}
 	m.Update(statusMsg{infos: []service.RoleInfo{{Info: state.Info{Role: state.RoleClient, Mode: state.ModeUser}}}})
 	if strings.Contains(m.view, "System service") {

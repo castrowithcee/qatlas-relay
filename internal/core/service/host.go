@@ -8,9 +8,12 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"path/filepath"
 
+	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -21,11 +24,16 @@ type host struct {
 	euid       func() int
 	executable func() (string, error)
 	lookup     func(name string) (*user.User, error)
+	endpoint   localipc.ServiceEndpoint // channel of the client service
 }
 
 func thisHost() host {
-	return host{root: os.Getenv(state.RootEnv), run: runCommand, euid: os.Geteuid, executable: os.Executable,
-		lookup: user.Lookup}
+	h := host{root: os.Getenv(state.RootEnv), run: runCommand, euid: os.Geteuid, executable: os.Executable,
+		lookup: user.Lookup, endpoint: control.ServiceEndpoint()}
+	if h.root != "" {
+		h.endpoint.Dir = filepath.Join(h.root, h.endpoint.Dir)
+	}
+	return h
 }
 
 func runCommand(ctx context.Context, name string, args ...string) (string, error) {

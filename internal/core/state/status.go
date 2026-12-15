@@ -62,8 +62,15 @@ func readFormat(ctx context.Context, path string, role Role) (int, error) {
 	if err := checkRole(ctx, db, role); err != nil {
 		return 0, err
 	}
+	return formatOf(ctx, db)
+}
+
+// Format is the version of the database format, the number of its newest migration.
+func (s *Store) Format(ctx context.Context) (int, error) { return formatOf(ctx, s.SQL()) }
+
+func formatOf(ctx context.Context, db *sql.DB) (int, error) {
 	var version int
-	err = db.QueryRowContext(ctx, "SELECT max(version) FROM schema_migrations").Scan(&version)
+	err := db.QueryRowContext(ctx, "SELECT max(version) FROM schema_migrations").Scan(&version)
 	return version, err
 }
 
