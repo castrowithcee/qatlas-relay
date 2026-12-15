@@ -2,7 +2,7 @@
 title: About Qatlas Relay
 order: 1
 keywords: [relay, client, server, role, pages]
-screens: [start, client-status, client-shares, client-rights, server-members, server-groups, server-connections, server-operation]
+screens: [start, client-status, client-rights, server-members, server-groups, server-connections, server-operation]
 ---
 # Pages
 
