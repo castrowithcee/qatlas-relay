@@ -1,0 +1,143 @@
+package shares
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"io"
+	"net"
+	"sync"
+	"time"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/e2e"
+	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+// dialTimeout bounds the connection to a service of this machine.
+const dialTimeout = 10 * time.Second
+
+// Host connects the streams that other machines open with the shared services of this one. It decides by what this
+// machine knows and what the other client proves; the word of the server opens nothing.
+type Host struct {
+	Store *state.Store
+	Local e2e.Local
+	// Allow says whether a machine may reach a service. Without it nobody may.
+	Allow func(ctx context.Context, peer e2e.Peer, service string) (bool, error)
+}
+
+// Serve takes the streams of session until it ends or ctx does.
+func (h *Host) Serve(ctx context.Context, session *mux.Session) {
+	var open sync.WaitGroup
+	defer open.Wait()
+	for {
+		st, err := session.Accept(ctx)
+		if err != nil {
+			return
+		}
+		open.Go(func() { h.handle(ctx, st) })
+	}
+}
+
+func (h *Host) handle(ctx context.Context, st *mux.Stream) {
+	defer context.AfterFunc(ctx, func() { st.Reset(protocol.CodeShutdown) })()
+	m, err := protocol.Decode(st.Body())
+	request, ok := m.(*protocol.OpenService)
+	if err != nil || !ok {
+		st.Reset(protocol.CodeProtocol)
+		return
+	}
+	var service *net.TCPConn
+	conn, err := e2e.Accept(st, h.Local, st.Kind(), request.Service, request.From, func(peer e2e.Peer) (code protocol.Code) {
+		service, code = h.connect(ctx, peer, request.Service)
+		return code
+	})
+	if err != nil {
+		return // the other client has its answer
+	}
+	join(conn, service)
+}
+
+// connect reaches the service for peer, or returns the code of the refusal. A missing right and a missing service
+// look the same from outside.
+func (h *Host) connect(ctx context.Context, peer e2e.Peer, name string) (*net.TCPConn, protocol.Code) {
+	if h.Allow == nil {
+		return nil, protocol.CodeRefused
+	}
+	allowed, err := h.Allow(ctx, peer, name)
+	if err != nil {
+		return nil, protocol.CodeInternal
+	}
+	target, shared, err := find(ctx, h.Store, name)
+	switch {
+	case err != nil:
+		return nil, protocol.CodeInternal
+	case !allowed || !shared:
+		return nil, protocol.CodeRefused
+	}
+	conn, err := dial(ctx, target)
+	if err != nil {
+		return nil, protocol.CodeUnreachable
+	}
+	return conn, 0
+}
+
+// dial connects to a target. It checks the address again, because this machine may have lost it to another one.
+func dial(ctx context.Context, target string) (*net.TCPConn, error) {
+	target, err := cleanTarget(target)
+	if err != nil {
+		return nil, err
+	}
+	host, port, err := net.SplitHostPort(target)
+	if err != nil {
+		return nil, err
+	}
+	addresses := []string{host}
+	if host == localhost {
+		addresses = []string{"127.0.0.1", "::1"}
+	}
+	d := net.Dialer{Timeout: dialTimeout}
+	var conn net.Conn
+	for _, a := range addresses {
+		if conn, err = d.DialContext(ctx, "tcp", net.JoinHostPort(a, port)); err == nil {
+			return conn.(*net.TCPConn), nil
+		}
+	}
+	return nil, err
+}
+
+// join passes data both ways until both directions ended. A stream that was cut resets the connection, so the
+// service never takes cut data for complete, and the other way round.
+func join(conn *e2e.Conn, service *net.TCPConn) {
+	abort := func() {
+		_ = service.SetLinger(0)
+		_ = service.Close()
+		_ = conn.Close()
+	}
+	pass := func(dst interface {
+		io.Writer
+		CloseWrite() error
+	}, src io.Reader) {
+		if _, err := io.Copy(dst, src); err != nil {
+			abort()
+			return
+		}
+		// Where this fails the other end is gone, and the other direction notices that.
+		_ = dst.CloseWrite()
+	}
+	var both sync.WaitGroup
+	both.Go(func() { pass(service, conn) })
+	both.Go(func() { pass(conn, service) })
+	both.Wait()
+	_ = service.Close()
+}
+
+// find returns the target shared as name.
+func find(ctx context.Context, store *state.Store, name string) (target string, ok bool, err error) {
+	err = store.SQL().QueryRowContext(ctx, "SELECT target FROM shares WHERE name = ?", name).Scan(&target)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return target, err == nil, err
+}
