@@ -6,6 +6,7 @@ require (
 	charm.land/bubbletea/v2 v2.3.0
 	github.com/castrowithcee/qatlas-kit v0.42.0
 	github.com/charmbracelet/x/ansi v0.12.0
+	github.com/coder/websocket v1.8.16
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	golang.org/x/crypto v0.61.0

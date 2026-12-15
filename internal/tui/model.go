@@ -317,7 +317,7 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.updatesPage(room)
 	} else {
 		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.text.Lookup(p.text)+m.serviceText(p), room.Width)
+		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p), room.Width)
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, inside...)

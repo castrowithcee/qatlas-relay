@@ -21,6 +21,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
@@ -309,11 +310,15 @@ func TestServe(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		if role == state.RoleServer {
+			listenAnywhere(t, state.ModeSystem)
+		}
+
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		done := make(chan error, 1)
 		go func() {
-			done <- f.serve(ctx, role)
+			done <- f.serve(ctx, role, state.ModeSystem)
 			// Unblocks the read if the service ended without a message.
 			_ = conn.Close()
 		}()
@@ -337,6 +342,24 @@ func TestServe(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// listenAnywhere makes the server take a free port of loopback.
+func listenAnywhere(t *testing.T, mode state.Mode) {
+	t.Helper()
+	store, err := state.Open(state.RoleServer, mode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	settings, err := server.LoadSettings(t.Context(), store)
+	if err == nil {
+		settings.Listen = "127.0.0.1:0"
+		err = server.SaveSettings(t.Context(), store, settings)
+	}
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

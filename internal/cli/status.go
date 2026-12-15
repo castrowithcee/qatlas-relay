@@ -11,6 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 )
@@ -29,7 +30,12 @@ else the column error says so.
 The column manage says, under Linux, whether you may manage the client service.
 Root may, and every member of the group ` + control.Group + `. Join it and sign in again:
 
-  ` + control.JoinCommand,
+  ` + control.JoinCommand + `
+
+For a running client it also tells whether the client is connected to its
+relay, why not, and which release is needed when the versions do not fit. The
+JSON output has this in the columns connection, relay, problem and
+needed_release.`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			infos, err := service.Status(c.Context())
 			if err != nil {
@@ -40,30 +46,44 @@ Root may, and every member of the group ` + control.Group + `. Join it and sign 
 				return err
 			}
 			list := output.Collection{Columns: []string{"role", "mode", "service", "manage", "format", "database", "error"}}
+			if program.Format() != output.FormatTable {
+				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release")
+			}
 			for _, i := range infos {
-				row := output.Row{"role": string(i.Role), "mode": string(i.Mode)}
-				if i.Database != "" {
-					row["database"] = i.Database
-				}
-				if i.Err != nil {
-					row["error"] = i.Err.Error()
-				} else if i.Database != "" {
-					row["format"] = int64(i.Format)
-				}
-				if i.Service != "" {
-					row["service"] = string(i.Service)
-				}
-				if i.Access != "" {
-					row["manage"] = i.Access == service.Manage
+				row := statusRow(i)
+				if program.Format() != output.FormatTable {
+					addConnection(row, i.Connection)
 				}
 				list.Rows = append(list.Rows, row)
 			}
 			if err := output.Encode(c.OutOrStdout(), program.Format(), list); err != nil || program.Format() != output.FormatTable {
 				return err
 			}
-			return writeRefusals(c.OutOrStdout(), infos)
+			if err := writeRefusals(c.OutOrStdout(), infos); err != nil {
+				return err
+			}
+			return writeConnections(c.OutOrStdout(), infos)
 		},
 	}
+}
+
+func statusRow(i service.RoleInfo) output.Row {
+	row := output.Row{"role": string(i.Role), "mode": string(i.Mode)}
+	if i.Database != "" {
+		row["database"] = i.Database
+	}
+	if i.Err != nil {
+		row["error"] = i.Err.Error()
+	} else if i.Database != "" {
+		row["format"] = int64(i.Format)
+	}
+	if i.Service != "" {
+		row["service"] = string(i.Service)
+	}
+	if i.Access != "" {
+		row["manage"] = i.Access == service.Manage
+	}
+	return row
 }
 
 // writeRefusals tells a person what to do where the client service refused them.
@@ -74,6 +94,51 @@ func writeRefusals(w io.Writer, infos []service.RoleInfo) error {
 			if _, err := fmt.Fprintf(w, "\nYou may not manage the client service. %s\n", e.NextStep); err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+func addConnection(row output.Row, s *client.Status) {
+	if s == nil {
+		return
+	}
+	row["connection"] = string(s.Phase)
+	if s.Address != "" {
+		row["relay"] = s.Address
+	}
+	if s.Problem != nil {
+		row["problem"] = string(s.Problem.Reason)
+		if s.Problem.Release != "" {
+			row["needed_release"] = s.Problem.Release
+		}
+	}
+}
+
+// writeConnections tells a person about the connection of each running client.
+func writeConnections(w io.Writer, infos []service.RoleInfo) error {
+	for _, i := range infos {
+		s := i.Connection
+		if s == nil {
+			continue
+		}
+		text := "This client belongs to no relay yet."
+		switch s.Phase {
+		case client.Connected:
+			text = fmt.Sprintf("The client is connected to %s at %s.", s.Relay, s.Address)
+		case client.Connecting:
+			text = fmt.Sprintf("The client is connecting to %s.", s.Address)
+		case client.Waiting, client.Removed:
+			text = fmt.Sprintf("The client is not connected to %s.", s.Address)
+		}
+		if s.Problem != nil {
+			text += "\n" + s.Problem.String()
+		}
+		if s.Retry != nil {
+			text += "\nIt tries again at " + s.Retry.Local().Format("15:04:05") + "."
+		}
+		if _, err := fmt.Fprintf(w, "\n%s\n", text); err != nil {
+			return err
 		}
 	}
 	return nil
