@@ -109,6 +109,8 @@ jobs:
           cache: true
       - name: Install just
         run: sudo apt-get update -q && sudo apt-get install -y -q just
+      - name: Install Caddy
+        run: sudo apt-get install -y -q caddy
       - name: Dependencies
         run: go mod download
       - name: Scenario

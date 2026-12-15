@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Auf diesem Rechner ist noch keine Rolle eingerichtet.                         
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Client║ ⚠ Diesen Rechner als Server des Relays unter relay.example   ║i, die  
+  du aus║   einrichten?                                                ║        
+        ║                                                              ║        
+  Server║ Er vermittelt die Verbindungen aller Mitglieder. Port 443    ║        
+  verbin║ bleibt bei caddy, dort entsteht eine Route:                  ║        
+        ║ Neue Datei /etc/caddy/qrelay.caddy:                          ║        
+  Die me║   relay.example {                                            ║        
+        ║     reverse_proxy 127.0.0.1:4480                             ║        
+        ║   }                                                          ║        
+        ║                                                              ║        
+        ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
+        ║ enter Server einrichten  esc Abbrechen                       ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  

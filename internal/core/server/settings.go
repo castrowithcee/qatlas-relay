@@ -5,85 +5,41 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/netip"
-	"strings"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
-// Settings say who this server is and where it listens.
+// Settings say who this server is and how it is reached.
 type Settings struct {
-	Key      protocol.PrivateKey
-	Relay    string // name of the relay
-	Operator string // name of the person who runs it
-	Listen   string // address of the listener
-	// Proxies are the networks of the reverse proxy in front of the server. Only its word about the source of a
-	// connection counts.
-	Proxies []netip.Prefix
+	Key protocol.PrivateKey
+	Config
 }
 
-// defaults make a server that only this machine reaches, for a reverse proxy on it.
-func defaults() Settings {
-	return Settings{Relay: "Qatlas Relay", Operator: "Operator", Listen: "127.0.0.1:4480",
-		Proxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}}
-}
-
-// LoadSettings returns the settings in store. The first call makes the key of the server.
-func LoadSettings(ctx context.Context, store *state.Store) (Settings, error) {
-	var out Settings
-	err := store.Write(ctx, func(tx state.Tx) error {
-		var err error
-		out, err = readSettings(ctx, tx)
+// LoadSettings returns the key in store, which the first call makes, and the configuration of the server.
+func LoadSettings(ctx context.Context, store *state.Store, mode state.Mode) (Settings, error) {
+	config, err := LoadConfig(mode)
+	if err != nil {
+		return Settings{}, err
+	}
+	out := Settings{Config: config}
+	err = store.Write(ctx, func(tx state.Tx) error {
+		var b []byte
+		err := tx.QueryRowContext(ctx, "SELECT key FROM server").Scan(&b)
+		if err == nil {
+			out.Key, err = protocol.ParsePrivateKey(b)
+			return err
+		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		out = defaults()
 		if out.Key, err = protocol.GenerateKey(); err != nil {
 			return err
 		}
-		return writeSettings(ctx, tx, out)
+		_, err = tx.ExecContext(ctx, "INSERT INTO server (id, key) VALUES (1, ?)", out.Key.Encode())
+		return err
 	})
 	return out, err
-}
-
-// SaveSettings replaces the settings in store. They take effect with the next start.
-func SaveSettings(ctx context.Context, store *state.Store, s Settings) error {
-	return store.Write(ctx, func(tx state.Tx) error { return writeSettings(ctx, tx, s) })
-}
-
-func readSettings(ctx context.Context, tx state.Tx) (Settings, error) {
-	var s Settings
-	var key []byte
-	var proxies string
-	err := tx.QueryRowContext(ctx, "SELECT key, relay, operator, listen, proxies FROM server").
-		Scan(&key, &s.Relay, &s.Operator, &s.Listen, &proxies)
-	if err != nil {
-		return s, err
-	}
-	if s.Key, err = protocol.ParsePrivateKey(key); err != nil {
-		return s, err
-	}
-	for _, p := range strings.Fields(proxies) {
-		prefix, err := netip.ParsePrefix(p)
-		if err != nil {
-			return s, err
-		}
-		s.Proxies = append(s.Proxies, prefix)
-	}
-	return s, nil
-}
-
-func writeSettings(ctx context.Context, tx state.Tx, s Settings) error {
-	var proxies []string
-	for _, p := range s.Proxies {
-		proxies = append(proxies, p.String())
-	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO server (id, key, relay, operator, listen, proxies) VALUES (1, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET key = excluded.key, relay = excluded.relay, operator = excluded.operator,
-		listen = excluded.listen, proxies = excluded.proxies`,
-		s.Key.Encode(), s.Relay, s.Operator, s.Listen, strings.Join(proxies, " "))
-	return err
 }
 
 // Machine is an admitted machine with the person it belongs to.

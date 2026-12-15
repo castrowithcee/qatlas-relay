@@ -8,6 +8,7 @@ Qatlas Relay verbindet Rechner, die sich gegenseitig nicht erreichen, über eine
 
 - Öffne eine Seite mit einem Klick oder mit ihrer Nummer ({page}), oder gehe mit {left} und {right} durch die Seiten.
 - Wechsle die Farben mit {set.theme} und die Sprache mit {set.language}, oder klicke oben darauf. Beides gilt für dieses Gerät.
+- Richte diesen Rechner mit {set.server} als Server ein. Das braucht Adminrechte und fragt, bevor es etwas ändert.
 - Beende mit {quit}.
 
 # Rollen

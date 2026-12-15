@@ -33,6 +33,7 @@ func Run(out io.Writer, environ []string) error {
 		return err
 	}
 	m.load, m.updates.src = service.Status, update.New(host)
+	m.setup.src = thisServer{}
 	filter := kit.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))
 	filter.Attach(program.Send)

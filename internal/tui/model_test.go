@@ -43,7 +43,7 @@ func modelIn(t *testing.T, dir string, roles []state.Role) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.updates.src = newFakeUpdater()
+	m.updates.src, m.setup.src = newFakeUpdater(), &fakeSetup{}
 	m.Update(tea.WindowSizeMsg{Width: testWidth, Height: testHeight})
 	return m
 }
