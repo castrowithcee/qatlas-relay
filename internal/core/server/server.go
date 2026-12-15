@@ -32,6 +32,8 @@ type Server struct {
 	Versions protocol.Range
 	// KeepFrom is empty for protocol.KeepFrom; only tests play another release.
 	KeepFrom protocol.Version
+	// Local allows invitations to a server that has no domain and that only this machine reaches.
+	Local bool
 	// Gate counts the streams that run through the server, if it is not nil.
 	Gate mux.Gate
 
@@ -41,14 +43,14 @@ type Server struct {
 	brake    *brake
 
 	mu       sync.Mutex
-	peers    map[protocol.MachineID]*mux.Session // the newest connection of each machine
-	stopping bool                                // no connection joins open any more
+	peers    map[protocol.MachineID]*peer // the newest connection of each machine
+	stopping bool                         // no connection joins open any more
 	open     sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*mux.Session{}}
+	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}}
 }
 
 // Serve takes connections on l until ctx ends, and closes l. With a TLS configuration it speaks HTTPS itself,
@@ -126,6 +128,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		conn.Refuse(code)
 		return
 	}
+	if res.Peer.Intent == protocol.IntentJoin {
+		s.join(ctx, conn, source, res.Peer.Key)
+		return
+	}
 	cancel()
 	leave()
 	s.attend(r.Context(), conn, res, machine)
@@ -177,17 +183,17 @@ func (s *Server) source(r *http.Request) string {
 	return addr.String()
 }
 
-// judge decides about a client that has proven its key. A code other than 0 turns it away.
+// judge decides about a client that has proven its key. A code other than 0 turns it away. One that wants to join
+// has no machine yet.
 func (s *Server) judge(ctx context.Context, source string, peer protocol.Identity) (Machine, protocol.Code) {
 	key := string(peer.Key.Encode())
 	switch {
-	case peer.Intent == protocol.IntentJoin:
-		s.brake.failSource(source)
-		return Machine{}, protocol.CodeInvitation // there are no invitations to redeem
-	case peer.Intent != protocol.IntentLogin:
+	case peer.Intent != protocol.IntentLogin && peer.Intent != protocol.IntentJoin:
 		return Machine{}, protocol.CodeProtocol
 	case s.brake.keyBlocked(key):
 		return Machine{}, protocol.CodeSlowDown
+	case peer.Intent == protocol.IntentJoin:
+		return Machine{}, 0
 	}
 	machine, ok, err := Admitted(ctx, s.store, peer.Key)
 	if err != nil {
@@ -207,7 +213,8 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()
-	defer s.register(res.Peer.Key.Machine(), session)()
+	p := &peer{id: res.Peer.Key.Machine(), member: machine.Member, session: session, changed: make(chan struct{}, 1)}
+	defer s.register(p)()
 
 	opening, cancel := context.WithTimeout(ctx, link.HandshakeTimeout)
 	stream, err := session.Accept(opening)
@@ -221,31 +228,12 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 		return
 	}
 	go refuseStreams(session)
-	if err := s.control(ctx, link.NewControl(stream), res.Peer.Key.Machine(), machine, s.neededRelease(res.Version)); errors.Is(err, protocol.ErrMalformed) {
+	p.control = link.NewControl(stream)
+	switch err := s.control(ctx, p, machine, s.neededRelease(res.Version)); {
+	case errors.Is(err, protocol.ErrMalformed):
 		session.Close(protocol.CodeProtocol)
-	}
-}
-
-// register makes session the connection of the machine and ends an older one, unless that one only finishes its
-// streams. The returned function undoes it.
-func (s *Server) register(id protocol.MachineID, session *mux.Session) func() {
-	s.mu.Lock()
-	old := s.peers[id]
-	s.peers[id] = session
-	s.mu.Unlock()
-	if old != nil {
-		select {
-		case <-old.Draining():
-		default:
-			old.Close(protocol.CodeReplaced)
-		}
-	}
-	return func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if s.peers[id] == session {
-			delete(s.peers, id)
-		}
+	case errors.Is(err, errGone):
+		session.Close(protocol.CodeRemoved)
 	}
 }
 
@@ -275,33 +263,68 @@ func (s *Server) neededRelease(version protocol.Version) string {
 	return s.release
 }
 
-// control sends the state a client starts with and reads its messages until the control stream ends.
-func (s *Server) control(ctx context.Context, c *link.Control, id protocol.MachineID, machine Machine, neededRelease string) error {
-	for _, m := range []protocol.Message{
-		&protocol.Welcome{Relay: s.settings.Relay, Operator: s.settings.Operator, Release: s.release, Member: machine.Member,
-			MemberName: machine.MemberName, MachineName: machine.Name, MaxStreams: mux.DefaultMaxStreams,
-			NeededRelease: neededRelease},
-		&protocol.Synced{},
-	} {
-		if err := c.Write(m); err != nil {
-			return err
-		}
+// control sends the state a client starts with and answers its requests until the control stream ends.
+func (s *Server) control(ctx context.Context, p *peer, machine Machine, neededRelease string) error {
+	if err := p.control.Write(&protocol.Welcome{Relay: s.settings.Relay, Operator: s.settings.Operator, Release: s.release,
+		Member: machine.Member, MemberName: machine.MemberName, MachineName: machine.Name, MaxStreams: mux.DefaultMaxStreams,
+		NeededRelease: neededRelease}); err != nil {
+		return err
 	}
+	if err := s.tell(ctx, p); err != nil {
+		return err
+	}
+	if err := p.control.Write(&protocol.Synced{}); err != nil {
+		return err
+	}
+	go s.follow(ctx, p)
 	for {
-		m, err := c.Read()
+		m, err := p.control.Read()
 		if err != nil {
 			return err
 		}
-		services, ok := m.(*protocol.Services)
-		if !ok {
+		request, code := s.request(ctx, p, m)
+		if request == 0 {
 			continue
 		}
-		var answer protocol.Message = &protocol.OK{Request: services.Request}
-		if saveServices(ctx, s.store, id, services.Names) != nil {
-			answer = &protocol.Failed{Request: services.Request, Code: protocol.CodeInternal}
+		var answer protocol.Message = &protocol.OK{Request: request}
+		if code != 0 {
+			answer = &protocol.Failed{Request: request, Code: code}
 		}
-		if err := c.Write(answer); err != nil {
+		if err := p.control.Write(answer); err != nil {
 			return err
 		}
 	}
+}
+
+// request carries out a message of a client and returns its number, or 0 for one that is no known request.
+func (s *Server) request(ctx context.Context, p *peer, m protocol.Message) (uint32, protocol.Code) {
+	switch m := m.(type) {
+	case *protocol.Services:
+		return m.Request, codeOf(saveServices(ctx, s.store, p.id, m.Names))
+	case *protocol.Endorse:
+		err := confirm(ctx, s.store, p.id, m.Endorsement)
+		s.announce(p.member)
+		return m.Request, codeOf(err)
+	case *protocol.Leave:
+		if m.Person {
+			return m.Request, protocol.CodeUnsupported
+		}
+		err := reject(ctx, s.store, p.id, m.Machine)
+		s.announce(p.member)
+		return m.Request, codeOf(err)
+	}
+	return 0, 0
+}
+
+// codeOf is what a client learns about a failed request.
+func codeOf(err error) protocol.Code {
+	switch {
+	case err == nil:
+		return 0
+	case errors.Is(err, errRefused):
+		return protocol.CodeRefused
+	case errors.Is(err, errUnsupported):
+		return protocol.CodeUnsupported
+	}
+	return protocol.CodeInternal
 }

@@ -73,9 +73,9 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 			r := RoleInfo{Info: i}
 			if i.Mode == state.ModeSystem {
 				hasSystem, r.Service = true, m.condition(ctx, role)
-				h.askClient(ctx, &r)
-			} else if role == state.RoleClient {
-				askUserClient(ctx, &r)
+				h.askService(ctx, &r)
+			} else {
+				askUserRole(ctx, &r)
 			}
 			out = append(out, r)
 		}
@@ -84,11 +84,19 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 		}
 		if c := m.condition(ctx, role); c != NotInstalled {
 			r := RoleInfo{Info: state.Info{Role: role, Mode: state.ModeSystem}, Service: c}
-			h.askClient(ctx, &r)
+			h.askService(ctx, &r)
 			out = append(out, r)
 		}
 	}
 	return out, nil
+}
+
+// answered notes that the running role lets the person who asks manage it.
+func (r *RoleInfo) answered(s control.Status) {
+	r.Access = Manage
+	if r.Role == state.RoleClient {
+		r.Connection = &s.Connection
+	}
 }
 
 func (r *RoleInfo) addConfig() {
@@ -103,20 +111,21 @@ func (r *RoleInfo) addConfig() {
 	r.Server = &config
 }
 
-// askClient completes r with the answer of the running client service, which alone reads its state for everyone who
+// askService completes r with the answer of the running service, which alone reads its state for everyone who
 // may manage it.
-func (h host) askClient(ctx context.Context, r *RoleInfo) {
-	if r.Role != state.RoleClient || r.Service != Running || !h.hasChannel() {
+func (h host) askService(ctx context.Context, r *RoleInfo) {
+	if r.Service != Running || !h.hasChannel() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	var got control.Status
-	err := control.Call(ctx, control.DialService(h.endpoint), control.OpStatus, nil, &got)
+	err := control.Call(ctx, control.DialService(r.Role, h.endpoint(r.Role)), control.OpStatus, nil, &got)
 	var refused *core.Error
 	switch {
 	case err == nil:
-		r.Access, r.Format, r.Err, r.Connection = Manage, got.Format, nil, &got.Connection
+		r.Format, r.Err = got.Format, nil
+		r.answered(got)
 	case errors.As(err, &refused) && refused.Code == output.CodePermission:
 		r.Access, r.Err = Denied, err
 	default:
@@ -124,17 +133,17 @@ func (h host) askClient(ctx context.Context, r *RoleInfo) {
 	}
 }
 
-// askUserClient completes r with the answer of the client that runs for the signed-in user. Without an answer it
+// askUserRole completes r with the answer of the role that runs for the signed-in user. Without an answer it
 // does not run, and r stays as its state says.
-func askUserClient(ctx context.Context, r *RoleInfo) {
-	e, err := control.UserEndpoint()
+func askUserRole(ctx context.Context, r *RoleInfo) {
+	e, err := control.UserEndpoint(r.Role)
 	if err != nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	var got control.Status
-	if control.Call(ctx, control.DialUser(e), control.OpStatus, nil, &got) == nil {
-		r.Access, r.Connection = Manage, &got.Connection
+	if control.Call(ctx, control.DialUser(r.Role, e), control.OpStatus, nil, &got) == nil {
+		r.answered(got)
 	}
 }

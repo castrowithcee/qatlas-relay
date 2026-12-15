@@ -98,8 +98,8 @@ func (h host) install(ctx context.Context, role state.Role) (Installed, error) {
 	if own, err := h.executable(); err == nil {
 		done.Copied = !sameFile(own, done.Program)
 	}
-	if role == state.RoleClient && h.hasChannel() {
-		done.Group = h.endpoint.Group
+	if h.hasChannel() {
+		done.Group = h.endpoint(role).Group
 	}
 	done.NoUpdater, err = h.installUpdater(ctx)
 	if err != nil {

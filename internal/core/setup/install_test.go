@@ -215,7 +215,7 @@ func (b *bareMachine) login(domain string) {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	if err := server.Admit(b.t.Context(), store, key.Public(), "Ada", "laptop"); err != nil {
+	if err := server.Admit(b.t.Context(), store, key.Public(), "Ada "+key.Public().Machine().SecurityCode(), "laptop"); err != nil {
 		b.t.Fatal(err)
 	}
 	before := http.DefaultTransport

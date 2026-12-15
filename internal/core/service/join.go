@@ -1,0 +1,138 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"io"
+	"sync"
+
+	"github.com/castrowithcee/qatlas-kit/output"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core"
+	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/control"
+	"github.com/castrowithcee/qatlas-relay/internal/core/e2e"
+	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
+	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/transitions"
+	"github.com/castrowithcee/qatlas-relay/internal/version"
+)
+
+var errNoRelay = &core.Error{Code: output.CodeInvalidRequest, Message: "this machine belongs to no relay",
+	NextStep: "Join one with the command of an invitation."}
+
+// membership is the connection of the running client to its relay, which a join starts or replaces.
+type membership struct {
+	ctx     context.Context // of the role
+	store   *state.Store
+	streams mux.Gate // counts the streams to services
+
+	joining sync.Mutex // one join at a time
+
+	mu     sync.Mutex
+	client *client.Client // nil while the machine belongs to no relay
+	end    func()         // stops client and waits for its end
+}
+
+func (m *membership) current() *client.Client {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.client
+}
+
+func (m *membership) status() client.Status {
+	if c := m.current(); c != nil {
+		return c.Status()
+	}
+	return client.Status{Phase: client.Unset}
+}
+
+// start runs the client for the relay in the store, if there is one.
+func (m *membership) start() error {
+	key, err := client.MachineKey(m.ctx, m.store)
+	if err != nil {
+		return err
+	}
+	relay, ok, err := client.LoadRelay(m.ctx, m.store)
+	if err != nil || !ok {
+		return err
+	}
+	c := client.New(relay, key, version.Version)
+	c.Gate = m.streams
+	c.Names = func(ctx context.Context) ([]string, error) { return shares.Names(ctx, m.store) }
+	// Nobody can be given a right yet, so the host lets nobody in.
+	c.Streams = (&shares.Host{Store: m.store, Local: e2e.Local{Key: key, Release: version.Version}}).Serve
+	ctx, cancel := context.WithCancel(m.ctx)
+	done := make(chan struct{})
+	go func() { defer close(done); c.Run(ctx) }()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.client, m.end = c, func() { cancel(); <-done }
+	return nil
+}
+
+func (m *membership) stop() {
+	m.mu.Lock()
+	end := m.end
+	m.client, m.end = nil, nil
+	m.mu.Unlock()
+	if end != nil {
+		end()
+	}
+}
+
+// join redeems an invitation. A client that is connected keeps its connection: it belongs to a relay already.
+func (m *membership) join(ctx context.Context, r control.JoinRequest) (client.Joined, error) {
+	invite, err := client.ParseInvitation(r.Invitation)
+	if err != nil {
+		return client.Joined{}, err
+	}
+	m.joining.Lock()
+	defer m.joining.Unlock()
+	if s := m.status(); s.Phase == client.Connected {
+		relay, _, err := client.LoadRelay(ctx, m.store)
+		if err == nil && relay.ServerKey != invite.ServerKey {
+			err = client.BelongsTo(relay)
+		}
+		return client.Joined{Address: s.Address, Code: s.Code, Unconfirmed: s.Unconfirmed}, err
+	}
+	m.stop()
+	joined, err := client.Join(ctx, m.store, invite, r.Name, version.Version)
+	return joined, errors.Join(err, m.start())
+}
+
+// Join makes this machine a client of the relay that the invitation is from. A client that runs does it itself and
+// connects at once. Without one it only prepares the state, which is possible for the signed-in user alone; running
+// then is false.
+func Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (joined client.Joined, running bool, err error) {
+	invite, err := client.ParseInvitation(r.Invitation)
+	if err != nil {
+		return client.Joined{}, false, err
+	}
+	if r.Name, err = client.MachineName(r.Name); err != nil {
+		return client.Joined{}, false, err
+	}
+	dial := DialClient(mode)
+	var silent *core.Error
+	err = control.Call(ctx, dial, control.OpStatus, nil, new(control.Status))
+	if mode != state.ModeUser || !errors.As(err, &silent) || silent.Code != output.CodeUnreachable {
+		if err == nil {
+			joined, err = control.Join(ctx, dial, r)
+		}
+		return joined, true, err
+	}
+	dir, err := state.Dir(state.RoleClient, mode)
+	if err != nil {
+		return client.Joined{}, false, err
+	}
+	if err := transitions.Run(ctx, dir, io.Discard); err != nil {
+		return client.Joined{}, false, err
+	}
+	store, err := state.Open(state.RoleClient, mode)
+	if err != nil {
+		return client.Joined{}, false, err
+	}
+	joined, err = client.Join(ctx, store, invite, r.Name, version.Version)
+	return joined, false, errors.Join(err, store.Close())
+}

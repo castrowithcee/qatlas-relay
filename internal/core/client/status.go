@@ -34,6 +34,13 @@ type Status struct {
 	// NeededRelease is what this machine needs soon: the server announced that it will drop the running version.
 	NeededRelease string     `json:"needed_release,omitempty"`
 	Retry         *time.Time `json:"retry,omitempty"`
+	// Person is the name of the member this machine belongs to, and Code the security code of this machine.
+	Person string `json:"person,omitempty"`
+	Code   string `json:"code,omitempty"`
+	// Unconfirmed says that this machine uses no right of the person until another machine of theirs confirms it.
+	Unconfirmed bool `json:"unconfirmed,omitempty"`
+	// Machines are the machines of the person, as long as this one is connected and confirmed.
+	Machines []Machine `json:"machines,omitempty"`
 	// Problem is why there is no connection.
 	Problem *Problem `json:"problem,omitempty"`
 }

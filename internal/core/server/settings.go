@@ -49,17 +49,29 @@ type Machine struct {
 	MemberName string
 }
 
+// confirmedFirst is the list of endorsements of the first machine of a person, which needs none.
+const confirmedFirst = "[]"
+
 // Admit lets in the first machine of a new person.
 func Admit(ctx context.Context, store *state.Store, key protocol.PublicKey, member, machine string) error {
-	id, person := key.Machine(), key.Member()
-	return store.Write(ctx, func(tx state.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO members (id, root, name) VALUES (?, ?, ?)", person[:], key.Encode(), member)
-		if err == nil {
-			_, err = tx.ExecContext(ctx, "INSERT INTO machines (id, key, member, name) VALUES (?, ?, ?, ?)",
-				id[:], key.Encode(), person[:], machine)
-		}
+	return store.Write(ctx, func(tx state.Tx) error { return admit(ctx, tx, key, member, machine) })
+}
+
+func admit(ctx context.Context, tx state.Tx, key protocol.PublicKey, member, machine string) error {
+	person := key.Member()
+	_, err := tx.ExecContext(ctx, "INSERT INTO members (id, root, name) VALUES (?, ?, ?)", person[:], key.Encode(), member)
+	if err != nil {
 		return err
-	})
+	}
+	return addMachine(ctx, tx, key, person, machine, confirmedFirst)
+}
+
+// addMachine lets in a machine of a person. links is nil for one that waits for the confirmation of the person.
+func addMachine(ctx context.Context, tx state.Tx, key protocol.PublicKey, person protocol.MemberID, name string, links any) error {
+	id := key.Machine()
+	_, err := tx.ExecContext(ctx, "INSERT INTO machines (id, key, member, name, links) VALUES (?, ?, ?, ?, ?)",
+		id[:], key.Encode(), person[:], name, links)
+	return err
 }
 
 // Admitted returns the machine with the given key, or false when the key is not admitted.

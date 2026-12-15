@@ -7,12 +7,10 @@ import (
 	"errors"
 	"net"
 	"os"
-	"sync"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/busy"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
-	"github.com/castrowithcee/qatlas-relay/internal/core/e2e"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
@@ -50,32 +48,36 @@ func (h host) serve(ctx context.Context, role state.Role, mode state.Mode) (err 
 		return err
 	}
 	defer func() { err = errors.Join(err, streams.Close()) }()
-	if role == state.RoleServer {
-		return serveRelay(ctx, store, mode, streams)
-	}
-	l, err := h.listen(mode)
+	l, err := h.listen(role, mode)
 	if err != nil {
 		return err
+	}
+	if role == state.RoleServer {
+		return serveRelay(ctx, store, mode, l, streams)
 	}
 	return serveClient(ctx, store, l, streams)
 }
 
-// listen opens the local channel of the client, or returns nil where the service has none.
-func (h host) listen(mode state.Mode) (net.Listener, error) {
+// listen opens the local channel of a role, or returns nil where the service has none.
+func (h host) listen(role state.Role, mode state.Mode) (net.Listener, error) {
 	if mode == state.ModeSystem {
 		if !h.hasChannel() {
 			return nil, nil
 		}
-		return h.endpoint.Listen()
+		return h.endpoint(role).Listen()
 	}
-	e, err := control.UserEndpoint()
+	e, err := control.UserEndpoint(role)
 	if err != nil {
 		return nil, err
 	}
 	return e.Listen()
 }
 
-func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, streams mux.Gate) error {
+// serveRelay works as the server whose state is in store and answers on local, if it is not nil.
+func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, local net.Listener, streams mux.Gate) error {
+	if local != nil {
+		defer local.Close()
+	}
 	settings, err := server.LoadSettings(ctx, store, mode)
 	if err != nil {
 		return err
@@ -92,21 +94,65 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, stream
 		}
 		certificates = server.Certificates(settings.Domain, dir)
 	}
+	s := server.New(settings, store, version.Version)
+	s.Gate, s.Local = streams, mode == state.ModeUser
 	if err := notify("READY=1"); err != nil {
 		return errors.Join(err, l.Close())
 	}
 	defer announceStop(ctx)()
-	s := server.New(settings, store, version.Version)
-	s.Gate = streams
-	return s.Serve(ctx, l, certificates)
+	ctx, cancel := context.WithCancel(ctx)
+	answered := make(chan error, 1)
+	go func() {
+		defer cancel() // a server that nobody can manage starts again
+		if local == nil {
+			<-ctx.Done()
+			answered <- nil
+			return
+		}
+		answered <- control.Serve(ctx, local, serverHandlers(store, s))
+	}()
+	err = s.Serve(ctx, l, certificates)
+	cancel()
+	return errors.Join(err, <-answered)
+}
+
+// serverHandlers answer the requests to manage the server s.
+func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
+	return control.Handlers{
+		control.OpStatus: func(ctx context.Context, _ json.RawMessage) (any, error) {
+			format, err := store.Format(ctx)
+			return control.Status{Format: format}, err
+		},
+		control.OpMembers:     func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Members(ctx) },
+		control.OpInvitations: func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Invitations(ctx) },
+		control.OpInvite:      taking(s.Invite),
+		control.OpWithdraw: taking(func(ctx context.Context, id int64) (any, error) {
+			return nil, s.Withdraw(ctx, id)
+		}),
+	}
+}
+
+// taking makes a handler of a function with one argument.
+func taking[A, R any](do func(context.Context, A) (R, error)) func(context.Context, json.RawMessage) (any, error) {
+	return func(ctx context.Context, arguments json.RawMessage) (any, error) {
+		var a A
+		if err := json.Unmarshal(arguments, &a); err != nil {
+			return nil, err
+		}
+		return do(ctx, a)
+	}
 }
 
 // serveClient works as the client whose state is in store and answers on l, if it is not nil.
 func serveClient(ctx context.Context, store *state.Store, l net.Listener, streams mux.Gate) error {
-	c, err := connection(ctx, store, streams)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	m := &membership{ctx: ctx, store: store, streams: streams}
+	err := m.start()
 	if err == nil {
 		err = notify("READY=1")
 	}
+	defer m.stop()
 	if err != nil {
 		if l != nil {
 			err = errors.Join(err, l.Close())
@@ -114,72 +160,45 @@ func serveClient(ctx context.Context, store *state.Store, l net.Listener, stream
 		return err
 	}
 	defer announceStop(ctx)()
-	ctx, cancel := context.WithCancel(ctx)
-	var running sync.WaitGroup
-	defer running.Wait()
-	defer cancel()
-	running.Go(func() { c.run(ctx) })
 	if l == nil {
 		<-ctx.Done()
 		return nil
 	}
-	return control.Serve(ctx, l, handlers(store, c))
+	return control.Serve(ctx, l, clientHandlers(store, m))
 }
 
-// relayLink is the connection of the client to its relay, with functions that do nothing while it belongs to none.
-type relayLink struct {
-	status       func() client.Status
-	run          func(context.Context)
-	namesChanged func()
-}
-
-// connection returns the link of the client in store. streams counts the streams to services.
-func connection(ctx context.Context, store *state.Store, streams mux.Gate) (relayLink, error) {
-	key, err := client.MachineKey(ctx, store)
-	if err != nil {
-		return relayLink{}, err
-	}
-	relay, ok, err := client.LoadRelay(ctx, store)
-	if err != nil {
-		return relayLink{}, err
-	}
-	if !ok {
-		return relayLink{status: func() client.Status { return client.Status{Phase: client.Unset} },
-			run: func(context.Context) {}, namesChanged: func() {}}, nil
-	}
-	c := client.New(relay, key, version.Version)
-	c.Gate = streams
-	c.Names = func(ctx context.Context) ([]string, error) { return shares.Names(ctx, store) }
-	// Nobody can be given a right yet, so the host lets nobody in.
-	c.Streams = (&shares.Host{Store: store, Local: e2e.Local{Key: key, Release: version.Version}}).Serve
-	return relayLink{c.Status, c.Run, c.NamesChanged}, nil
-}
-
-// handlers answer the requests to manage the client whose state is in store.
-func handlers(store *state.Store, link relayLink) control.Handlers {
-	type change = func(context.Context, *state.Store, shares.Share) (shares.Share, error)
-	changing := func(change change) func(context.Context, json.RawMessage) (any, error) {
-		return func(ctx context.Context, arguments json.RawMessage) (any, error) {
-			var s shares.Share
-			if err := json.Unmarshal(arguments, &s); err != nil {
-				return nil, err
-			}
+// clientHandlers answer the requests to manage the client whose state is in store.
+func clientHandlers(store *state.Store, m *membership) control.Handlers {
+	changing := func(change func(context.Context, *state.Store, shares.Share) (shares.Share, error)) func(context.Context, json.RawMessage) (any, error) {
+		return taking(func(ctx context.Context, s shares.Share) (shares.Share, error) {
 			s, err := change(ctx, store, s)
-			if err == nil {
-				link.namesChanged()
+			if c := m.current(); err == nil && c != nil {
+				c.NamesChanged()
 			}
 			return s, err
-		}
+		})
+	}
+	deciding := func(decide func(*client.Client, context.Context, string) error) func(context.Context, json.RawMessage) (any, error) {
+		return taking(func(ctx context.Context, code string) (any, error) {
+			c := m.current()
+			if c == nil {
+				return nil, errNoRelay
+			}
+			return nil, decide(c, ctx, code)
+		})
 	}
 	return control.Handlers{
 		control.OpStatus: func(ctx context.Context, _ json.RawMessage) (any, error) {
 			format, err := store.Format(ctx)
-			return control.Status{Format: format, Connection: link.status()}, err
+			return control.Status{Format: format, Connection: m.status()}, err
 		},
 		control.OpShares:      func(ctx context.Context, _ json.RawMessage) (any, error) { return shares.List(ctx, store) },
 		control.OpAddShare:    changing(shares.Add),
 		control.OpChangeShare: changing(shares.Change),
 		control.OpRemoveShare: changing(shares.Remove),
+		control.OpJoin:        taking(m.join),
+		control.OpConfirm:     deciding((*client.Client).Confirm),
+		control.OpReject:      deciding((*client.Client).Reject),
 	}
 }
 

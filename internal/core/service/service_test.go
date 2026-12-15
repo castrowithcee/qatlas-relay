@@ -61,7 +61,8 @@ func newFakeHost(t *testing.T) *fakeHost {
 				return &user.User{Uid: uid}, nil
 			}
 			return nil, user.UnknownUserError(name)
-		}}
+		},
+		endpoint: func(state.Role) localipc.ServiceEndpoint { return localipc.ServiceEndpoint{} }}
 	if err := os.MkdirAll(filepath.Dir(f.program()), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -294,14 +295,15 @@ func channelHost(t *testing.T) *fakeHost {
 	if err := os.Chown(dir, -1, os.Getgid()); err != nil {
 		t.Fatal(err)
 	}
-	f.endpoint = localipc.ServiceEndpoint{Dir: dir, SocketBase: "control", ServiceUser: "root", Group: group.Name}
+	e := localipc.ServiceEndpoint{Dir: dir, SocketBase: "control", ServiceUser: "root", Group: group.Name}
+	f.endpoint = func(state.Role) localipc.ServiceEndpoint { return e }
 	return f
 }
 
 func TestServe(t *testing.T) {
 	for _, role := range roles {
 		f := channelHost(t)
-		socket := filepath.Join(f.endpoint.Dir, "notify")
+		socket := filepath.Join(f.endpoint(state.RoleClient).Dir, "notify")
 		conn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: socket, Net: "unixgram"})
 		if err != nil {
 			t.Fatal(err)
@@ -338,13 +340,8 @@ func TestServe(t *testing.T) {
 		}
 		wantMessage("READY=1")
 
-		// The channel answers for the client alone.
-		want := Access("")
-		if role == state.RoleClient {
-			want = Manage
-		}
 		infos, err := f.status(ctx)
-		if err != nil || len(infos) != 1 || infos[0].Access != want || infos[0].Format < 1 || infos[0].Err != nil {
+		if err != nil || len(infos) != 1 || infos[0].Access != Manage || (infos[0].Connection != nil) != (role == state.RoleClient) || infos[0].Format < 1 || infos[0].Err != nil {
 			t.Fatalf("%s: got %+v, err %v", role, infos, err)
 		}
 		cancel()
@@ -387,10 +384,10 @@ func TestAccessOfOthers(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("no folder is closed to root")
 	}
-	if err := os.Chmod(f.endpoint.Dir, 0); err != nil {
+	if err := os.Chmod(f.endpoint(state.RoleClient).Dir, 0); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(f.endpoint.Dir, 0o700)
+	defer os.Chmod(f.endpoint(state.RoleClient).Dir, 0o700)
 	if got := only(); got.Access != Denied {
 		t.Fatalf("got %+v", got)
 	}
