@@ -44,6 +44,10 @@ type Rights struct {
 	Code     string  `json:"code,omitempty"`
 	Given    []Right `json:"given"`
 	Received []Right `json:"received"`
+	// People are the others whom this machine sees, and Groups those to choose several of them from. Both are empty
+	// without a connection.
+	People []Person `json:"people"`
+	Groups []Group  `json:"groups"`
 }
 
 // GiveRequest says who may reach a service of this machine.
@@ -138,7 +142,7 @@ func (c *Client) Rights(ctx context.Context) (Rights, error) {
 	if err != nil {
 		return Rights{}, err
 	}
-	out := Rights{Given: []Right{}, Received: []Right{}}
+	out := Rights{Given: []Right{}, Received: []Right{}, People: b.people(), Groups: b.choices()}
 	if b.confirmed() {
 		out.Contact, out.Code = protocol.Contact{Member: b.member, Machine: b.own}.Encode(), b.member.SecurityCode()
 	}

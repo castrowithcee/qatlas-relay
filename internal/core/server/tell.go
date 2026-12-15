@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"slices"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 )
@@ -10,7 +11,7 @@ import (
 // subject is something a client is told about. A later message about the same one replaces the earlier.
 type subject struct {
 	kind subjectKind
-	id   [32]byte // of a member, a machine or, with zeros behind it, a grant
+	id   [32]byte // of a member, a machine or, with zeros behind it, a grant or a group; empty for the relay
 }
 
 type subjectKind int
@@ -19,10 +20,12 @@ const (
 	aMember subjectKind = iota
 	aMachine
 	aGrant
+	aGroup
+	theRelay // never goes
 )
 
-func grantSubject(id protocol.GrantID) (s subject) {
-	s.kind = aGrant
+func shortSubject(kind subjectKind, id [16]byte) (s subject) {
+	s.kind = kind
 	copy(s.id[:], id[:])
 	return s
 }
@@ -34,6 +37,8 @@ func (s subject) gone() protocol.Message {
 		return &protocol.MemberGone{Member: s.id}
 	case aMachine:
 		return &protocol.MachineGone{Machine: s.id}
+	case aGroup:
+		return &protocol.GroupGone{Group: protocol.GroupID(s.id[:16])}
 	}
 	return &protocol.GrantGone{Grant: protocol.GrantID(s.id[:16])}
 }
@@ -44,10 +49,10 @@ type news struct {
 	message protocol.Message
 }
 
-// tell sends a client what it does not know yet. One that waits for the confirmation of its person learns nothing.
+// tell sends a client what it does not know yet.
 func (s *Server) tell(ctx context.Context, p *peer) error {
 	wanted, err := s.newsFor(ctx, p)
-	if err != nil || len(wanted) == 0 {
+	if err != nil {
 		return err
 	}
 	if p.told == nil {
@@ -68,7 +73,7 @@ func (s *Server) tell(ctx context.Context, p *peer) error {
 		}
 		p.told[n.subject] = b
 	}
-	for _, kind := range []subjectKind{aGrant, aMachine, aMember} {
+	for _, kind := range []subjectKind{aGrant, aGroup, aMachine, aMember} {
 		for about := range p.told {
 			if about.kind != kind || current[about] {
 				continue
@@ -82,43 +87,72 @@ func (s *Server) tell(ctx context.Context, p *peer) error {
 	return nil
 }
 
-// newsFor returns all that the client of p may know: its own person, the rights it gave or has, and the persons and
-// machines these connect it with. A person comes before their machines and both before their rights.
+// newsFor returns all that the client of p may know: about the relay, its own person, the persons and machines that a
+// right connects it with, the persons and groups it sees without one, and the rights. A person comes before their
+// machines and groups and all of them before the rights. A client that waits for the confirmation of its person learns
+// only about the relay.
 func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
 	db := s.store.SQL()
 	own, err := loadPerson(ctx, db, p.id)
 	if err != nil {
 		return nil, err
 	}
-	self := own.machine(p.id)
-	if self == nil || !self.confirmed {
-		return nil, nil
+	welcome := p.welcome
+	out := []news{{subject{kind: theRelay}, &welcome}}
+	if self := own.machine(p.id); self == nil || !self.confirmed {
+		return out, nil
 	}
-	grants, err := loadGrants(ctx, db, "owner = ?1 OR member = ?2 AND (machine IS NULL OR machine = ?1)", p.id[:], p.member[:])
+	if welcome.OperatorMember, err = loadOperator(ctx, db); err != nil {
+		return nil, err
+	}
+	partners, err := loadPartners(ctx, db, p)
 	if err != nil {
 		return nil, err
 	}
-	// Whoever gave a right sees the machines it is good for, whoever has one only the machine with the service.
-	others, err := loadPersons(ctx, db, selectPersons+` WHERE machines.links IS NOT NULL AND (
+	seen, err := loadSeen(ctx, db, p.member)
+	if err != nil {
+		return nil, err
+	}
+	known := map[protocol.PublicKey]bool{}
+	for _, o := range slices.Concat([]person{own}, partners, seen) {
+		if !known[o.root] {
+			known[o.root] = true
+			out = append(out, s.personNews(o)...)
+		}
+	}
+	groups, err := groupNews(ctx, db, p.member)
+	if err != nil {
+		return nil, err
+	}
+	grants, err := grantNews(ctx, db, p, append(partners, own))
+	return slices.Concat(out, groups, grants), err
+}
+
+// loadPartners returns the persons that a right connects p with. Whoever gave a right sees the machines it is good for,
+// whoever has one only the machine with the service.
+func loadPartners(ctx context.Context, db querier, p *peer) ([]person, error) {
+	return loadPersons(ctx, db, selectPersons+` WHERE machines.links IS NOT NULL AND (
 		EXISTS (SELECT 1 FROM grants WHERE owner = ?1 AND ended IS NULL AND grants.member = machines.member AND
 			(grants.machine IS NULL OR grants.machine = machines.id)) OR
 		machines.id IN (SELECT owner FROM grants WHERE member = ?2 AND (machine IS NULL OR machine = ?1) AND ended IS NULL))
 		ORDER BY machines.member, machines.rowid`, p.id[:], p.member[:])
+}
+
+// grantNews are the rights that p gave or has between the machines of persons.
+func grantNews(ctx context.Context, db querier, p *peer, persons []person) ([]news, error) {
+	grants, err := loadGrants(ctx, db, "owner = ?1 OR member = ?2 AND (machine IS NULL OR machine = ?1)", p.id[:], p.member[:])
 	if err != nil {
 		return nil, err
 	}
-	out := s.personNews(own)
-	keys := map[protocol.MachineID]protocol.PublicKey{p.id: self.key}
-	for _, o := range others {
-		if o.root != own.root {
-			out = append(out, s.personNews(o)...)
-		}
+	keys := map[protocol.MachineID]protocol.PublicKey{}
+	for _, o := range persons {
 		for _, m := range o.machines {
 			keys[m.key.Machine()] = m.key
 		}
 	}
+	var out []news
 	for _, g := range grants {
-		about := grantSubject(g.id)
+		about := shortSubject(aGrant, g.id)
 		owner, known := keys[g.owner]
 		switch {
 		case g.ended == "" && known:

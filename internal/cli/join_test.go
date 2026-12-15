@@ -97,6 +97,7 @@ func TestInviteAndJoin(t *testing.T) {
 		t.Errorf("got %s", out)
 	}
 	testRights(t, says)
+	testGroups(t, says)
 }
 
 // testRights gives rights between machines of one person, which need no second client.
