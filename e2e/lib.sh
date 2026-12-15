@@ -113,3 +113,18 @@ relay_stop() {
 	node_stop client-b
 	node_stop server
 }
+
+# system_install puts the built qrelay where the system services start it, in system_qrelay. It changes the machine
+# itself, so only a section that runs solely in CI calls it, and calls system_remove at its end.
+system_qrelay=/usr/local/bin/qrelay
+system_install() {
+	[ ! -e "$system_qrelay" ] || fail "$system_qrelay exists already"
+	sudo install -m 0755 "$qrelay" "$system_qrelay"
+}
+
+system_remove() {
+	sudo rm -rf "$system_qrelay" /var/lib/qrelay /var/lib/qrelay-server /etc/qrelay /etc/qrelay-server
+	for system_user in qrelay qrelay-server; do
+		if id "$system_user" >/dev/null 2>&1; then sudo userdel "$system_user"; fi
+	done
+}
