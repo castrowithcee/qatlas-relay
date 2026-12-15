@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"net"
 
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -46,6 +47,37 @@ func DialManagedClient(ctx context.Context) (control.Dialer, error) {
 // DialManagedServer does the same for the server.
 func DialManagedServer(ctx context.Context) (control.Dialer, error) {
 	return dialManaged(ctx, state.RoleServer)
+}
+
+// DialConnecting returns the way to the client through which the person who asks connects to services: the one they
+// manage, or else the one that runs as a service of the system.
+func DialConnecting(ctx context.Context) (control.Dialer, error) {
+	dial, err := DialManagedClient(ctx)
+	if denied(err) {
+		return DialConnectingClient(state.ModeSystem), nil
+	}
+	return dial, err
+}
+
+// DialConnectingClient does the same for the client of mode.
+func DialConnectingClient(mode state.Mode) control.Dialer {
+	h := thisHost()
+	dial := h.dial(state.RoleClient, mode)
+	if mode != state.ModeSystem || !h.hasChannel() {
+		return dial
+	}
+	return func(ctx context.Context) (net.Conn, error) {
+		conn, err := dial(ctx)
+		if denied(err) {
+			return control.DialUsers(h.users())(ctx)
+		}
+		return conn, err
+	}
+}
+
+func denied(err error) bool {
+	e, ok := errors.AsType[*core.Error](err)
+	return ok && e.Code == output.CodePermission
 }
 
 func dialManaged(ctx context.Context, role state.Role) (control.Dialer, error) {

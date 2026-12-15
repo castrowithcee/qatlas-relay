@@ -3,6 +3,8 @@ package cli
 import (
 	"cmp"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -41,7 +43,8 @@ qrelay status.`,
 	}
 	dial := clientFlag(cmd)
 	cmd.AddCommand(newRightListCommand(program, dial), newPeopleCommand(program, dial), newRightGiveCommand(program, dial), newGiveGroupCommand(program, dial),
-		newRevokeCommand(program, dial, state.RoleClient), newComparedCommand(program, dial))
+		newRevokeCommand(program, dial, state.RoleClient), newComparedCommand(program, dial),
+		newAssignCommand(program, dial), newUnassignCommand(program, dial))
 	return cmd
 }
 
@@ -59,7 +62,8 @@ it is the only machine that may use it, and empty for all of the person.
 somebody else, or another machine of the person, was known by the name before:
 compare the codes before you go on. "unknown" means that the server did not
 accept a given right, so nobody can use it. Received rights show only while the
-client is connected.`,
+client is connected. "local_users" are those of this machine who may connect with
+a received right without managing the client, see "qrelay right assign --help".`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			running, err := dial(c.Context())
 			if err != nil {
@@ -76,7 +80,9 @@ client is connected.`,
 			}
 			rows := output.Collection{Columns: []string{"id", "direction", "service", "person", "person_code", "compared", "machine", "note"}}
 			if !table {
-				rows.Columns = append(rows.Columns[:7:7], "machine_code", "machine_compared", "suspicious", "unknown", "since")
+				rows.Columns = append(rows.Columns[:7:7], "machine_code", "machine_compared", "suspicious", "unknown", "since", "local_users")
+			} else if slices.ContainsFunc(rights.Received, func(r client.Right) bool { return len(r.LocalUsers) > 0 }) {
+				rows.Columns = append(rows.Columns, "local_users")
 			}
 			for _, r := range rights.Given {
 				rows.Rows = append(rows.Rows, rightRow(r, "given", table))
@@ -97,12 +103,17 @@ func rightRow(r client.Right, direction string, table bool) output.Row {
 	suspicious := r.Person.Suspicious || machine.Suspicious
 	row := output.Row{"id": r.ID, "direction": direction, "service": r.Service, "person": r.Person.Name, "person_code": r.Person.Code,
 		"compared": r.Person.Compared, "machine": machine.Name}
+	users := []string{}
+	for _, u := range r.LocalUsers {
+		users = append(users, u.Name)
+	}
 	if !table {
+		row["local_users"] = users
 		row["machine_code"], row["machine_compared"] = machine.Code, machine.Compared
 		row["suspicious"], row["unknown"], row["since"] = suspicious, r.Unknown, r.Since.Format(time.RFC3339)
 		return row
 	}
-	row["id"] = shortID(r.ID)
+	row["id"], row["local_users"] = shortID(r.ID), strings.Join(users, ", ")
 	switch {
 	case suspicious:
 		row["note"] = "suspicious"

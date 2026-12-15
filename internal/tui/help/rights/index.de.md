@@ -20,6 +20,8 @@ Um ein Recht zu bekommen, öffne mit {copy} deinen eigenen Kontakttext und schic
 
 Programme erreichen den Dienst über "qrelay connect DIENST PERSON RECHNER" in der Shell. "qrelay help ssh" zeigt den Eintrag für die Konfiguration von SSH.
 
+Läuft der Client als Dienst des Systems, wählst du mit {edit}, welche Benutzer dieses Rechners sich mit dem markierten Recht verbinden dürfen. Anfangs darf das niemand, außer wer den Client verwaltet. Jeder Benutzer braucht außerdem die Gruppe, die das Programm nennt.
+
 # Den Code vergleichen
 
 Namen kommen vom Server, und nur am Sicherheitscode erkennst du, dass sich niemand für jemand anderen ausgibt. Vergleiche ihn auf einem anderen Weg, etwa am Telefon: Der Code in der Liste muss der sein, den die andere Person bei ihrem eigenen Kontakttext sieht. Halte das dann mit {machine.confirm} fest.

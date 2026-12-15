@@ -28,10 +28,10 @@ import (
 // fakeHost is a host below a temporary folder that records the commands instead of running them.
 type fakeHost struct {
 	host
-	calls []string
-	show  string // answer of systemctl show
-	fail  string // command that fails
-	users map[string]string
+	calls    []string
+	show     string // answer of systemctl show
+	fail     string // command that fails
+	accounts map[string]string
 }
 
 func newFakeHost(t *testing.T) *fakeHost {
@@ -42,7 +42,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	root := t.TempDir()
 	t.Setenv(state.RootEnv, root)
 	t.Setenv("HOME", filepath.Join(root, "home"))
-	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", users: map[string]string{}}
+	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", accounts: map[string]string{}}
 	f.host = host{goos: "linux", secure: func(string) error { return nil }, replaced: func() bool { return false }, root: root, user: signedIn, admin: func() bool { return true },
 		executable: func() (string, error) { return f.program(), nil },
 		run: func(_ context.Context, name string, args ...string) (string, error) {
@@ -57,11 +57,13 @@ func newFakeHost(t *testing.T) *fakeHost {
 			return "", nil
 		},
 		lookup: func(name string) (*user.User, error) {
-			if uid, ok := f.users[name]; ok {
+			if uid, ok := f.accounts[name]; ok {
 				return &user.User{Uid: uid}, nil
 			}
 			return nil, user.UnknownUserError(name)
 		},
+		users:    func() localipc.ServiceEndpoint { return localipc.ServiceEndpoint{} },
+		groups:   func(name string) (*user.Group, error) { return nil, user.UnknownGroupError(name) },
 		endpoint: func(state.Role) localipc.ServiceEndpoint { return localipc.ServiceEndpoint{} }}
 	if err := os.MkdirAll(filepath.Dir(f.program()), 0o755); err != nil {
 		t.Fatal(err)
@@ -120,9 +122,13 @@ func TestInstallAndRemove(t *testing.T) {
 		}
 		want := []string{
 			"useradd --system --user-group --no-create-home --home-dir /var/lib/" + name + " --shell /usr/sbin/nologin " + name,
-			"systemctl daemon-reload", "systemctl enable --quiet " + name,
-			"systemctl reset-failed " + name, "systemctl restart " + name,
-			"systemctl daemon-reload", "systemctl enable --quiet --now qrelay-update.timer"}
+		}
+		if role == state.RoleClient {
+			want = append(want, "groupadd --system --force qrelay-users", "usermod --append --groups qrelay-users qrelay")
+		}
+		want = append(want, "systemctl daemon-reload", "systemctl enable --quiet "+name,
+			"systemctl reset-failed "+name, "systemctl restart "+name,
+			"systemctl daemon-reload", "systemctl enable --quiet --now qrelay-update.timer")
 		if got := f.take(); !slices.Equal(got, want) {
 			t.Fatalf("commands %q, want %q", got, want)
 		}
@@ -134,7 +140,7 @@ func TestInstallAndRemove(t *testing.T) {
 			t.Fatalf("files beside the unit: %v", left)
 		}
 
-		f.users[name] = "998"
+		f.accounts[name] = "998"
 		if _, err := f.install(t.Context(), role); err != nil || strings.Contains(strings.Join(f.take(), ""), "useradd") {
 			t.Fatalf("a second setup creates the user again, err %v", err)
 		}
@@ -157,7 +163,7 @@ func TestInstallRefusals(t *testing.T) {
 	wantCode(t, err, output.CodeConfirmationRequired)
 
 	for _, uid := range []string{"0", "1000", "x"} {
-		f.users[Name(state.RoleClient)] = uid
+		f.accounts[Name(state.RoleClient)] = uid
 		_, err = f.install(t.Context(), state.RoleClient)
 		wantCode(t, err, output.CodeInvalidRequest)
 	}

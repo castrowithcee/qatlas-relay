@@ -207,7 +207,7 @@ func TestForget(t *testing.T) {
 	if _, ok, err := client.LoadRelay(t.Context(), ada.store); ok || err != nil {
 		t.Fatalf("the relay stays, err %v", err)
 	}
-	for _, table := range []string{"machine", "shares", "grants", "contacts", "contact_names"} {
+	for _, table := range []string{"machine", "shares", "grants", "local_users", "contacts", "contact_names"} {
 		var n int
 		if err := ada.store.SQL().QueryRow("SELECT count(*) FROM " + table).Scan(&n); err != nil || n != 0 {
 			t.Errorf("%s keeps %d rows, err %v", table, n, err)

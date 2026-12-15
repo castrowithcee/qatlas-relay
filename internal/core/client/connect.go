@@ -43,6 +43,11 @@ func (s Service) CloseWrite() error { return broken(s.Conn.CloseWrite()) }
 
 // Connect reaches the service that a right of this machine names. ctx bounds the connecting alone.
 func (c *Client) Connect(ctx context.Context, d Destination) (Service, error) {
+	return c.connectWith(ctx, d, func(protocol.GrantID) bool { return true })
+}
+
+// connectWith is Connect with those rights alone that usable says may be used.
+func (c *Client) connectWith(ctx context.Context, d Destination, usable func(protocol.GrantID) bool) (Service, error) {
 	conn, b, err := c.look(ctx)
 	switch {
 	case err != nil:
@@ -52,7 +57,7 @@ func (c *Client) Connect(ctx context.Context, d Destination) (Service, error) {
 	case !b.confirmed():
 		return Service{}, errUnconfirmed
 	}
-	target, err := b.destination(d)
+	target, err := b.destination(d, usable)
 	if err != nil {
 		return Service{}, err
 	}
@@ -74,13 +79,13 @@ func (c *Client) Connect(ctx context.Context, d Destination) (Service, error) {
 	return Service{out}, nil
 }
 
-// destination finds the machine that d means among those that gave this one a right to the service.
-func (b *book) destination(d Destination) (protocol.MachineID, error) {
+// destination finds the machine that d means among those that gave this one a usable right to the service.
+func (b *book) destination(d Destination, usable func(protocol.GrantID) bool) (protocol.MachineID, error) {
 	var found []protocol.MachineID
 	var doubtful string
 	for _, g := range b.grants {
 		member := b.machines[g.Owner].member
-		if g.Owner == b.own || g.Service != d.Service || member == (protocol.MemberID{}) || slices.Contains(found, g.Owner) {
+		if !usable(g.ID) || g.Owner == b.own || g.Service != d.Service || member == (protocol.MemberID{}) || slices.Contains(found, g.Owner) {
 			continue
 		}
 		person, sure := b.person(member).is(d.Person)

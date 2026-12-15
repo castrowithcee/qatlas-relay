@@ -71,6 +71,26 @@ func (f *fakeRighter) Compared(_ context.Context, _ state.Mode, code string) err
 	return f.err
 }
 
+func (f *fakeRighter) SetUsers(_ context.Context, _ state.Mode, r client.Right, users []string) ([]client.LocalUser, error) {
+	if slices.Contains(users, "nobody-here") {
+		return nil, &core.Error{Code: output.CodeNotFound, Message: "this machine has no user", NextStep: "Use another."}
+	}
+	var out []client.LocalUser
+	for _, u := range users {
+		l := client.LocalUser{ID: u, Name: u}
+		if u == "bob" {
+			l.Join = "sudo usermod -aG qrelay-users bob"
+		}
+		out = append(out, l)
+	}
+	for i := range f.rights.Received {
+		if f.rights.Received[i].ID == r.ID {
+			f.rights.Received[i].LocalUsers = out
+		}
+	}
+	return out, nil
+}
+
 func someRights() *fakeRighter {
 	return &fakeRighter{services: twoShares().items, rights: client.Rights{Contact: testContact, Code: ownCode,
 		Given: []client.Right{{ID: "aaaaaaaa", Service: "ssh", Person: client.Party{Name: "Bob", Code: newCode}}},
@@ -167,6 +187,42 @@ func TestOwnContact(t *testing.T) {
 	wantScreen(t, m, "once this machine is connected and confirmed")
 }
 
+func TestLocalUsersOfARight(t *testing.T) {
+	src := someRights()
+	m := rightsModel(t, src)
+	press(m, "e") // a right that this machine gave
+	if m.rights.users.form != nil {
+		t.Fatal("a given right has local users")
+	}
+	typed(m, tea.KeyDown)
+	if m.rights.check != nil {
+		t.Fatal("moving the mark opens the right")
+	}
+	press(m, "e")
+	typed(m, "ada, nobody-here", tea.KeyF2)
+	wantScreen(t, m, "this machine has no user")
+	typed(m, tea.KeyEscape)
+	press(m, "e")
+	typed(m, "ada,, bob ", tea.KeyF2)
+	wantScreen(t, m, "not in the group", "sudo usermod -aG qrelay-users bob", "signs in again")
+	typed(m, tea.KeyEscape)
+	press(m, "e")
+	wantScreen(t, m, "ada, bob")
+	typed(m, tea.KeyEscape)
+	if got := src.rights.Received[0].LocalUsers; len(got) != 2 {
+		t.Fatalf("got %+v", got)
+	}
+
+	// A client of the signed-in user is for this user alone.
+	for i := range m.infos {
+		m.infos[i].Mode = state.ModeUser
+	}
+	press(m, "e")
+	if m.rights.users.form != nil {
+		t.Fatal("the client of a user has local users")
+	}
+}
+
 func TestOperatorEndsARight(t *testing.T) {
 	src := ada()
 	src.rights = []server.Right{{ID: "aaaaaaaa", Service: "ssh", Owner: "Ada", OwnerMachine: "laptop", Person: "Bob"}}
@@ -210,6 +266,13 @@ func TestGoldenRights(t *testing.T) {
 		typed(m, tea.KeyEscape)
 		press(m, "n")
 		checkGolden(t, "rights-form."+code, m)
+
+		typed(m, tea.KeyEscape, tea.KeyEnd)
+		press(m, "e")
+		typed(m, "bob")
+		checkGolden(t, "rights-users."+code, m)
+		typed(m, tea.KeyF2)
+		checkGolden(t, "rights-users-join."+code, m)
 
 		operator := ada()
 		operator.rights = []server.Right{{ID: "aaaaaaaa", Service: "ssh", Owner: "Ada", OwnerMachine: "laptop", Person: "Bob", Machine: "tower"}}

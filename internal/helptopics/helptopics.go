@@ -96,5 +96,6 @@ your user on the other machine. If SSH does not find qrelay, write its whole pat
 SSH checks the key of the other machine as always and remembers it under the
 name after Host.
 
-In a client that runs as a service of the system, only those who manage it can
-connect: root and the members of its group. See "qrelay service --help".`
+Through a client that runs as a service of the system connect those who manage
+it, and under Linux the users to whom they assign the right. See
+"qrelay right assign --help".`

@@ -22,6 +22,8 @@ To get a right, open your own contact text with {copy} and send it to the owner 
 
 Programs reach the service through "qrelay connect SERVICE PERSON MACHINE" in the shell. "qrelay help ssh" shows the entry for the configuration of SSH.
 
+Where the client runs as a service of the system, {edit} chooses which users of this machine may connect with the marked right. Nobody may at first, except whoever manages the client. Each user also needs the group that the program names.
+
 # Comparing the code
 
 Names come from the server, and only the security code tells a person from an impostor. Compare it over another channel, such as a call: the code in the list has to be the one that the other person sees at their own contact text. Then keep that with {machine.confirm}.
