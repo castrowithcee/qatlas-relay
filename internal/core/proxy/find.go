@@ -39,6 +39,13 @@ const maxSystemUID = 999
 
 var loopback = []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
 
+// NoneError says that no proxy serves port 443 of this machine. Only then one can be installed.
+type NoneError struct{ Reason *core.Error }
+
+func (e *NoneError) Error() string { return e.Reason.Error() }
+
+func (e *NoneError) Unwrap() error { return e.Reason }
+
 // Find returns the proxy that serves port 443 of this machine, or could. want limits the choice to one kind.
 func (h Host) Find(ctx context.Context, want Kind) (Proxy, error) {
 	list, err := h.Processes()
@@ -55,8 +62,8 @@ func (h Host) Find(ctx context.Context, want Kind) (Proxy, error) {
 		if unread != nil {
 			message += fmt.Sprintf(" (a container could not be read: %v)", unread)
 		}
-		return Proxy{}, &core.Error{Code: output.CodeNotFound, Message: message,
-			NextStep: "Start Caddy, Traefik or nginx, then repeat the command."}
+		return Proxy{}, &NoneError{&core.Error{Code: output.CodeNotFound, Message: message,
+			NextStep: "Start Caddy, Traefik or nginx, then repeat the command. Or let qrelay install one with --install caddy or --install traefik."}}
 	case 1:
 		return found[0], nil
 	}
@@ -94,7 +101,7 @@ func (h Host) candidates(ctx context.Context, list []Process) (found []Proxy, un
 	if len(inside) > 0 {
 		return inside, unread
 	}
-	owners := h.owners(ctx)
+	owners := h.owners(ctx, "443")
 	return slices.DeleteFunc(outside, func(p Proxy) bool { return len(owners) > 0 && !slices.Contains(owners, string(p.Kind)) }), unread
 }
 
@@ -106,16 +113,18 @@ func (p Proxy) String() string {
 	return string(p.Kind)
 }
 
-// owners names the programs that listen on port 443, as far as this can be found out.
-func (h Host) owners(ctx context.Context) []string {
-	out, err := h.Run(ctx, Command{Argv: []string{"ss", "-H", "-ltnp", "sport = :443"}})
+// owners names the programs that listen on a port, as far as this can be found out.
+func (h Host) owners(ctx context.Context, port string) []string {
+	out, err := h.Run(ctx, Command{Argv: []string{"ss", "-H", "-ltnp", "sport = :" + port}})
 	if err != nil {
 		return nil
 	}
 	var names []string
 	for _, part := range strings.Split(out, `("`)[1:] {
 		name, _, _ := strings.Cut(part, `"`)
-		names = append(names, name)
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
 	}
 	return names
 }

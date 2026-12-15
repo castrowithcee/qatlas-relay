@@ -37,6 +37,8 @@ const (
 	actLanguage kit.ActionID = "set.language"
 	actServer   kit.ActionID = "set.server"
 	actAuto     kit.ActionID = "set.auto"
+	actCaddy    kit.ActionID = "install.caddy"
+	actTraefik  kit.ActionID = "install.traefik"
 )
 
 func keyTable() []kit.Action {
@@ -67,7 +69,9 @@ func keyTable() []kit.Action {
 		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
 		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
 		act(actServer, kit.LevelLetter, textKeyServer, "s"),
-		act(actAuto, kit.LevelLetter, textKeyAuto, "a"),
+		act(actAuto, kit.LevelLetter, textKeyAuto, "u"),
+		act(actCaddy, kit.LevelLetter, textKeyCaddy, "a"),
+		act(actTraefik, kit.LevelLetter, textKeyTraefik, "x"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
 	)
 }

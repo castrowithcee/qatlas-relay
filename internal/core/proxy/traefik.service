@@ -1,0 +1,28 @@
+[Unit]
+Description=Traefik reverse proxy
+Documentation=https://doc.traefik.io/traefik/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/traefik --configFile=/etc/traefik/traefik.yml
+User=traefik
+Group=traefik
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=1048576
+
+# The ports 80 and 443 need this one capability.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+StateDirectory=traefik
+StateDirectoryMode=0700
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -230,19 +230,19 @@ func TestSwitchAutomaticUpdates(t *testing.T) {
 	src := newFakeUpdater()
 	m := updatesModel(t, src)
 	wantScreen(t, m, "Automatic updates: on")
-	press(m, "a")
+	press(m, "u")
 	wantScreen(t, m, "Automatic updates: off")
-	settle(m, clickText(t, m, "a automatic"))
+	settle(m, clickText(t, m, "u automatic"))
 	wantScreen(t, m, "Automatic updates: on")
 
 	src.switchErr = &core.Error{Message: "only an administrator", NextStep: "Use sudo."}
-	press(m, "a")
+	press(m, "u")
 	wantScreen(t, m, "Automatic updates: on", "only an administrator. Use sudo.")
 
 	// The key acts on the page that shows the switch alone.
 	src.switchErr = nil
 	press(m, "1")
-	press(m, "a")
+	press(m, "u")
 	if src.off {
 		t.Fatal("switched on another page")
 	}

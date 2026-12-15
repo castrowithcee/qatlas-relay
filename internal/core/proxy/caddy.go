@@ -10,7 +10,15 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 )
 
-const caddyFile = "qrelay.caddy"
+const (
+	caddyFile   = "qrelay.caddy"
+	caddyImport = "\n" + marker + "import " + caddyFile + "\n"
+)
+
+// caddyText is the route. Caddy gets the certificate itself and puts the address of the client into X-Forwarded-For.
+func caddyText(r Route) string {
+	return fmt.Sprintf("%s%s {\n\treverse_proxy %s\n}\n", marker, r.Domain, r.Target)
+}
 
 // config is the Caddyfile as the proxy names it.
 func (p Proxy) config() string {
@@ -48,12 +56,11 @@ func (h Host) planCaddy(p Proxy, r Route) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	// Caddy gets the certificate itself and puts the address of the client into X-Forwarded-For.
-	if err := plan.add(own, fmt.Sprintf("%s%s {\n\treverse_proxy %s\n}\n", marker, r.Domain, r.Target)); err != nil {
+	if err := plan.add(own, caddyText(r)); err != nil {
 		return Plan{}, err
 	}
 	if imported == "" {
-		plan.Record.Main, plan.Record.Added = main, "\n"+marker+"import "+caddyFile+"\n"
+		plan.Record.Main, plan.Record.Added = main, caddyImport
 		plan.Changes = append(plan.Changes, Change{Path: main, Before: text, After: append(text[:len(text):len(text)], plan.Record.Added...)})
 	}
 	return plan, nil
