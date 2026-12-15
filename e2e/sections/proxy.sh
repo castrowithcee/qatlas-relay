@@ -1,6 +1,6 @@
 # proxy: the server is set up behind the Caddy of the machine, a client logs in through it, a refusing Caddy stays as it
-# was, the server takes port 443 itself and gives it back, and the removal leaves no trace. The workflow installs Caddy. Changes the system itself, so it runs only on a CI
-# machine under Linux.
+# was, the server takes port 443 itself and gives it back, and the removal leaves no trace. The workflow installs Caddy.
+# Changes the system itself, so it runs only on a CI machine under Linux.
 section_proxy() {
 	if [ "$system" != linux ]; then
 		echo "e2e: skipped, the server role is supported only under Linux"
@@ -8,6 +8,34 @@ section_proxy() {
 	fi
 	system_only_ci proxy
 	command -v caddy >/dev/null || fail "Caddy is not installed"
+	proxy_network
+	export work root qrelay standin exe
+	sudo -E nsenter --net="$proxy_netns" setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env "PATH=$PATH" \
+		sh -euc '. "$root/e2e/lib.sh"; . "$root/e2e/sections.sh"; proxy_behind' "$root/e2e/run.sh" || fail "the section proxy failed"
+	sudo systemctl stop caddy
+	for unit in $proxy_units; do sudo rm -rf "/etc/systemd/system/$unit.d"; done
+	sudo systemctl daemon-reload
+	sudo ip netns delete "${proxy_netns##*/}"
+	system_remove
+}
+
+# proxy_network makes a network of its own for the section and puts the units that use port 443 into it: a CI machine may
+# run a program that holds the port on one address, and then neither Caddy nor the relay can take it on all of them.
+proxy_netns=/run/netns/qrelay-e2e
+proxy_units='caddy.service qrelay-server.service qrelay-server.socket'
+proxy_network() {
+	sudo ip netns add "${proxy_netns##*/}" || fail "no network for the section"
+	sudo ip -n "${proxy_netns##*/}" link set lo up || fail "the network of the section has no loopback"
+	for unit in $proxy_units; do
+		sudo mkdir -p "/etc/systemd/system/$unit.d"
+		printf '[%s]\nNetworkNamespacePath=%s\n' "$(case $unit in *.socket) echo Socket ;; *) echo Service ;; esac)" "$proxy_netns" |
+			sudo tee "/etc/systemd/system/$unit.d/network.conf" >/dev/null
+	done
+	sudo systemctl daemon-reload
+}
+
+# proxy_behind is the section within its network.
+proxy_behind() {
 	sudo install -m 0755 "$qrelay" "$system_qrelay"
 	domain=relay.localhost # Caddy makes its own certificate for such a name
 	echo "127.0.0.1 $domain" | sudo tee -a /etc/hosts >/dev/null
@@ -53,8 +81,7 @@ section_proxy() {
 	proxy_untouched
 	[ "$(curl -fsS "http://$other/")" = "other site" ] || fail "the other site is gone after the removal"
 	[ ! -e "$proxy_socket" ] || fail "the socket of port 443 is left"
-	sudo rm -rf "$proxy_standin" /etc/systemd/system/qrelay-server.service.d
-	system_remove
+	sudo rm -f "$proxy_standin"
 }
 
 # proxy_client lets client-a into the server and waits until it is connected through Caddy.
@@ -97,7 +124,6 @@ proxy_authority() {
 	acme=127.0.0.1:$(free_ports 1)
 	node_start acme "$standin" acme "$acme" "$work/acme-root.crt"
 	wait_for 30 "the certificate authority" port_open "$acme"
-	sudo mkdir -p /etc/systemd/system/qrelay-server.service.d
 	printf '[Service]\nEnvironment=QRELAY_ACME_DIRECTORY=http://%s/\n' "$acme" |
 		sudo tee /etc/systemd/system/qrelay-server.service.d/test.conf >/dev/null
 }
