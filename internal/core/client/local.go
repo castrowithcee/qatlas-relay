@@ -94,15 +94,29 @@ func (c *Client) assigned(ctx context.Context) (map[protocol.GrantID][]string, e
 // ConnectAs is Connect for a user who does not manage this client, with the ID user. It knows only the rights that are
 // assigned to the user, and tells nothing about others.
 func (c *Client) ConnectAs(ctx context.Context, user string, d Destination) (Service, error) {
-	assigned, err := c.assigned(ctx)
+	usable, err := c.usable(ctx, user)
 	if err != nil {
 		return Service{}, err
 	}
-	s, err := c.connectWith(ctx, d, func(id protocol.GrantID) bool { return slices.Contains(assigned[id], user) })
-	if refused, ok := errors.AsType[*core.Error](err); ok && refused.Code == output.CodeNotFound {
-		return Service{}, &core.Error{Code: output.CodePermission,
-			Message:  fmt.Sprintf("your user may not use a service %q of %q on %q through this client", d.Service, d.Person, d.Machine),
-			NextStep: "Ask whoever manages this client to assign the right to your user."}
+	s, err := c.connectWith(ctx, d, usable)
+	return s, unassigned(user, d, err)
+}
+
+// usable returns which rights the user may use, or all of them where user is empty.
+func (c *Client) usable(ctx context.Context, user string) (func(protocol.GrantID) bool, error) {
+	if user == "" {
+		return func(protocol.GrantID) bool { return true }, nil
 	}
-	return s, err
+	assigned, err := c.assigned(ctx)
+	return func(id protocol.GrantID) bool { return slices.Contains(assigned[id], user) }, err
+}
+
+// unassigned words the error of a user who has no usable right to d.
+func unassigned(user string, d Destination, err error) error {
+	if refused, ok := errors.AsType[*core.Error](err); user == "" || !ok || refused.Code != output.CodeNotFound {
+		return err
+	}
+	return &core.Error{Code: output.CodePermission,
+		Message:  fmt.Sprintf("your user may not use a service %q of %q on %q through this client", d.Service, d.Person, d.Machine),
+		NextStep: "Ask whoever manages this client to assign the right to your user."}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/e2e"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
+	"github.com/castrowithcee/qatlas-relay/internal/core/ports"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
@@ -28,6 +29,7 @@ type membership struct {
 	ctx     context.Context // of the role
 	store   *state.Store
 	streams mux.Gate // counts the streams to services
+	ports   *ports.Host
 
 	joining sync.Mutex // one join at a time
 

@@ -159,16 +159,21 @@ func (h host) serveClient(ctx context.Context, store *state.Store, mode state.Mo
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	m := &membership{ctx: ctx, store: store, streams: streams}
-	err := m.start()
+	defer m.stop()
+	var err error
+	if m.ports, err = h.portHost(store, mode, m); err == nil {
+		defer m.ports.Stop()
+		err = errors.Join(m.start(), m.ports.Sync(ctx))
+	}
 	if err == nil {
 		err = notify("READY=1")
 	}
-	defer m.stop()
 	if err != nil {
 		return errors.Join(err, l.Close())
 	}
 	defer announceStop(ctx)()
 	handlers := clientHandlers(store, m)
+	h.handlePorts(handlers, m.ports, true)
 	if mode != state.ModeSystem {
 		refuseLocalUsers(handlers)
 		return control.Serve(ctx, l, handlers)
@@ -183,7 +188,7 @@ func (h host) serveClient(ctx context.Context, store *state.Store, mode state.Mo
 	served := make(chan error, 1)
 	go func() {
 		defer cancel() // a client with half its channels starts again
-		served <- control.Serve(ctx, users, usersHandlers(m))
+		served <- control.Serve(ctx, users, h.usersHandlers(m))
 	}()
 	err = control.Serve(ctx, l, handlers)
 	cancel()

@@ -48,16 +48,7 @@ func (c *Client) Connect(ctx context.Context, d Destination) (Service, error) {
 
 // connectWith is Connect with those rights alone that usable says may be used.
 func (c *Client) connectWith(ctx context.Context, d Destination, usable func(protocol.GrantID) bool) (Service, error) {
-	conn, b, err := c.look(ctx)
-	switch {
-	case err != nil:
-		return Service{}, err
-	case conn == nil:
-		return Service{}, errOffline
-	case !b.confirmed():
-		return Service{}, errUnconfirmed
-	}
-	target, err := b.destination(d, usable)
+	b, target, err := c.find(ctx, d, usable)
 	if err != nil {
 		return Service{}, err
 	}
@@ -77,6 +68,39 @@ func (c *Client) connectWith(ctx context.Context, d Destination, usable func(pro
 		return Service{}, err
 	}
 	return Service{out}, nil
+}
+
+// find returns the machine that d means, with the book that says so.
+func (c *Client) find(ctx context.Context, d Destination, usable func(protocol.GrantID) bool) (*book, protocol.MachineID, error) {
+	conn, b, err := c.look(ctx)
+	switch {
+	case err != nil:
+		return nil, protocol.MachineID{}, err
+	case conn == nil:
+		return nil, protocol.MachineID{}, errOffline
+	case !b.confirmed():
+		return nil, protocol.MachineID{}, errUnconfirmed
+	}
+	target, err := b.destination(d, usable)
+	return b, target, err
+}
+
+// Found is where a Destination leads: the person and the machine with their names and security codes.
+type Found struct{ Person, Machine Party }
+
+// Find looks d up without connecting, with the rights that are assigned to the user, or with all of them where user is
+// empty.
+func (c *Client) Find(ctx context.Context, user string, d Destination) (Found, error) {
+	usable, err := c.usable(ctx, user)
+	if err != nil {
+		return Found{}, err
+	}
+	b, target, err := c.find(ctx, d, usable)
+	if err != nil {
+		return Found{}, unassigned(user, d, err)
+	}
+	member := b.machines[target].member
+	return Found{Person: b.person(member), Machine: b.machine(target, member)}, nil
 }
 
 // destination finds the machine that d means among those that gave this one a usable right to the service.
