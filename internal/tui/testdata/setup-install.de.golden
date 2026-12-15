@@ -1,16 +1,16 @@
 Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
 > [Start]                                                                       
 ────────────────────────────────────────────────────────────────────────────────
-                                                                                
-  Auf di╔═ Server ═════════════════════════════════════════════════════╗        
-        ║ ⚠ Diesen Rechner als Server des Relays unter relay.example   ║        
-  Client║   einrichten?                                                ║i, die  
-  du aus║                                                              ║        
-        ║ Er vermittelt die Verbindungen aller Mitglieder. Port 443    ║        
-  Server║ geht an traefik, der dafür installiert wird:                 ║        
-  verbin║ Installiert traefik v3.0.0 von                               ║        
-        ║ https://example.org/releases/v3.0.0.                         ║        
-  Die me║ Das System aktualisiert ihn nicht, neue Versionen            ║        
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Auf di║ ⚠ Diesen Rechner als Server des Relays unter relay.example   ║        
+        ║   einrichten?                                                ║        
+  Client║                                                              ║i, die  
+  du aus║ Er vermittelt die Verbindungen aller Mitglieder. Port 443    ║        
+        ║ geht an traefik, der dafür installiert wird:                 ║        
+  Server║ Installiert traefik v3.0.0 von                               ║        
+  verbin║ https://example.org/releases/v3.0.0.                         ║        
+        ║ Er wird zu /usr/local/bin/traefik und läuft als Systemnutzer ║        
+  Die me║ traefik. Das System aktualisiert ihn nicht, neue Versionen   ║        
         ║ installierst du selbst.                                      ║        
         ║ Neue Datei /etc/traefik/traefik.yml:                         ║        
         ║   providers: {}                                              ║        

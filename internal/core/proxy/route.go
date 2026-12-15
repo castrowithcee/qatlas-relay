@@ -110,7 +110,7 @@ func (p Plan) Preview() string {
 	if i := p.Install; i != nil {
 		text := fmt.Sprintf("Installs %s from %s as a service of the system.", i, i.Source)
 		if !i.Updated() {
-			text += " The system does not update it, so install new versions yourself."
+			text += " It becomes /usr/local/bin/traefik and runs as the system user traefik. The system does not update it, so install new versions yourself."
 		}
 		parts = append(parts, text)
 	}
