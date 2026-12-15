@@ -28,9 +28,10 @@ func newServerCommand(program *cobracli.Program) *cobra.Command {
 their machines without seeing any content. Only Linux is supported.
 
 "qrelay status" shows how the server is reached, and
-"qrelay service remove server" removes it with its route.`,
+"qrelay service remove server" removes it with its route. To move it to another
+machine, use "qrelay server export" here and "qrelay server import" there.`,
 	}
-	cmd.AddCommand(newServerSetupCommand(program))
+	cmd.AddCommand(newServerSetupCommand(program), newServerExportCommand(program), newServerImportCommand(program))
 	return cmd
 }
 
@@ -70,8 +71,7 @@ change. Run it again to change the domain or the names. Like "qrelay service
 install" it also sets up the job that updates qrelay, see "qrelay help service".`
 
 func newServerSetupCommand(program *cobracli.Program) *cobra.Command {
-	var r setup.Request
-	var kind, install string
+	var f setupFlags
 	var gate *cobracli.Gate
 	cmd := &cobra.Command{
 		Use:   "setup [domain]",
@@ -79,41 +79,58 @@ func newServerSetupCommand(program *cobracli.Program) *cobra.Command {
 		Long:  serverSetupHelp,
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			var err error
 			if len(args) > 0 {
-				r.Domain = args[0]
+				f.r.Domain = args[0]
 			}
-			if r.Proxy, err = proxy.ParseKind(kind); err == nil {
-				r.Install, err = proxy.ParseKind(install)
-			}
+			r, err := f.request()
 			if err != nil {
 				return failure(err)
 			}
-			plan, err := prepareServer(c.Context(), r)
-			if err != nil {
-				return failure(err)
-			}
-			way := "on port 443"
-			if proxy := plan.Way(); proxy != "" {
-				way = "behind " + proxy
-			}
-			question := fmt.Sprintf("%s\n\nSet up this machine as the server of the relay \"%s\" at https://%s %s?",
-				plan.Preview(), plan.Config.Relay, plan.Config.Domain, way)
-			return gate.Run(cobracli.Request{Question: question}, func() error {
-				return runServerSetup(c, program, plan)
-			})
+			return runSetup(c, program, gate, r)
 		},
 	}
-	serverSetupFlags(cmd.Flags(), &r, &kind, &install)
+	f.register(cmd.Flags())
 	gate = program.AddGate(cmd, cobracli.Gates{Question: true})
 	return cmd
 }
 
-func serverSetupFlags(flags *pflag.FlagSet, r *setup.Request, kind, install *string) {
+// runSetup plans the setup of the server, asks about the plan and carries it out.
+func runSetup(c *cobra.Command, program *cobracli.Program, gate *cobracli.Gate, r setup.Request) error {
+	plan, err := prepareServer(c.Context(), r)
+	if err != nil {
+		return failure(err)
+	}
+	way := "on port 443"
+	if proxy := plan.Way(); proxy != "" {
+		way = "behind " + proxy
+	}
+	question := fmt.Sprintf("%s\n\nSet up this machine as the server of the relay \"%s\" at https://%s %s?",
+		plan.Preview(), plan.Config.Relay, plan.Config.Domain, way)
+	return gate.Run(cobracli.Request{Question: question}, func() error {
+		return runServerSetup(c, program, plan)
+	})
+}
+
+// setupFlags are the options that say how the server is reached.
+type setupFlags struct {
+	r             setup.Request
+	kind, install string
+}
+
+func (f *setupFlags) request() (setup.Request, error) {
+	r, err := f.r, error(nil)
+	if r.Proxy, err = proxy.ParseKind(f.kind); err == nil {
+		r.Install, err = proxy.ParseKind(f.install)
+	}
+	return r, err
+}
+
+func (f *setupFlags) register(flags *pflag.FlagSet) {
+	r := &f.r
 	flags.StringVar(&r.Relay, "name", "", "Name of the relay; default: the domain")
 	flags.StringVar(&r.Operator, "operator", "", "Name of the person who runs the relay, shown to its members")
-	flags.StringVar(kind, "proxy", "", "Reverse proxy to use or to switch back to: caddy, traefik, nginx or any")
-	flags.StringVar(install, "install", "", "Reverse proxy to install: caddy or traefik")
+	flags.StringVar(&f.kind, "proxy", "", "Reverse proxy to use or to switch back to: caddy, traefik, nginx or any")
+	flags.StringVar(&f.install, "install", "", "Reverse proxy to install: caddy or traefik")
 	flags.BoolVar(&r.Direct, "port-443", false, "Let the relay take port 443 itself, without a reverse proxy")
 	flags.StringVar(&r.Certificate, "certificate", "", "File with the certificate of the domain, for nginx")
 	flags.StringVar(&r.Key, "key", "", "File with the key of the certificate, for nginx")

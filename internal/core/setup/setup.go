@@ -35,6 +35,10 @@ type Request struct {
 	Direct   bool       // the relay has port 443 to itself
 	// Certificate, Key and Resolver are for proxy.Route.
 	Certificate, Key, Resolver string
+	// Import is the server to go on with, nil for a new one or the one there is. Replace agrees to lose the server that
+	// is set up here.
+	Import  *server.Backup
+	Replace bool
 }
 
 // Plan is a server that is not set up yet. Nobody but this package makes one.
@@ -44,6 +48,10 @@ type Plan struct {
 	Route proxy.Plan
 	// Stops is the proxy that gives up port 443, and Starts one that takes it again.
 	Stops, Starts *proxy.Stopped
+	// Import is the server that the machine goes on with, and Replaces says that it had another one. nil keeps the one
+	// there is.
+	Import   *server.Backup
+	Replaces bool
 
 	old   server.Config
 	route proxy.Route
@@ -66,7 +74,9 @@ type machine struct {
 	installed  func(ctx context.Context) bool
 	install    func(ctx context.Context) error // also restarts a service that runs
 	remove     func(ctx context.Context) (string, error)
-	freePort   func(ip string) (string, error)
+	// replace stops the service and gives it the state in a folder, as service.ReplaceServer does.
+	replace  func(ctx context.Context, from string) (back func(context.Context) error, err error)
+	freePort func(ip string) (string, error)
 	// probe returns the key of the relay that answers at address. via is where the connection goes instead of the
 	// host in the address, if it is not empty.
 	probe   func(ctx context.Context, address, via string) (protocol.PublicKey, error)
@@ -80,8 +90,8 @@ func thisMachine() machine {
 			_, err := service.Install(ctx, state.RoleServer, true)
 			return err
 		},
-		remove:   func(ctx context.Context) (string, error) { return service.Remove(ctx, state.RoleServer) },
-		freePort: freePort, probe: probe, timeout: 20 * time.Second}
+		remove:  func(ctx context.Context) (string, error) { return service.Remove(ctx, state.RoleServer) },
+		replace: service.ReplaceServer, freePort: freePort, probe: probe, timeout: 20 * time.Second}
 }
 
 // Check reports why the server cannot be set up here by the person who asks, or nil.
@@ -106,6 +116,7 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
+	r.takeNames()
 	if r.Domain = strings.ToLower(strings.TrimSpace(r.Domain)); r.Domain == "" {
 		r.Domain = old.Domain
 	}
@@ -116,6 +127,9 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 	p := Plan{Config: old, old: old, route: route}
 	p.Config.Domain = r.Domain
 	if err := r.names(old, &p.Config); err != nil {
+		return Plan{}, err
+	}
+	if err := m.planImport(ctx, r, &p); err != nil {
 		return Plan{}, err
 	}
 	if err := m.choose(ctx, r, &p); err != nil {
@@ -256,6 +270,9 @@ func (m machine) start(ctx context.Context, p Plan, done *proxy.Steps) (protocol
 	} else {
 		done.Add(m.forget)
 	}
+	if err := m.takeState(ctx, p, done); err != nil {
+		return protocol.PublicKey{}, err
+	}
 	if err := server.SaveConfig(state.ModeSystem, p.Config); err != nil {
 		return protocol.PublicKey{}, err
 	}
@@ -268,6 +285,8 @@ func (m machine) start(ctx context.Context, p Plan, done *proxy.Steps) (protocol
 	key, err := m.await(ctx, "http://"+p.Config.Listen, "")
 	if err != nil {
 		err = fmt.Errorf("the server does not answer on %s: %w", p.Config.Listen, err)
+	} else if p.Import != nil && key != p.Import.Key {
+		err = errors.New("the server does not use the key of the export")
 	}
 	return key, err
 }

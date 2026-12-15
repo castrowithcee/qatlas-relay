@@ -41,6 +41,16 @@ func (m *model) helpDone(action kit.ActionID, ok bool) tea.Cmd {
 	return nil
 }
 
+// firstOpen returns the first part that one of the pages has open.
+func (m *model) firstOpen(pages ...func(*model) (kit.Modal, kit.InputFocus, func(kit.ActionID, bool) tea.Cmd)) (part kit.Modal, input kit.InputFocus, answer func(kit.ActionID, bool) tea.Cmd) {
+	for _, page := range pages {
+		if part, input, answer = page(m); part != nil {
+			break
+		}
+	}
+	return part, input, answer
+}
+
 // drawOver draws the help or a question over the dimmed screen where it fits, else in the workspace with its keys in
 // the footer.
 func (m *model) drawOver(part kit.Modal, input kit.InputFocus, spec kit.FrameSpec, screen string) (string, []kit.Target) {

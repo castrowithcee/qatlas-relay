@@ -211,7 +211,7 @@ func (w switching) toUser(ctx context.Context) (Moved, error) {
 // takeOver starts the client of the user with the state that the service handed out, or leaves neither of them. After a
 // failure ended says that this client does not run, so the service may start again.
 func (w switching) takeOver(ctx context.Context) (ended bool, err error) {
-	if err := state.SetAside(w.dir); err != nil {
+	if _, err := state.SetAside(w.dir); err != nil {
 		return true, err
 	}
 	err = state.Copy(filepath.Join(w.exchange, handedName), w.dir)
@@ -377,7 +377,7 @@ func (h host) moveIn(ctx context.Context, dir, from string) error {
 	}
 	taken := false
 	h.beforeStart = func() error {
-		if err := state.SetAside(dir); err != nil {
+		if _, err := state.SetAside(dir); err != nil {
 			return err
 		}
 		taken = true

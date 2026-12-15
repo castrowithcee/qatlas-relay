@@ -84,6 +84,7 @@ func newFakeMachine(t *testing.T) *fakeMachine {
 			f.isSetUp = false
 			return "state", nil
 		},
+		replace:  f.replaceState,
 		freePort: func(ip string) (string, error) { return ip + ":4481", nil },
 		probe: func(_ context.Context, address, via string) (protocol.PublicKey, error) {
 			if via == "" {
@@ -94,6 +95,14 @@ func newFakeMachine(t *testing.T) *fakeMachine {
 		timeout: 10 * time.Millisecond,
 	}
 	return f
+}
+
+func (f *fakeMachine) replaceState(_ context.Context, from string) (func(context.Context) error, error) {
+	f.calls = append(f.calls, "replace")
+	if there, err := state.Exists(from); !there || err != nil {
+		return nil, errors.Join(errors.New("no state"), err)
+	}
+	return func(context.Context) error { f.calls = append(f.calls, "put back"); return nil }, nil
 }
 
 func (f *fakeMachine) caddyfile() string {

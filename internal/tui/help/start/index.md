@@ -11,6 +11,7 @@ Qatlas Relay connects machines that cannot reach each other through a server you
 - Click a page to open it, press its number ({page}), or step through the pages with {left} and {right}.
 - Change the theme with {set.theme} and the language with {set.language}, or click them at the top. Both are kept for this device.
 - Set up this machine as a server with {set.server}. It needs administrator rights and asks before it changes anything.
+- Move the server to another machine with {server.move}: export it to an encrypted file where it runs, and import that file on the new machine. Then let the domain lead there. The clients follow on their own.
 - Quit with {quit}.
 
 # Roles
