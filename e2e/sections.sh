@@ -4,6 +4,7 @@
 scenario_register='
 basics:
 harness:
+connect: harness
 service:
 update:
 update-service: update
