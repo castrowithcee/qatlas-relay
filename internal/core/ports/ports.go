@@ -104,7 +104,7 @@ type Host struct {
 
 // entry is a port that is open or shall be.
 type entry struct {
-	port Port
+	port Port // changes under the lock of the Host
 	stop context.CancelFunc
 	done chan struct{}
 }
@@ -160,22 +160,22 @@ func (h *Host) start(p Port, l net.Listener) {
 		h.open = map[int]*entry{}
 	}
 	h.open[p.Number] = e
-	go h.keep(ctx, e, l)
+	go h.keep(ctx, e, p, l)
 }
 
-// keep accepts connections until ctx ends. A port that another program holds is tried again and again.
-func (h *Host) keep(ctx context.Context, e *entry, l net.Listener) {
+// keep accepts connections for e, which started as p, until ctx ends. A port that another program holds is tried again and again.
+func (h *Host) keep(ctx context.Context, e *entry, p Port, l net.Listener) {
 	var connections sync.WaitGroup
 	defer close(e.done)
 	defer connections.Wait()
 	for ctx.Err() == nil {
 		var err error
 		if l == nil {
-			l, err = listen(ctx, e.port.Number)
+			l, err = listen(ctx, p.Number)
 		}
 		if err == nil {
 			h.note(e, func(p *Port) { p.Open, p.Problem = true, "" })
-			err = h.accept(ctx, e, l, &connections)
+			err = h.accept(ctx, e, p, l, &connections)
 			l = nil
 		}
 		h.note(e, func(p *Port) { p.Open, p.Problem = false, err.Error() })
@@ -200,7 +200,7 @@ func (h *Host) note(e *entry, change func(*Port)) {
 }
 
 // accept serves l until it fails, and closes it.
-func (h *Host) accept(ctx context.Context, e *entry, l net.Listener, connections *sync.WaitGroup) error {
+func (h *Host) accept(ctx context.Context, e *entry, p Port, l net.Listener, connections *sync.WaitGroup) error {
 	defer context.AfterFunc(ctx, func() { _ = l.Close() })()
 	defer l.Close()
 	for {
@@ -208,17 +208,17 @@ func (h *Host) accept(ctx context.Context, e *entry, l net.Listener, connections
 		if err != nil {
 			return err
 		}
-		connections.Go(func() { h.handle(ctx, e, conn.(*net.TCPConn)) })
+		connections.Go(func() { h.handle(ctx, e, p, conn.(*net.TCPConn)) })
 	}
 }
 
 // handle passes one connection on, or resets it.
-func (h *Host) handle(ctx context.Context, e *entry, conn *net.TCPConn) {
+func (h *Host) handle(ctx context.Context, e *entry, p Port, conn *net.TCPConn) {
 	cut := func() {
 		_ = conn.SetLinger(0)
 		_ = conn.Close()
 	}
-	service, refusal := h.enter(ctx, e.port, conn)
+	service, refusal := h.enter(ctx, p, conn)
 	if refusal != nil {
 		refusal.At = time.Now()
 		h.note(e, func(p *Port) { p.Refused++; p.Last = refusal })

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,17 +27,19 @@ var (
 type portHost struct {
 	*ports.Host
 	t    *testing.T
-	user string
+	user atomic.Value // string
 }
 
 func portsOf(p *party) *portHost {
-	h := &portHost{t: p.t, user: manager.User}
+	h := &portHost{t: p.t}
+	h.user.Store(manager.User)
 	h.Host = &ports.Host{Store: p.store, Client: func() *client.Client { return p.Client },
 		Owner: func(*net.TCPConn) (string, error) {
-			if h.user == "" {
+			user := h.user.Load().(string)
+			if user == "" {
 				return "", errors.New("nobody knows")
 			}
-			return h.user, nil
+			return user, nil
 		},
 		Enter: func(opener, user string) (string, error) {
 			if opener == user && user == manager.User {
@@ -77,7 +80,7 @@ func (h *portHost) sync() {
 
 func (h *portHost) admits(who string, p ports.Port) {
 	h.t.Helper()
-	h.user = who
+	h.user.Store(who)
 	if got, err := over(p); err != nil || got != "hello" {
 		h.t.Fatalf("%q: got %q, err %v", who, got, err)
 	}
@@ -86,7 +89,7 @@ func (h *portHost) admits(who string, p ports.Port) {
 // refuses checks that the port turns who away and shows that as its nth refusal.
 func (h *portHost) refuses(who string, p ports.Port, reason ports.Reason, nth int) {
 	h.t.Helper()
-	h.user = who
+	h.user.Store(who)
 	if got, err := over(p); err == nil || got != "" {
 		h.t.Fatalf("%q gets %q through, err %v", who, got, err)
 	}
@@ -184,7 +187,7 @@ func TestUsersHaveTheirOwnPorts(t *testing.T) {
 
 	// Their own port does not outlive the assignment.
 	bob.unassign(right, "other")
-	h.user = "other"
+	h.user.Store("other")
 	if got, err := over(theirs); err == nil {
 		t.Fatalf("got %q through without an assigned right", got)
 	}
