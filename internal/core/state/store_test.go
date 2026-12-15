@@ -3,6 +3,7 @@ package state
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -165,8 +166,7 @@ func TestMigrationBacksUpFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	newer := roleMigrations(t, RoleServer)
-	next := len(newer) + 1
-	newer["000"+string(rune('0'+next))+"_next.sql"] = &fstest.MapFile{Data: []byte("CREATE TABLE next (id INTEGER) STRICT;")}
+	newer[fmt.Sprintf("%04d_next.sql", len(newer)+1)] = &fstest.MapFile{Data: []byte("CREATE TABLE next (id INTEGER) STRICT;")}
 	s, err := open(s.Dir(), RoleServer, newer)
 	if err != nil {
 		t.Fatal(err)
