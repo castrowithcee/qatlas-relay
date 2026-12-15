@@ -29,7 +29,7 @@ var pages = []page{
 
 	{pageMembers, state.RoleServer, textPageServerMembers, textServerMembers},
 	{pageInvites, state.RoleServer, textPageServerInvites, textServerInvites},
-	{"server-groups", state.RoleServer, textPageServerGroups, textServerGroups},
+	{pageGroups, state.RoleServer, textPageServerGroups, textServerGroups},
 	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
 	{"server-operation", state.RoleServer, textPageServerOperation, textServerOperation},
 	{"server-updates", state.RoleServer, textPageUpdates, ""},
