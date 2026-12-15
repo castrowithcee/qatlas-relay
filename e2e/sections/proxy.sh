@@ -9,9 +9,10 @@ section_proxy() {
 	system_only_ci proxy
 	command -v caddy >/dev/null || fail "Caddy is not installed"
 	proxy_network
-	export work root qrelay standin exe
-	sudo -E nsenter --net="$proxy_netns" setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env "PATH=$PATH" \
-		sh -euc '. "$root/e2e/lib.sh"; . "$root/e2e/sections.sh"; proxy_behind' "$root/e2e/run.sh" || fail "the section proxy failed"
+	sudo nsenter --net="$proxy_netns" setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
+		env "PATH=$PATH" "TEST_TIME_SCALE=${TEST_TIME_SCALE:-1}" "work=$work" "root=$root" "home=$home" "qrelay=$qrelay" \
+		"standin=$standin" "exe=$exe" sh -euc '. "$root/e2e/lib.sh"; . "$root/e2e/sections.sh"; home_use "$home"; proxy_behind' \
+		"$root/e2e/run.sh" || fail "the section proxy failed"
 	sudo systemctl stop caddy
 	for unit in $proxy_units; do sudo rm -rf "/etc/systemd/system/$unit.d"; done
 	sudo systemctl daemon-reload
