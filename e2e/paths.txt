@@ -3,5 +3,6 @@
 # Rules cover connection, protocol, state, settings, transitions, service and self-update.
 ^(main\.go$|go\.mod$|internal/(cli|core)/|e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) basics
 ^(e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) harness
+^(main\.go$|go\.mod$|internal/core/(client|control|handshake|link|mux|protocol|server|service|state)/|internal/cli/(cli|service|status)\.go$|e2e/(standin/|lib\.sh$|sections/(connect|harness))) connect
 ^(main\.go$|go\.mod$|internal/core/(control|service|state)/|internal/cli/(cli|service|status)\.go$|e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) service
 ^(internal/(cli|core)/update|internal/core/(transitions|service)/|internal/(release|releasefake|version)/|e2e/(fakerelease/|lib\.sh$|sections/(update|service))|release\.json$|\.github/release-allowed-signers$|go\.mod$) update-service

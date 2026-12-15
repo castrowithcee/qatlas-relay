@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Not connected to https://relay.example.                                       
+                                                                                
+  This qrelay is too old for the server. Update it.                             
+  Needed: release 9.0.0 or newer.                                               
+  Next attempt at 03:04:05.                                                     
+                                                                                
+  System service: running                                                       
+  You may manage this client.                                                   
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit                ←/→ change page
