@@ -10,6 +10,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 )
 
 // Run opens the interface on out and returns when the person quits. The caller makes sure input and output are a
@@ -23,11 +24,15 @@ func Run(out io.Writer, environ []string) error {
 	if err != nil {
 		return err
 	}
+	host, err := update.ThisHost()
+	if err != nil {
+		return err
+	}
 	m, err := newModel(dir, infos, kit.DetectColorProfile(out, environ), kit.DetectCharsetMode(environ))
 	if err != nil {
 		return err
 	}
-	m.load = service.Status
+	m.load, m.updates.src = service.Status, update.New(host)
 	filter := kit.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))
 	filter.Attach(program.Send)

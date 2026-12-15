@@ -5,6 +5,8 @@ scenario_register='
 basics:
 harness:
 service:
+update:
+update-service: update
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

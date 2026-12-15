@@ -14,6 +14,7 @@ const (
 	actHelpF9    = kit.ActionHelpF9
 	actBack      = kit.ActionBack
 	actSearch    = kit.ActionSearch
+	actReload    = kit.ActionReload
 
 	actPage     kit.ActionID = "page"
 	actLeft     kit.ActionID = "left"
@@ -34,7 +35,7 @@ func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload}
 	var table []kit.Action
 	for _, a := range kit.StandardActions() {
 		if slices.Contains(shared, a.ID) {

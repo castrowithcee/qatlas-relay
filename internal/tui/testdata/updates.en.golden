@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+   Status   Shared services   Rights  (Updates)                                 
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Installed: v0.1.0                                                             
+  A newer version is available: v0.2.0                                          
+                                                                                
+    VERSION      NOTE                                                           
+    ─────────────────────────────────────                                       
+    v0.3.0-rc.1  newer, release candidate                                       
+  > v0.2.0       newer                                                          
+    v0.1.0       installed                                                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+enter install  R reload  t switch theme  l switch language  ? help  q quit      
