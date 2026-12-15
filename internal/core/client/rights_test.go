@@ -269,6 +269,7 @@ func TestRightsOfSeveralMachines(t *testing.T) {
 	bob.waitRights("the right of the laptop to go", received(0))
 	phone.waitRights("the right of the phone", received(1))
 	// The owner sees no other machine of the person than the one with the right.
+	testwait.Until(t, wait, "Ada to see the laptop no more", func() bool { return !ada.Sees(bob.key.Public().Machine()) })
 	_, err = ada.Give(t.Context(), client.GiveRequest{Service: "ssh", Person: "Bob", Only: true, Machine: "laptop"})
 	wantCode(t, err, output.CodeNotFound)
 	ada.give(client.GiveRequest{Person: "Bob"})
