@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Auf diesem Rechner ist noch keine Rolle eingerichtet.                         
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Client║ ⚠ Diesen Rechner als Server des Relays unter relay.example   ║i, die  
+  du aus║   einrichten?                                                ║        
+        ║                                                              ║        
+  Server║ Er vermittelt die Verbindungen aller Mitglieder und belegt   ║        
+  verbin║ Port 443 selbst. Kein anderer Dienst kann den Port nutzen.   ║        
+        ║ Beendet caddy. Jede andere Seite dahinter ist dann offline.  ║        
+  Die me║ Das Zertifikat für die Domain kommt von Let's Encrypt,       ║        
+        ║ dessen Nutzungsbedingungen gelten.                           ║        
+        ║                                                              ║        
+        ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
+        ║ enter Server einrichten  esc Abbrechen                       ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  

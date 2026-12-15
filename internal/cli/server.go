@@ -34,15 +34,9 @@ their machines without seeing any content. Only Linux is supported.
 	return cmd
 }
 
-func newServerSetupCommand(program *cobracli.Program) *cobra.Command {
-	var r setup.Request
-	var kind, install string
-	var gate *cobracli.Gate
-	cmd := &cobra.Command{
-		Use:   "setup <domain>",
-		Short: "Set up this machine as the server of a relay behind its reverse proxy",
-		Long: `Set up this machine as the server of a relay. The clients connect to the
-domain, which has to lead to this machine.
+const serverSetupHelp = `Set up this machine as the server of a relay. The clients connect to the
+domain, which has to lead to this machine. Without a domain a later setup keeps
+the one there is.
 
 Port 443 stays with the Caddy, Traefik or nginx that runs here, as a program of
 the system or in a Docker container. qrelay writes a file of its own with the
@@ -62,12 +56,32 @@ and it stays when the server is removed.
 nginx needs a certificate for the domain: one of certbot is found, others are
 named with --certificate and --key. Traefik needs a folder of the file provider.
 
+With --port-443 the relay takes the port itself and gets the certificate for the
+domain from Let's Encrypt, whose terms of service apply. No other service can use
+the port then, so this is for a machine that serves only the relay.
+
+Switch between these ways at any time with one of --proxy, --install and
+--port-443. The proxy that loses the port is stopped, with every other site behind
+it, and keeps its route: --proxy any starts it again. The clients notice nothing
+but a short interruption. A switch that fails leaves the old way in place.
+
 Needs administrator rights and asks for a confirmation after it has shown every
-change. Run it again to change the domain or the names.`,
-		Args: cobra.ExactArgs(1),
+change. Run it again to change the domain or the names.`
+
+func newServerSetupCommand(program *cobracli.Program) *cobra.Command {
+	var r setup.Request
+	var kind, install string
+	var gate *cobracli.Gate
+	cmd := &cobra.Command{
+		Use:   "setup [domain]",
+		Short: "Set up this machine as the server of a relay, or change how it is reached",
+		Long:  serverSetupHelp,
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			var err error
-			r.Domain = args[0]
+			if len(args) > 0 {
+				r.Domain = args[0]
+			}
 			if r.Proxy, err = proxy.ParseKind(kind); err == nil {
 				r.Install, err = proxy.ParseKind(install)
 			}
@@ -78,8 +92,12 @@ change. Run it again to change the domain or the names.`,
 			if err != nil {
 				return failure(err)
 			}
-			question := fmt.Sprintf("%s\n\nSet up this machine as the server of the relay \"%s\" at https://%s behind %s?",
-				plan.Route.Preview(), plan.Config.Relay, plan.Config.Domain, plan.Route.Proxy)
+			way := "on port 443"
+			if proxy := plan.Way(); proxy != "" {
+				way = "behind " + proxy
+			}
+			question := fmt.Sprintf("%s\n\nSet up this machine as the server of the relay \"%s\" at https://%s %s?",
+				plan.Preview(), plan.Config.Relay, plan.Config.Domain, way)
 			return gate.Run(cobracli.Request{Question: question}, func() error {
 				return runServerSetup(c, program, plan)
 			})
@@ -93,11 +111,20 @@ change. Run it again to change the domain or the names.`,
 func serverSetupFlags(flags *pflag.FlagSet, r *setup.Request, kind, install *string) {
 	flags.StringVar(&r.Relay, "name", "", "Name of the relay; default: the domain")
 	flags.StringVar(&r.Operator, "operator", "", "Name of the person who runs the relay, shown to its members")
-	flags.StringVar(kind, "proxy", "", "Reverse proxy to use where several run: caddy, traefik or nginx")
-	flags.StringVar(install, "install", "", "Reverse proxy to install where none runs: caddy or traefik")
+	flags.StringVar(kind, "proxy", "", "Reverse proxy to use or to switch back to: caddy, traefik, nginx or any")
+	flags.StringVar(install, "install", "", "Reverse proxy to install: caddy or traefik")
+	flags.BoolVar(&r.Direct, "port-443", false, "Let the relay take port 443 itself, without a reverse proxy")
 	flags.StringVar(&r.Certificate, "certificate", "", "File with the certificate of the domain, for nginx")
 	flags.StringVar(&r.Key, "key", "", "File with the key of the certificate, for nginx")
 	flags.StringVar(&r.Resolver, "cert-resolver", "", "Certificate resolver to use where Traefik has several")
+}
+
+// port443 says who serves the port: the relay itself or a reverse proxy.
+func port443(proxy string) string {
+	if proxy == "" {
+		return "relay"
+	}
+	return "proxy"
 }
 
 func runServerSetup(c *cobra.Command, program *cobracli.Program, plan setup.Plan) error {
@@ -106,14 +133,18 @@ func runServerSetup(c *cobra.Command, program *cobracli.Program, plan setup.Plan
 		return failure(err)
 	}
 	if program.Format() != output.FormatTable {
-		fields := []output.Field{{Name: "address", Value: done.Address}, {Name: "proxy", Value: done.Proxy},
-			{Name: "listen", Value: done.Listen}}
+		fields := []output.Field{{Name: "address", Value: done.Address}, {Name: "port_443", Value: port443(done.Proxy)},
+			{Name: "proxy", Value: done.Proxy}, {Name: "listen", Value: done.Listen}}
 		if done.Warning != "" {
 			fields = append(fields, output.Field{Name: "warning", Value: done.Warning})
 		}
 		return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
 	}
-	fmt.Fprintf(c.OutOrStdout(), "The server runs. Clients reach it at %s through %s.\n", done.Address, done.Proxy)
+	way := "on its own port 443"
+	if done.Proxy != "" {
+		way = "through " + done.Proxy
+	}
+	fmt.Fprintf(c.OutOrStdout(), "The server runs. Clients reach it at %s %s.\n", done.Address, way)
 	if done.Warning != "" {
 		fmt.Fprintln(c.OutOrStdout(), done.Warning)
 	}

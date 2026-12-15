@@ -3,19 +3,19 @@ Qatlas Relay                                  theme: terminal  language: English
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   No role is set up on this machine yet.                                        
-                                                                                
-  Client╔═ Server ═════════════════════════════════════════════════════╗se and  
-  reache║ ⚠ No reverse proxy serves port 443 of this machine. Install  ║        
-        ║   one?                                                       ║        
-  Server║                                                              ║r       
-  machin║ It comes from its vendor, other services can use it as well, ║        
-        ║ and it stays when the relay is removed. You see every change ║        
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Client║ ⚠ No reverse proxy serves port 443 of this machine. Install  ║se and  
+  reache║   one?                                                       ║        
+        ║                                                              ║        
+  Server║ It comes from its vendor, other services can use it as well, ║r       
+  machin║ and it stays when the relay is removed. Give port 443 to the ║        
+        ║ relay only where nothing else needs it. You see every change ║        
   Most m║ before it is made.                                           ║        
         ║                                                              ║        
-        ║ [ install Caddy ]  [ install Traefik ]  [ cancel ]           ║        
-        ║ a install Caddy  x install Traefik  esc cancel               ║        
+        ║ [ install Caddy ]  [ install Traefik ]                       ║        
+        ║ [ port 443 for the relay ]  [ cancel ]                       ║        
+        ║ a install Cad…  x install Trae…  b port 443 for…  esc cancel ║        
         ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
                                                                                 
                                                                                 
                                                                                 

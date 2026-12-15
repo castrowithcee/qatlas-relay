@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  No role is set up on this machine yet.                                        
+                                                                                
+  Client╔═ Server ═════════════════════════════════════════════════════╗se and  
+  reache║ ⚠ Who serves port 443 of this machine?                       ║        
+        ║                                                              ║        
+  Server║ Clients notice only a short interruption. A proxy that loses ║r       
+  machin║ the port is stopped and keeps its route. You see every       ║        
+        ║ change before it is made.                                    ║        
+  Most m║                                                              ║        
+        ║ [ use the reverse proxy ]  [ install Caddy ]                 ║        
+        ║ [ install Traefik ]  [ port 443 for the relay ]  [ cancel ]  ║        
+        ║ p use the…  a install…  x install …  b port 443…  esc cancel ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s set up server  t switch theme  l switch language  ? help  q quit              

@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  No role is set up on this machine yet.                                        
+        ╔═ Server ═════════════════════════════════════════════════════╗        
+  Client║ ⚠ Set up this machine as the server of the relay at          ║se and  
+  reache║   relay.example?                                             ║        
+        ║                                                              ║        
+  Server║ It relays the connections of all members and takes port 443  ║r       
+  machin║ itself. No other service can use the port.                   ║        
+        ║ Stops caddy. Every other site behind it goes offline.        ║        
+  Most m║ The certificate for the domain comes from Let's Encrypt,     ║        
+        ║ whose terms of service apply.                                ║        
+        ║                                                              ║        
+        ║ [ enter set up server ]  [ cancel ]                          ║        
+        ║ enter set up server  esc cancel                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s set up server  t switch theme  l switch language  ? help  q quit              
