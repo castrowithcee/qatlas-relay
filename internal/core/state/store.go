@@ -35,6 +35,11 @@ func Open(role Role, mode Mode) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	return OpenIn(dir, role)
+}
+
+// OpenIn is Open for a state that lies in another folder.
+func OpenIn(dir string, role Role) (*Store, error) {
 	migrations, err := fs.Sub(migrationFiles, "migrations/"+string(role))
 	if err != nil {
 		return nil, err

@@ -28,7 +28,7 @@ const (
 	maxMessage = 4 << 20
 	// timeout bounds a connection on both ends, so neither waits forever for the other.
 	timeout = 10 * time.Second
-	// joinTimeout leaves room for the connections that a join makes one after the other.
+	// joinTimeout leaves room for the connections that a join makes one after the other, and for an export.
 	joinTimeout = 2 * time.Minute
 )
 
@@ -38,8 +38,16 @@ type Operation string
 // OpStatus asks for the Status of the role.
 const OpStatus Operation = "status"
 
+// limit bounds the answer. An export holds the whole server.
+func (o Operation) limit() int64 {
+	if o == OpExport {
+		return 1 << 30
+	}
+	return maxMessage
+}
+
 func (o Operation) timeout() time.Duration {
-	if o == OpJoin {
+	if o == OpJoin || o == OpExport {
 		return joinTimeout
 	}
 	return timeout
@@ -100,7 +108,7 @@ func (h Handlers) serve(ctx context.Context, conn net.Conn) {
 	limit := time.AfterFunc(timeout, cancel)
 	defer limit.Stop()
 	var req request
-	if err := read(conn, &req); err != nil {
+	if err := read(conn, &req, maxMessage); err != nil {
 		return
 	}
 	limit.Reset(req.Operation.timeout())
@@ -153,7 +161,7 @@ func Call(ctx context.Context, dial Dialer, op Operation, arguments, result any)
 	if err := write(conn, req); err != nil {
 		return noAnswer(err)
 	}
-	if err := read(conn, &got); err != nil {
+	if err := read(conn, &got, op.limit()); err != nil {
 		return noAnswer(err)
 	}
 	if got.Error != nil {
@@ -173,8 +181,8 @@ func write(w io.Writer, v any) error {
 	return err
 }
 
-func read(r io.Reader, v any) error {
-	line, err := bufio.NewReader(io.LimitReader(r, maxMessage)).ReadBytes('\n')
+func read(r io.Reader, v any, limit int64) error {
+	line, err := bufio.NewReader(io.LimitReader(r, limit)).ReadBytes('\n')
 	if err != nil {
 		return err
 	}

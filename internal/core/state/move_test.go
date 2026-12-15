@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 )
 
 func write(t *testing.T, path, text string) {
@@ -45,7 +46,7 @@ func TestMoveAState(t *testing.T) {
 		t.Fatalf("replaced a state: %v", err)
 	}
 
-	if err := SetAside(to); err != nil {
+	if _, err := SetAside(to); err != nil {
 		t.Fatal(err)
 	}
 	aside, _ := filepath.Glob(filepath.Join(to, replacedPrefix+"*", dbFile))
@@ -74,4 +75,63 @@ func TestCopyFollowsNoLink(t *testing.T) {
 		t.Fatal("a link was copied")
 	}
 	want(t, filepath.Join(to, dbFile), "")
+}
+
+// A state that an older release exported comes to the format of this one.
+func TestUnpackAnOlderState(t *testing.T) {
+	old := fstest.MapFS{}
+	for _, name := range []string{"0001_metadata.sql", "0002_connection.sql"} {
+		b, err := migrationFiles.ReadFile("migrations/server/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old[name] = &fstest.MapFile{Data: b}
+	}
+	from, err := open(t.TempDir(), RoleServer, old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer from.Close()
+	if _, err := from.SQL().Exec("INSERT INTO members (id, root, name) VALUES (x'01', x'01', 'Ada')"); err != nil {
+		t.Fatal(err)
+	}
+	database, log, err := from.Snapshot()
+	if err != nil || log != nil {
+		t.Fatalf("log %q, err %v", log, err)
+	}
+	dir := t.TempDir()
+	if err := Unpack(dir, database, nil); err != nil {
+		t.Fatal(err)
+	}
+	to, err := OpenIn(dir, RoleServer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer to.Close()
+	var name string
+	if err := to.SQL().QueryRow("SELECT name FROM members").Scan(&name); err != nil || name != "Ada" {
+		t.Fatalf("got %q, err %v", name, err)
+	}
+	if format, err := to.Format(t.Context()); err != nil || format <= 2 {
+		t.Fatalf("format %d, err %v", format, err)
+	}
+}
+
+func TestPutBackAState(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, dbFile), "old")
+	write(t, filepath.Join(dir, "backups", "old.db"), "backup")
+	aside, err := SetAside(dir)
+	if err != nil || aside == "" {
+		t.Fatalf("aside %q, err %v", aside, err)
+	}
+	write(t, filepath.Join(dir, dbFile), "new")
+	if err := PutBack(dir, aside); err != nil {
+		t.Fatal(err)
+	}
+	want(t, filepath.Join(dir, dbFile), "old")
+	want(t, filepath.Join(dir, "backups", "old.db"), "backup")
+	if _, err := os.Lstat(filepath.Join(dir, aside)); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("the folder stays: %v", err)
+	}
 }
