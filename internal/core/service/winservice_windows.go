@@ -55,6 +55,9 @@ func (h services) install(ctx context.Context, role state.Role) (Installed, erro
 	}
 	// Windows does not replace the program of a running service.
 	if c := h.condition(ctx, role); c != NotInstalled {
+		if err := checkOwn(role); err != nil {
+			return Installed{}, err
+		}
 		if err := winservice.Stop(ctx, Name(role)); err != nil {
 			return Installed{}, err
 		}
@@ -77,6 +80,32 @@ func (h services) install(ctx context.Context, role state.Role) (Installed, erro
 
 // restartOnFailure makes Windows start the service again after a crash or an error, as systemd and launchd do.
 func restartOnFailure(role state.Role) error {
+	return withService(role, func(s *mgr.Service) error {
+		const day = 24 * 60 * 60
+		err := s.SetRecoveryActions([]mgr.RecoveryAction{{Type: mgr.ServiceRestart, Delay: 5 * time.Second}}, day)
+		if err == nil {
+			err = s.SetRecoveryActionsOnNonCrashFailures(true)
+		}
+		if err != nil {
+			return fmt.Errorf("set the restart after a failure: %w", err)
+		}
+		return nil
+	})
+}
+
+// checkOwn refuses a service of someone else that has the same name.
+func checkOwn(role state.Role) error {
+	return withService(role, func(s *mgr.Service) error {
+		c, err := s.Config()
+		if err != nil {
+			return err
+		}
+		return winservice.ValidateDefinition(winservice.Definition{BinaryPathName: c.BinaryPathName,
+			ServiceStartName: c.ServiceStartName, StartType: c.StartType, ServiceType: c.ServiceType}, definition(role))
+	})
+}
+
+func withService(role state.Role, do func(*mgr.Service) error) error {
 	m, err := mgr.Connect()
 	if err != nil {
 		return err
@@ -87,15 +116,7 @@ func restartOnFailure(role state.Role) error {
 		return err
 	}
 	defer s.Close()
-	const day = 24 * 60 * 60
-	err = s.SetRecoveryActions([]mgr.RecoveryAction{{Type: mgr.ServiceRestart, Delay: 5 * time.Second}}, day)
-	if err == nil {
-		err = s.SetRecoveryActionsOnNonCrashFailures(true)
-	}
-	if err != nil {
-		return fmt.Errorf("set the restart after a failure: %w", err)
-	}
-	return nil
+	return do(s)
 }
 
 func (h services) remove(ctx context.Context, role state.Role) (string, error) {

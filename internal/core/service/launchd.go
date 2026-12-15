@@ -87,8 +87,8 @@ func (h daemons) remove(ctx context.Context, role state.Role) (string, error) {
 	return dir, h.own(dir, 0)
 }
 
-// own gives the folder dir and everything in it to the user and group with this ID. A file with several names is
-// refused: the service could have linked a file of someone else into its folder.
+// own gives the folder dir and everything in it to the user and group with this ID. It leaves out and reports a file
+// with several names: the service could have linked a file of someone else into its folder.
 func (h host) own(dir string, id int) error {
 	root, err := os.OpenRoot(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -98,7 +98,8 @@ func (h host) own(dir string, id int) error {
 		return err
 	}
 	defer root.Close()
-	return fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
+	var linked error
+	err = fs.WalkDir(root.FS(), ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -107,10 +108,12 @@ func (h host) own(dir string, id int) error {
 			return err
 		}
 		if stat := info.Sys().(*syscall.Stat_t); !entry.IsDir() && stat.Nlink > 1 {
-			return fmt.Errorf("%s in %s has several names", name, dir)
+			linked = errors.Join(linked, fmt.Errorf("%s in %s has several names", name, dir))
+			return nil
 		}
 		return h.chown(root, name, id)
 	})
+	return errors.Join(err, linked)
 }
 
 func (h daemons) condition(ctx context.Context, role state.Role) Condition {

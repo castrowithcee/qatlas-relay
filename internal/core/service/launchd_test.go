@@ -106,8 +106,9 @@ func TestOwnRefusesAFileWithAnotherName(t *testing.T) {
 	if err := errors.Join(os.WriteFile(other, nil, 0o600), os.Link(other, filepath.Join(p.State, "linked"))); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.own(p.State, 0); err == nil || slices.Contains(f.take(), "chown 0 linked") {
-		t.Fatalf("a linked file changed its owner, err %v", err)
+	err := f.own(p.State, 0)
+	if got := f.take(); err == nil || !slices.Equal(got, []string{"chown 0 .", "chown 0 state.db"}) {
+		t.Fatalf("got %q, err %v, want every file but the linked one and an error", got, err)
 	}
 }
 
