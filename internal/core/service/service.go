@@ -9,6 +9,8 @@ import (
 	"runtime"
 
 	"github.com/castrowithcee/qatlas-kit/output"
+	"github.com/castrowithcee/qatlas-kit/sysservice"
+	"github.com/castrowithcee/qatlas-kit/sysservice/launchd"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
@@ -16,8 +18,6 @@ import (
 
 const program = "qrelay"
 
-// The release archive carries the same files at sysservice.UnitEntry, so an update replaces them.
-//
 //go:embed units
 var unitFiles embed.FS
 
@@ -36,6 +36,24 @@ func ParseRole(s string) (state.Role, error) {
 // unit returns the unit file of a role.
 func unit(role state.Role) ([]byte, error) {
 	return unitFiles.ReadFile(path.Join("units", Name(role)+".service"))
+}
+
+// Units returns the files that define the services under Linux and macOS by their path in a release archive, from
+// where an update replaces the installed ones.
+func Units() (map[string][]byte, error) {
+	plist, err := unitFiles.ReadFile("units/" + program + ".plist")
+	if err != nil {
+		return nil, err
+	}
+	files := map[string][]byte{launchd.PlistEntry(program): plist}
+	for _, role := range roles {
+		text, err := unit(role)
+		if err != nil {
+			return nil, err
+		}
+		files[sysservice.UnitEntry(Name(role))] = text
+	}
+	return files, nil
 }
 
 // Supported refuses a role that cannot run as a service on this system.

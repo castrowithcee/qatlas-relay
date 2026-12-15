@@ -9,6 +9,10 @@ func All() []helptopics.Topic {
 		Name:  "about",
 		Short: "What qrelay is and what it is for",
 		Text:  about,
+	}, {
+		Name:  "install",
+		Short: "How to install qrelay and keep it up to date",
+		Text:  install,
 	}}
 }
 
@@ -29,3 +33,34 @@ More help:
 - qrelay --help: all commands and help topics
 - qrelay <command> --help: one command
 - qrelay help <topic>: one help topic`
+
+const install = `Linux, macOS and WSL:
+
+  curl -fsSL https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.sh | sh
+
+Windows, in PowerShell:
+
+  irm https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.ps1 | iex
+
+This installs qrelay for your user only and needs no administrator rights. The
+installer checks the signature and the checksum of the release before it changes
+anything; for that it needs ssh-keygen, which is part of OpenSSH.
+
+For one version, such as a release candidate, set QRELAY_VERSION, for example
+QRELAY_VERSION=v1.2.3-rc.1, in front of sh or as $env:QRELAY_VERSION.
+
+For the whole system, only if every user of the machine shall have qrelay or it
+runs as a service of the system. This needs administrator rights, also for every
+update:
+
+  curl -fsSL https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.sh | sudo env QRELAY_INSTALL_PREFIX=/usr/local sh
+
+  In a PowerShell opened as administrator:
+  $env:QRELAY_INSTALL_PREFIX = "$env:ProgramFiles\qrelay"
+  irm https://github.com/castrowithcee/qatlas-relay/releases/latest/download/install.ps1 | iex
+
+Windows adds the folder to the PATH of the installing user only.
+
+Updates:
+- qrelay update --list: the releases to choose from
+- qrelay update: install the newest release`

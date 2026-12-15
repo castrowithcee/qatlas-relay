@@ -1,0 +1,31 @@
+#!/bin/sh
+# Builds the files of a release, signs them with a throwaway key and verifies them as the installers do.
+# Usage: scripts/release-dry-run <version> <empty output directory>
+set -eu
+version=$1
+out=$2
+namespace=qrelay-release
+signature=checksums.txt.sig
+
+# releasebuild takes the allowed signers as a path inside the repository.
+dir=$(mktemp -d .release-keys.XXXXXX)
+keys=$PWD/$dir
+trap 'rm -rf "$keys"' EXIT
+ssh-keygen -q -t ed25519 -N '' -C '' -f "$keys/key"
+printf '%s %s\n' "$namespace" "$(cut -d ' ' -f 1,2 "$keys/key.pub")" >"$keys/allowed-signers"
+
+SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+export SOURCE_DATE_EPOCH
+go run github.com/castrowithcee/qatlas-kit/cmd/releasebuild -config release.json -program qrelay \
+	-namespace "$namespace" -signature-asset "$signature" -allowed-signers "$dir/allowed-signers" \
+	-releases-url https://github.com/castrowithcee/qatlas-relay/releases -version "$version" -out "$out"
+
+cd "$out"
+ssh-keygen -q -Y sign -f "$keys/key" -n "$namespace" checksums.txt
+ssh-keygen -Y verify -f "$keys/allowed-signers" -I "$namespace" -n "$namespace" -s "$signature" <checksums.txt
+sha256sum -c checksums.txt
+archives=$(find . -name "qrelay_${version}_*" | wc -l)
+[ "$archives" -eq 6 ] || {
+	echo "release-dry-run: $archives archives, want 6" >&2
+	exit 1
+}

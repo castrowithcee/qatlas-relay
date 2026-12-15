@@ -13,7 +13,7 @@ type page struct {
 	id    kit.TabID
 	role  state.Role // empty for the start page, which shows while no role is set up
 	title kit.TextID
-	text  kit.TextID // what the page shows as long as it has no content
+	text  kit.TextID // what the page shows as long as it has no content; empty for a page that has
 }
 
 const startPage kit.TabID = "start"
@@ -25,12 +25,13 @@ var pages = []page{
 	{"client-status", state.RoleClient, textPageClientStatus, textClientStatus},
 	{"client-shares", state.RoleClient, textPageClientShares, textClientShares},
 	{"client-rights", state.RoleClient, textPageClientRights, textClientRights},
-	{"client-updates", state.RoleClient, textPageClientUpdates, textClientUpdates},
+	{"client-updates", state.RoleClient, textPageUpdates, ""},
 
 	{"server-members", state.RoleServer, textPageServerMembers, textServerMembers},
 	{"server-groups", state.RoleServer, textPageServerGroups, textServerGroups},
 	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
 	{"server-operation", state.RoleServer, textPageServerOperation, textServerOperation},
+	{"server-updates", state.RoleServer, textPageUpdates, ""},
 }
 
 // pagesOf returns the pages of the roles set up, or the start page without any.

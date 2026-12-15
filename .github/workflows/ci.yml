@@ -47,7 +47,15 @@ jobs:
           TEST_SLOTS: "1"
           TEST_JOBS: "4"
           TEST_TIMEOUT: "15m"
+          TEST_TIME_SCALE: "4"
         run: just test
+      - name: Race detector
+        if: runner.os == 'Linux'
+        env:
+          TEST_SLOTS: "1"
+          TEST_JOBS: "4"
+          TEST_TIME_SCALE: "8"
+        run: just test-race ./internal/core/...
       - name: Build
         run: go build ./...
 

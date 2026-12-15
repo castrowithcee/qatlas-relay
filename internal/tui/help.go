@@ -38,17 +38,18 @@ func (m *model) helpDone(action kit.ActionID, ok bool) {
 	}
 }
 
-// drawHelp draws the help over the dimmed screen where it fits, else in the workspace with its keys in the footer.
-func (m *model) drawHelp(spec kit.FrameSpec, screen string) (string, []kit.Target) {
-	if view, targets, ok := m.help.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
+// drawOver draws the help or a question over the dimmed screen where it fits, else in the workspace with its keys in
+// the footer.
+func (m *model) drawOver(part kit.Modal, input kit.InputFocus, spec kit.FrameSpec, screen string) (string, []kit.Target) {
+	if view, targets, ok := part.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
 		return view, targets
 	}
-	spec.Footer, spec.Input, spec.Message = m.help.Hints(), m.help.Input(), nil
+	spec.Footer, spec.Input, spec.Message = part.Hints(), input, nil
 	room := m.frame.Workspace(spec)
-	text, inside := m.help.View(m.styles, room.Width, room.Height)
+	text, inside := part.View(m.styles, room.Width, room.Height)
 	spec.Workspace = text
 	view, targets := m.frame.Render(m.styles, spec)
-	// The tabs stay visible but lead nowhere while the help is open; the footer keys stand below the workspace.
+	// The tabs stay visible but lead nowhere while the part is open; the footer keys stand below the workspace.
 	var footer []kit.Target
 	for _, t := range targets {
 		if t.Rect.Y >= room.Y+room.Height {
