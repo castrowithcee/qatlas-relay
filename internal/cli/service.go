@@ -72,10 +72,13 @@ members.`,
 				}
 				if program.Format() != output.FormatTable {
 					return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
-						{Name: "service", Value: done.Name}, {Name: "unit", Value: done.Unit},
+						{Name: "service", Value: done.Name}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
 						{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed}}})
 				}
 				fmt.Fprintf(c.OutOrStdout(), "The service %s is set up and runs.\n", done.Name)
+				if done.Copied {
+					fmt.Fprintf(c.OutOrStdout(), "It runs its own copy of the program, which is updated on its own:\n  \"%s\" update\n", done.Program)
+				}
 				if done.Group != "" {
 					fmt.Fprintf(c.OutOrStdout(), "Root and the members of the group %s manage it. Join and sign in again:\n  %s\n",
 						done.Group, control.JoinCommand)

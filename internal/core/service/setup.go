@@ -14,9 +14,13 @@ import (
 
 // Installed describes a service after its setup.
 type Installed struct {
-	Name  string
-	Unit  string // file that defines the service, empty under Windows
-	State string // folder of the state
+	Name string
+	// Program is the file that the service starts, and Copied says that it is a copy of the running program, which
+	// has its own updates.
+	Program string
+	Copied  bool
+	Unit    string // file that defines the service, empty under Windows
+	State   string // folder of the state
 	// Group is the local group whose members manage the service, empty where it has no local channel.
 	Group string
 	// Shadowed says that a unit of the administrator in /etc/systemd/system overrides the installed one.
@@ -67,12 +71,19 @@ func changeable() (host, error) {
 }
 
 func (h host) install(ctx context.Context, role state.Role) (Installed, error) {
-	done, err := h.manager().install(ctx, role)
-	done.Name = Name(role)
+	m := h.manager()
+	done, err := m.install(ctx, role)
+	if err != nil {
+		return Installed{}, err
+	}
+	done.Name, done.Program = Name(role), m.program()
+	if own, err := h.executable(); err == nil {
+		done.Copied = !sameFile(own, done.Program)
+	}
 	if role == state.RoleClient && h.hasChannel() {
 		done.Group = h.endpoint.Group
 	}
-	return done, err
+	return done, nil
 }
 
 func (h host) remove(ctx context.Context, role state.Role) (string, error) {
