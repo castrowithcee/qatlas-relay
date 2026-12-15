@@ -31,6 +31,11 @@ type portHost struct {
 }
 
 func portsOf(p *party) *portHost {
+	p.t.Helper()
+	// The server lets the machine in before its client has heard of the right.
+	p.waitRights("the right to echo", func(r client.Rights) bool {
+		return len(r.Received) == 1 && r.Received[0].Person.Name == echo.Person && r.Received[0].Machine.Name == echo.Machine
+	})
 	h := &portHost{t: p.t}
 	h.user.Store(manager.User)
 	h.Host = &ports.Host{Store: p.store, Client: func() *client.Client { return p.Client },
