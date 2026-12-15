@@ -1,0 +1,16 @@
+---
+title: Über Qatlas Relay
+keywords: [Relay, Client, Server, Rolle, Seiten]
+---
+# Seiten
+
+Qatlas Relay verbindet Rechner, die sich gegenseitig nicht erreichen, über einen Server, den du selbst betreibst. Ein Rechner ist Client, Server oder beides. Du siehst die Seiten der Rollen, die auf diesem Rechner eingerichtet sind.
+
+- Öffne eine Seite mit einem Klick oder mit ihrer Nummer ({page}), oder gehe mit {left} und {right} durch die Seiten.
+- Wechsle die Farben mit {set.theme} und die Sprache mit {set.language}, oder klicke oben darauf. Beides gilt für dieses Gerät.
+- Beende mit {quit}.
+
+# Rollen
+
+- **Client:** verbindet diesen Rechner mit einem Relay, gibt die Dienste frei, die du auswählst, und erreicht, was andere für dich freigeben.
+- **Server:** lässt die Mitglieder hinein und verbindet ihre Rechner. Er sieht nie den Inhalt einer Verbindung.

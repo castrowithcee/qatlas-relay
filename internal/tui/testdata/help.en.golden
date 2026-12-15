@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
+> ║ About Qatlas Relay                                                       ║  
+──║                                                                          ║──
+  ║ Pages                                                                    ║  
+  ║ Qatlas Relay connects machines that cannot reach each other through a    ║  
+  ║ server you run yourself. A machine is a client, a server or both. You    ║  
+  ║ see the pages of the roles set up on this machine.                       ║  
+  ║                                                                          ║  
+  ║ • Click a page to open it, press its number (1-9), or step through the   ║  
+  ║   pages with ← and →.                                                    ║  
+  ║ • Change the theme with t and the language with l, or click them at the  ║  
+  ║   top. Both are kept for this device.                                    ║  
+  ║ • Quit with q.                                                           ║  
+  ║                                                                          ║  
+  ║ Roles                                                                    ║  
+  ║ • Client: connects this machine to a relay, shares the services you      ║  
+  ║   choose and reaches what others share with you.                         ║  
+  ║ • Server: admits the members and connects their machines. It never sees  ║  
+  ║   the content of a connection.                                           ║  
+  ║                                                                          ║  
+  ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
+  ╚══════════════════════════════════════════════════════════════════════════╝  
+t switch theme  l switch language  ? help  q quit                ←/→ change page

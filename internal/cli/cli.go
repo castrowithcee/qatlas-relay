@@ -19,9 +19,25 @@ var version = "dev"
 // Run executes the command line against the given streams and returns the process exit code. It never
 // terminates the process, so callers and tests share the same path.
 func Run(args []string, stdout, stderr io.Writer) int {
+	return RunWith(args, stdout, stderr, nil)
+}
+
+// RunWith is Run with an action for a call without a command, which shows the help where interactive is nil. The
+// caller passes one only when input and output are a terminal. It is a parameter because the command line and the
+// terminal interface never import each other.
+func RunWith(args []string, stdout, stderr io.Writer, interactive func() error) int {
 	root := &cobra.Command{
 		Use:   "qrelay",
 		Short: "Connect machines that cannot reach each other through a server you run",
+		Long: `Connect machines that cannot reach each other through a server you run.
+
+Without a command, qrelay opens its interface in a terminal.`,
+		RunE: func(c *cobra.Command, _ []string) error {
+			if interactive != nil {
+				return interactive()
+			}
+			return c.Help()
+		},
 	}
 	program, err := cobracli.New(root, cobracli.Options{Version: version, Topics: helptopics.All()})
 	if err != nil {

@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  No role is set up on this machine yet.                                        
+                                                                                
+  Client: connects this machine to a relay, shares the services you choose and  
+  reaches what others share with you.                                           
+                                                                                
+  Server: runs the relay itself. It admits the members and connects their       
+  machines without seeing any content.                                          
+                                                                                
+  Most machines are clients. A relay needs one server.                          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit                               
