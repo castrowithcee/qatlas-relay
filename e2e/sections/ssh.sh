@@ -3,9 +3,16 @@
 section_ssh() {
 	relay_start
 	ssh_dir=$work/ssh
-	mkdir -p "$ssh_dir"
-	# The SSH programs take only paths that begin with a slash.
-	if [ "$system" = windows ]; then ssh_dir=$(cygpath -u "$ssh_dir"); fi
+	mkdir -p "$ssh_dir" "$work/nodes/ssh"
+	# What the commands of the section are for the shell of the SSH server.
+	ssh_server_dir=$ssh_dir ssh_connection='echo "$SSH_CONNECTION"' ssh_cat=cat
+	if [ "$system" = windows ]; then
+		# The SSH programs of Git take only paths that begin with a slash. Git brings no SSH server: that one is part of
+		# Windows, knows only paths of Windows and runs commands with cmd.exe.
+		ssh_dir=$(cygpath -u "$ssh_dir")
+		ssh_connection='echo %SSH_CONNECTION%'
+		ssh_cat="\"$(cygpath -w /usr/bin/cat.exe)\""
+	fi
 	ssh_server_start
 	ssh_client_config
 
@@ -16,11 +23,11 @@ section_ssh() {
 	contact=$(printf '%s' "$out" | json_field contact | tr -d '\r')
 	out=$(node_run client-b "$qrelay" --output json right give ssh "$contact") || fail "client-b gave no right"
 	right=$(printf '%s' "$out" | json_field id | tr -d '\r')
-	wait_for 30 "SSH through the relay" ssh_tower true
+	wait_for 30 "SSH through the relay" ssh_tower 'exit 0'
 
-	[ "$(ssh_tower 'echo "$SSH_CONNECTION"' | cut -d' ' -f4)" = "${ssh_addr#*:}" ] || fail "SSH did not reach the server on $ssh_addr"
+	[ "$(ssh_tower "$ssh_connection" | tr -d '\r' | cut -d' ' -f4)" = "${ssh_addr#*:}" ] || fail "SSH did not reach the server on $ssh_addr"
 	head -c 3000000 "$qrelay" >"$ssh_dir/data"
-	ssh_tower cat <"$ssh_dir/data" >"$ssh_dir/copy" || fail "SSH passed no data"
+	ssh_tower "$ssh_cat" <"$ssh_dir/data" >"$ssh_dir/copy" || fail "SSH passed no data"
 	cmp "$ssh_dir/data" "$ssh_dir/copy" || fail "SSH changed the data"
 	ssh_status=0
 	ssh_tower 'exit 7' || ssh_status=$?
@@ -41,14 +48,15 @@ ssh_server_start() {
 	ssh_addr=127.0.0.1:$(free_ports 1 | tr -d '\r')
 	cat >"$ssh_dir/sshd_config" <<EOF
 ListenAddress $ssh_addr
-HostKey $ssh_dir/host
-AuthorizedKeysFile $ssh_dir/authorized
+HostKey $ssh_server_dir/host
+AuthorizedKeysFile $ssh_server_dir/authorized
 PidFile none
 StrictModes no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
+LogLevel VERBOSE
 EOF
-	node_start sshd "$sshd" -D -e -f "$ssh_dir/sshd_config"
+	node_start sshd "$sshd" -D -e -f "$ssh_server_dir/sshd_config"
 	wait_for 30 "the SSH server on $ssh_addr" port_open "$ssh_addr"
 }
 
@@ -68,10 +76,11 @@ Host tower
 EOF
 }
 
-ssh_tower() { node_run client-a ssh -F "$ssh_dir/config" tower "$@"; }
+# ssh_tower runs a command over SSH. What SSH itself says goes to a log that a failed run shows.
+ssh_tower() { node_run client-a ssh -E "$work/nodes/ssh/log" -F "$ssh_dir/config" tower "$@"; }
 
 # ssh_refused reports whether SSH fails because client-a has no right.
 ssh_refused() {
-	if ssh_tower true >"$ssh_dir/refusal" 2>&1 </dev/null; then return 1; fi
+	if ssh_tower 'exit 0' >"$ssh_dir/refusal" 2>&1 </dev/null; then return 1; fi
 	grep -q 'no right to' "$ssh_dir/refusal" || return 1
 }
