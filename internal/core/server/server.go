@@ -209,6 +209,8 @@ func (s *Server) judge(ctx context.Context, source string, peer protocol.Identit
 
 // attend keeps the connection of an admitted machine until it ends.
 func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Result, machine Machine) {
+	var passing sync.WaitGroup
+	defer passing.Wait()
 	session := mux.New(conn, mux.Config{Gate: s.Gate})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
@@ -227,24 +229,13 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 		session.Close(protocol.CodeProtocol)
 		return
 	}
-	go refuseStreams(session)
+	passing.Go(func() { s.passStreams(p) })
 	p.control = link.NewControl(stream)
 	switch err := s.control(ctx, p, machine, s.neededRelease(res.Version)); {
 	case errors.Is(err, protocol.ErrMalformed):
 		session.Close(protocol.CodeProtocol)
 	case errors.Is(err, errGone):
 		session.Close(protocol.CodeRemoved)
-	}
-}
-
-// refuseStreams turns down every stream to a service, because the server does not pass any on yet.
-func refuseStreams(session *mux.Session) {
-	for {
-		stream, err := session.Accept(context.Background())
-		if err != nil {
-			return
-		}
-		stream.Reset(protocol.CodeRefused)
 	}
 }
 

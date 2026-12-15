@@ -1,0 +1,73 @@
+package server
+
+import (
+	"context"
+	"sync"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+)
+
+// passStreams connects the streams that the client of p opens to services of other machines until its session ends.
+func (s *Server) passStreams(p *peer) {
+	var open sync.WaitGroup
+	defer open.Wait()
+	for {
+		stream, err := p.session.Accept(context.Background())
+		if err != nil {
+			return
+		}
+		open.Go(func() {
+			onward, code := s.onward(p, stream)
+			if code != 0 {
+				stream.Reset(code)
+				return
+			}
+			mux.Pass(stream, onward)
+		})
+	}
+}
+
+// onward opens the way from the server to the service that stream of p asks for, or returns the code of the refusal.
+// Only whoever has a right learns whether the machine is there.
+func (s *Server) onward(p *peer, stream *mux.Stream) (*mux.Stream, protocol.Code) {
+	m, err := protocol.Decode(stream.Body())
+	request, ok := m.(*protocol.OpenService)
+	if err != nil || !ok {
+		return nil, protocol.CodeProtocol
+	}
+	allowed, err := mayReach(context.Background(), s.store, p.id, request.Target, request.Service)
+	switch {
+	case err != nil:
+		return nil, protocol.CodeInternal
+	case !allowed:
+		return nil, protocol.CodeRefused
+	}
+	s.mu.Lock()
+	target := s.peers[request.Target]
+	s.mu.Unlock()
+	if target == nil {
+		return nil, protocol.CodeOffline
+	}
+	request.From = p.id
+	body, err := protocol.Encode(request)
+	if err != nil {
+		return nil, protocol.CodeInternal
+	}
+	onward, err := target.session.Open(stream.Kind(), body)
+	if err != nil {
+		return nil, protocol.CodeOffline // the connection ends, or the server does
+	}
+	return onward, 0
+}
+
+// mayReach reports whether a right lets the machine caller reach a service that the machine target shares now.
+func mayReach(ctx context.Context, store *state.Store, caller, target protocol.MachineID, service string) (allowed bool, err error) {
+	err = store.SQL().QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM grants
+		JOIN machines ON machines.member = grants.member AND machines.links IS NOT NULL
+		JOIN services ON services.machine = grants.owner AND services.name = grants.service
+		WHERE machines.id = ?1 AND grants.owner = ?2 AND grants.service = ?3 AND grants.ended IS NULL
+			AND (grants.machine IS NULL OR grants.machine = ?1))`, caller[:], target[:], service).Scan(&allowed)
+	return allowed, err
+}
