@@ -4,14 +4,9 @@ section_update() {
 	out=$("$qrelay" update --yes 2>&1) && fail "update succeeded in a development build"
 	case $out in *"development build"*) ;; *) fail "update in a development build said: $out" ;; esac
 
-	d=$work/update
-	fakerelease=$d/fakerelease$exe
-	mkdir -p "$d"
-	# The go command keeps files in the home, so it gets one of its own.
-	(cd "$root" && node_run builder go build -o "$fakerelease" ./e2e/fakerelease)
-	pub=$("$fakerelease" key "$d/keys") || fail "no test key"
-	update_build v0.1.0
-	update_build v0.1.1
+	releases_prepare "$work/update"
+	release_build v0.1.0
+	release_build v0.1.1
 
 	update_install ""
 	[ "$("$old" version)" = "qrelay v0.1.0" ] || fail "the installer did not install v0.1.0"
@@ -34,13 +29,6 @@ section_update() {
 	[ "$("$old" version)" = "qrelay v0.1.1" ] || fail "the installed program is not the new release"
 	out=$(update_serve keys "$old" update --yes) || fail "second update failed"
 	case $out in *"up to date"*) ;; *) fail "second update said: $out" ;; esac
-}
-
-# update_build builds the program of a release. The test key and the API from the environment exist only in a build
-# made with these flags.
-update_build() {
-	pkg=github.com/castrowithcee/qatlas-relay/internal
-	(cd "$root" && node_run builder go build -ldflags "-X $pkg/version.Version=$1 -X '$pkg/release.testKeyLines=$pub'" -o "$d/$1$exe" .)
 }
 
 # update_serve <keys> <command...> runs a command as the node "updater" beside both releases, signed with the keys.

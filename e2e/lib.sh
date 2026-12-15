@@ -103,7 +103,7 @@ relay_client() { node_start "$1" "$qrelay" service run client --mode user; }
 # relay_setup prepares a server on a free loopback port, in relay_addr, with its key in relay_key. It starts without the
 # state that an earlier section left.
 relay_setup() {
-	for node in server client-a client-b; do
+	for node in server client-a client-b client-c; do
 		if node_alive "$node"; then fail "$node still runs"; fi
 		rm -rf "${work:?}/nodes/$node"
 	done
@@ -139,7 +139,28 @@ relay_start() {
 relay_stop() {
 	node_stop client-a
 	node_stop client-b
+	node_stop client-c
 	node_stop server
+}
+
+# json_field <name> prints a field of the JSON object on stdin.
+json_field() { "$standin" field "$1"; }
+
+# releases_prepare <folder> builds the fake release server there, in d, with a test key in pub.
+releases_prepare() {
+	d=$1
+	fakerelease=$d/fakerelease$exe
+	mkdir -p "$d"
+	# The go command keeps files in the home, so it gets one of its own.
+	(cd "$root" && node_run builder go build -o "$fakerelease" ./e2e/fakerelease)
+	pub=$("$fakerelease" key "$d/keys") || fail "no test key"
+}
+
+# release_build <tag> builds the program of a release. The test key and the API from the environment exist only in a
+# build made with these flags.
+release_build() {
+	pkg=github.com/castrowithcee/qatlas-relay/internal
+	(cd "$root" && node_run builder go build -ldflags "-X $pkg/version.Version=$1 -X '$pkg/release.testKeyLines=$pub'" -o "$d/$1$exe" .)
 }
 
 # The helpers below change the machine itself, so only a section that runs solely in CI calls them, after
