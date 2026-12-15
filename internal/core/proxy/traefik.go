@@ -47,6 +47,16 @@ func (h Host) planTraefik(p Proxy, r Route) (Plan, error) {
 	if err := traefikConflict(filepath.Dir(own), r.Domain); err != nil {
 		return Plan{}, err
 	}
+	text, err := traefikText(r, entry, tls)
+	if err != nil {
+		return Plan{}, err
+	}
+	var plan Plan
+	return plan, plan.add(own, text)
+}
+
+// traefikText is the file of the route.
+func traefikText(r Route, entry string, tls map[string]any) (string, error) {
 	router := map[string]any{"rule": "Host(`" + r.Domain + "`)", "entryPoints": []string{entry}, "service": "qrelay"}
 	if tls != nil {
 		router["tls"] = tls
@@ -56,11 +66,7 @@ func (h Host) planTraefik(p Proxy, r Route) (Plan, error) {
 		"services": map[string]any{"qrelay": map[string]any{"loadBalancer": map[string]any{
 			"servers": []any{map[string]any{"url": "http://" + r.Target}}}}},
 	}})
-	if err != nil {
-		return Plan{}, err
-	}
-	var plan Plan
-	return plan, plan.add(own, marker+string(text))
+	return marker + string(text), err
 }
 
 // traefikTLS is the tls part of the router, or nil where the entry point has one for all.

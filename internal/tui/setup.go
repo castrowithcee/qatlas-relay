@@ -48,12 +48,15 @@ type (
 	}
 )
 
-// serverSetup is the state of the setup: first the domain is asked for, then the question about the plan.
+// serverSetup is the state of the setup: first the domain is asked for, then which proxy to install where none runs,
+// then the question about the plan.
 type serverSetup struct {
-	src    setupSource
-	domain *kit.Dialog
-	ask    *kit.Dialog
-	plan   setup.Plan
+	src     setupSource
+	domain  *kit.Dialog
+	choice  *kit.Dialog
+	ask     *kit.Dialog
+	request setup.Request
+	plan    setup.Plan
 	// working is set while the plan is made, applying while the machine changes; quit waits for the end of that.
 	working, applying, quit bool
 	// note is what came of the last attempt.
@@ -64,6 +67,9 @@ type serverSetup struct {
 func (s *serverSetup) dialog() *kit.Dialog {
 	if s.domain != nil {
 		return s.domain
+	}
+	if s.choice != nil {
+		return s.choice
 	}
 	return s.ask
 }
@@ -123,9 +129,31 @@ func (m *model) askDomain(value string) {
 	m.setup.domain = ask
 }
 
+// askInstall lets the person choose the proxy to install.
+func (m *model) askInstall() {
+	ask, err := kit.NewDialog(kit.DialogSpec{
+		Title: textSetupTitle, Question: m.text.Lookup(textSetupNone), Consequence: m.text.Lookup(textSetupChoice),
+		Answers:      []kit.Answer{{Action: actCaddy, Label: textKeyCaddy}, {Action: actTraefik, Label: textKeyTraefik}, {Action: actBack, Label: textCancel}},
+		CloseOutside: actBack, Keys: dialogKeys(),
+	}, m.keys, m.text)
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	m.setup.choice = ask
+}
+
 // askSetup shows every change and asks for the confirmation.
 func (m *model) askSetup(plan setup.Plan) {
 	var details []kit.DialogLine
+	consequence := textSetupConsequence
+	if i := plan.Route.Install; i != nil {
+		consequence = textSetupInstall
+		details = append(details, kit.DialogLine{Text: m.text.Lookup(textSetupInstalls, i.String(), i.Source)})
+		if !i.Updated() {
+			details = append(details, kit.DialogLine{Text: m.text.Lookup(textSetupNoUpdates)})
+		}
+	}
 	for _, c := range plan.Route.Changes {
 		effect, text := c.Effect()
 		details = append(details, kit.DialogLine{Text: m.text.Lookup(effectText(effect), c.Path)})
@@ -139,7 +167,7 @@ func (m *model) askSetup(plan setup.Plan) {
 	ask, err := kit.NewDialog(kit.DialogSpec{
 		Title:       textSetupTitle,
 		Question:    m.text.Lookup(textSetupAsk, plan.Config.Domain),
-		Consequence: m.text.Lookup(textSetupConsequence, plan.Route.Proxy.String()),
+		Consequence: m.text.Lookup(consequence, plan.Route.Proxy.String()),
 		Details:     details,
 		Answers:     []kit.Answer{{Action: actEnter, Label: textKeyServer}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
@@ -163,16 +191,18 @@ func effectText(e proxy.Effect) kit.TextID {
 
 // answerSetup takes the answer of the open question.
 func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
-	if !ok || answer != actEnter && answer != actBack {
+	s := &m.setup
+	installs := map[kit.ActionID]proxy.Kind{actCaddy: proxy.Caddy, actTraefik: proxy.Traefik}
+	if !ok || answer == "" {
 		return nil
 	}
-	s := &m.setup
-	domain, plan, src := "", s.plan, s.src
+	plan, src := s.plan, s.src
 	if s.domain != nil {
-		domain = s.domain.Value()
+		s.request = setup.Request{Domain: s.domain.Value()}
 	}
+	s.request.Install = installs[answer]
 	asked := s.ask != nil
-	s.domain, s.ask = nil, nil
+	s.domain, s.choice, s.ask = nil, nil, nil
 	if answer == actBack {
 		return nil
 	}
@@ -184,8 +214,9 @@ func (m *model) answerSetup(answer kit.ActionID, ok bool) tea.Cmd {
 		}
 	}
 	s.working = true
+	request := s.request
 	return func() tea.Msg {
-		plan, err := src.Prepare(context.Background(), setup.Request{Domain: domain})
+		plan, err := src.Prepare(context.Background(), request)
 		return planMsg{plan, err}
 	}
 }
@@ -195,6 +226,11 @@ func (m *model) handleSetup(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case planMsg:
 		s.working = false
+		var none *proxy.NoneError
+		if errors.As(msg.err, &none) {
+			m.askInstall()
+			return nil
+		}
 		if msg.err != nil {
 			s.note = explained(msg.err)
 			return nil

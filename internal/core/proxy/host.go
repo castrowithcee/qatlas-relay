@@ -8,12 +8,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 
@@ -73,10 +75,15 @@ type Host struct {
 	Processes func() ([]Process, error)
 	// Cgroup returns the control group of any process.
 	Cgroup func(pid int) (string, error)
+	// Releases is where Traefik publishes its program, and HTTP fetches it.
+	Releases string
+	HTTP     *http.Client
 }
 
 // ThisHost is the machine qrelay runs on.
-func ThisHost() Host { return Host{Run: run, Processes: processes, Cgroup: cgroupOf} }
+func ThisHost() Host {
+	return Host{Run: run, Processes: processes, Cgroup: cgroupOf, Releases: traefikReleases, HTTP: &http.Client{Timeout: 15 * time.Minute}}
+}
 
 func (h Host) path(p string) string { return filepath.Join(h.Root, p) }
 
