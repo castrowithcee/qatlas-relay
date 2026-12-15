@@ -39,11 +39,27 @@ func updaterFiles() (map[string][]byte, error) {
 	return files, nil
 }
 
-// installUpdater sets the job up. It returns why not where someone else than an administrator could replace the
-// program: the job would run the replacement with administrator rights.
+// CheckFiles returns an error if someone else than an administrator can replace the program of the services or a file
+// that an update replaces together with it.
+func CheckFiles(ctx context.Context) error { return thisHost().checkFiles(ctx) }
+
+func (h host) checkFiles(ctx context.Context) error {
+	m := h.manager()
+	files := slices.Concat([]selfupdate.Companion{{Path: m.program()}}, manpage(m.program()), h.companions(m.program()),
+		m.updaterCompanions())
+	for _, f := range files {
+		if err := h.secure(f.Path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// installUpdater sets the job up. It returns why not where someone else than an administrator could replace what the job
+// runs or writes: that would run with administrator rights.
 func (h host) installUpdater(ctx context.Context) (refused string, err error) {
 	m := h.manager()
-	if err := h.secure(m.program()); err != nil {
+	if err := h.checkFiles(ctx); err != nil {
 		return err.Error(), m.removeUpdater(ctx)
 	}
 	if err := m.installUpdater(ctx); err != nil {

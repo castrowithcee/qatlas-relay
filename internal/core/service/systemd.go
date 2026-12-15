@@ -259,11 +259,15 @@ func (h systemd) companions(role state.Role) []selfupdate.Companion {
 }
 
 func (h systemd) restart(ctx context.Context, role state.Role, result selfupdate.Result) error {
-	if h.condition(ctx, role) != Stopped {
-		return sysservice.Restart(ctx, Name(role), result, h.options()...)
-	}
+	// systemd reads the new unit before the look at the service, so one that starts in between starts with it.
 	if slices.Contains(result.Companions, h.paths(role).Unit) {
-		return h.systemctl(ctx, "daemon-reload")
+		if err := h.systemctl(ctx, "daemon-reload"); err != nil {
+			return fmt.Errorf("version %s is installed, but %w", result.Latest, err)
+		}
 	}
-	return nil
+	if h.condition(ctx, role) == Stopped {
+		return nil
+	}
+	result.Companions = nil
+	return sysservice.Restart(ctx, Name(role), result, h.options()...)
 }

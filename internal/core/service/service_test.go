@@ -43,7 +43,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	t.Setenv(state.RootEnv, root)
 	t.Setenv("HOME", filepath.Join(root, "home"))
 	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", users: map[string]string{}}
-	f.host = host{goos: "linux", secure: func(string) error { return nil }, root: root, admin: func() bool { return true },
+	f.host = host{goos: "linux", secure: func(string) error { return nil }, replaced: func() bool { return false }, root: root, admin: func() bool { return true },
 		executable: func() (string, error) { return f.program(), nil },
 		run: func(_ context.Context, name string, args ...string) (string, error) {
 			if args[0] == "show" || args[0] == "print" {

@@ -31,6 +31,7 @@ type host struct {
 	chown      func(dir *os.Root, name string, id int) error
 	poll       time.Duration           // between two looks at a service that starts
 	secure     func(path string) error // refuses a file that others than administrators can replace
+	replaced   func() bool             // whether the file of this process is another one by now
 }
 
 // manager is the service manager of the system.
@@ -61,7 +62,7 @@ type manager interface {
 
 func thisHost() host {
 	h := host{goos: runtime.GOOS, root: os.Getenv(state.RootEnv), run: runCommand, admin: isAdmin, executable: os.Executable,
-		lookup: user.Lookup, endpoint: control.ServiceEndpoint, poll: 500 * time.Millisecond, secure: onlyAdminsChange,
+		lookup: user.Lookup, endpoint: control.ServiceEndpoint, poll: 500 * time.Millisecond, secure: onlyAdminsChange, replaced: ownReplaced,
 		chown: func(dir *os.Root, name string, id int) error { return dir.Lchown(name, id, id) }}
 	if h.root != "" {
 		h.endpoint = func(role state.Role) localipc.ServiceEndpoint {

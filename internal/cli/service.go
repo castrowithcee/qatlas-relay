@@ -58,6 +58,11 @@ Needs administrator rights. Under Linux the program has to be at
 service starts it: /usr/local/bin/qrelay or qrelay\qrelay.exe in the folder for
 programs.
 
+The first service brings the job ` + service.UpdaterName + ` with it, which updates the
+program with administrator rights. It is left out where others than
+administrators can change the program, a file that comes with it or their
+folders.
+
 For a service that is already set up, this renews its files and restarts it.
 The server asks for a confirmation, because it relays the connections of all
 members. "qrelay server setup" does this and also gives it a route in the

@@ -85,7 +85,7 @@ func Hold(dirs ...string) (release func(), ok bool) {
 }
 
 func openExisting(dir string) (*os.File, error) {
-	root, err := os.OpenRoot(dir)
+	root, err := openFolder(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -94,8 +94,8 @@ func openExisting(dir string) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !before.Mode().IsRegular() {
-		return nil, errors.New("the lock is no regular file")
+	if !before.Mode().IsRegular() || hasOtherNames(before) {
+		return nil, errors.New("the lock is no file of its own")
 	}
 	f, err := root.OpenFile(lockName, os.O_RDONLY|nonBlocking, 0)
 	if err != nil {

@@ -184,9 +184,11 @@ system_only_ci() {
 	[ ! -e "$system_qrelay" ] || fail "$system_qrelay exists already"
 	# The job for updates is set up only where root alone can replace the program, which a CI machine does not ensure.
 	if [ "$system" != windows ]; then
-		sudo mkdir -p /usr/local/bin
-		sudo chown root /usr/local /usr/local/bin
-		sudo chmod go-w /usr/local /usr/local/bin
+		for system_dir in "" /bin /share /share/man /share/man/man1 /lib /lib/systemd /lib/systemd/system; do
+			sudo mkdir -p "/usr/local$system_dir"
+			sudo chown root "/usr/local$system_dir"
+			sudo chmod go-w "/usr/local$system_dir"
+		done
 	fi
 }
 
