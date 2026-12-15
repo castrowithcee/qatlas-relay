@@ -36,6 +36,7 @@ section_proxy() {
 	case $out in *'"domain":"relay.localhost","port_443":"proxy","proxy":"caddy","listen":"127.0.0.1:'*) ;; *) fail "the status does not tell the route: $out" ;; esac
 
 	proxy_client
+	proxy_import
 
 	# Caddy refuses its configuration, so a change of the route is taken back.
 	echo 'broken {' | sudo tee -a /etc/caddy/Caddyfile >/dev/null
@@ -69,6 +70,24 @@ proxy_client() {
 	cat "$work/caddy-root.crt" "$work/acme-root.crt" >"$work/roots.crt"
 	node_start client-a env SSL_CERT_FILE="$work/roots.crt" "$qrelay" service run client --mode user
 	wait_for 60 "client-a to connect through Caddy" client_is client-a connected
+}
+
+# proxy_import replaces the server with an earlier export of itself. client-a comes back, and what changed since is gone.
+proxy_import() {
+	password='a long password for the move'
+	printf '%s\n' "$password" | sudo "$system_qrelay" server export "$work/relay.export" --password-stdin || fail "the server was not exported"
+	sudo "$system_qrelay" invite add Eve >/dev/null || fail "Eve was not invited"
+	printf '%s\n' "$password" | expect_fail sudo "$system_qrelay" server import "$work/relay.export" --password-stdin --yes
+	case $(sudo "$system_qrelay" invite list) in *Eve*) ;; *) fail "a refused import changed the server" ;; esac
+	out=$(printf '%s\n' "$password" | sudo "$system_qrelay" --output json server import "$work/relay.export" --password-stdin --replace --yes) || {
+		sudo journalctl --no-pager -n 30 -u caddy -u qrelay-server >&2
+		fail "the server was not imported: $out"
+	}
+	case $out in *warning*) fail "unexpected answer of the import: $out" ;; *'"proxy":"caddy"'*) ;; *) fail "unexpected answer of the import: $out" ;; esac
+	case $(sudo "$system_qrelay" invite list) in *Eve*) fail "the import kept the old state" ;; esac
+	[ "$(sudo stat -c %U /var/lib/qrelay-server/state.db)" = qrelay-server ] || fail "the state belongs to somebody else"
+	sudo sh -c 'ls /var/lib/qrelay-server/replaced-*/state.db' >/dev/null || fail "the old state is lost"
+	wait_for 90 "client-a to come back after the import" client_is client-a connected
 }
 
 proxy_socket=/usr/local/lib/systemd/system/qrelay-server.socket

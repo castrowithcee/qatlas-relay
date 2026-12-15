@@ -7,6 +7,7 @@ harness:
 connect: harness
 shares: harness
 join: harness
+move: connect
 service:
 proxy:
 update:
