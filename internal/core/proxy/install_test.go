@@ -307,9 +307,9 @@ func TestStopAndStart(t *testing.T) {
 		stop, start []string
 	}{
 		"service": {process: caddyProcess, enabled: "enabled\n",
-			stop: []string{"systemctl disable --quiet --now caddy.service"}, start: []string{"systemctl enable --quiet --now caddy.service"}},
+			stop: []string{"systemctl disable --quiet --now caddy.service"}, start: []string{"systemctl reset-failed caddy.service", "systemctl enable --quiet --now caddy.service"}},
 		"service that does not start with the machine": {process: caddyProcess, enabled: "static\n",
-			stop: []string{"systemctl stop caddy.service"}, start: []string{"systemctl start caddy.service"}},
+			stop: []string{"systemctl stop caddy.service"}, start: []string{"systemctl reset-failed caddy.service", "systemctl start caddy.service"}},
 		"container": {process: container,
 			stop:  []string{"docker update --restart=no web", "docker stop web"},
 			start: []string{"docker update --restart=on-failure:3 web", "docker start web"}},

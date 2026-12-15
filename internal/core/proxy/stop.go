@@ -68,6 +68,10 @@ func (h Host) Stop(ctx context.Context, s Stopped) error {
 
 // Start starts a stopped proxy again.
 func (h Host) Start(ctx context.Context, s Stopped) error {
+	if s.Unit != "" {
+		// Switching back and forth must not reach the limit of systemd for starts in a short time.
+		_ = h.do(ctx, "systemctl", "reset-failed", s.Unit)
+	}
 	var err error
 	switch {
 	case s.Container != "":

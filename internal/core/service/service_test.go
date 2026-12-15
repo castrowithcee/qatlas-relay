@@ -119,7 +119,8 @@ func TestInstallAndRemove(t *testing.T) {
 		}
 		want := []string{
 			"useradd --system --user-group --no-create-home --home-dir /var/lib/" + name + " --shell /usr/sbin/nologin " + name,
-			"systemctl daemon-reload", "systemctl enable --quiet " + name, "systemctl restart " + name,
+			"systemctl daemon-reload", "systemctl enable --quiet " + name,
+			"systemctl reset-failed " + name, "systemctl restart " + name,
 			"systemctl daemon-reload", "systemctl enable --quiet --now qrelay-update.timer"}
 		if got := f.take(); !slices.Equal(got, want) {
 			t.Fatalf("commands %q, want %q", got, want)

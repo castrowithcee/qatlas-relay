@@ -78,6 +78,9 @@ func (h systemd) install(ctx context.Context, role state.Role) (Installed, error
 	}
 	// restart instead of start, so a running service takes over the new unit and program.
 	for _, args := range [][]string{{"daemon-reload"}, {"enable", "--quiet", name}, {"restart", name}} {
+		if args[0] == "restart" {
+			h.forgetStarts(ctx, name)
+		}
 		if err := h.systemctl(ctx, args...); err != nil {
 			return Installed{}, setupFailed(role, err, "Read the log of the service with: journalctl -u "+name)
 		}
@@ -122,7 +125,14 @@ func (h systemd) setPort(ctx context.Context, role state.Role) error {
 			return err
 		}
 	}
+	h.forgetStarts(ctx, Name(role)+".socket")
 	return h.systemctl(ctx, "enable", "--quiet", "--now", Name(role)+".socket")
+}
+
+// forgetStarts makes systemd count the starts of a unit from zero. It refuses the sixth within ten seconds, which a
+// setup that is changed and taken back reaches. A unit that systemd does not know yet has no starts and is an error.
+func (h systemd) forgetStarts(ctx context.Context, unit string) {
+	_ = h.systemctl(ctx, "reset-failed", unit)
 }
 
 // dropPort closes port 443. The service stops with it, because it holds the port as well.

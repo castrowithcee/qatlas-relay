@@ -112,7 +112,10 @@ proxy_direct() {
 	if systemctl is-active --quiet caddy; then fail "Caddy still runs"; fi
 	out=$("$system_qrelay" --output json status) || fail "qrelay status exited non-zero"
 	case $out in *'"port_443":"relay"'*) ;; *) fail "the status does not tell who has port 443: $out" ;; esac
-	code=$(curl -sS -o /dev/null -w '%{http_code}' --cacert "$work/acme-root.crt" "https://$domain/") || fail "port 443 has no valid certificate"
+	code=$(curl -sS -o /dev/null -w '%{http_code}' --cacert "$work/acme-root.crt" "https://$domain/") || {
+		sudo journalctl --no-pager -n 40 -u qrelay-server -u qrelay-server.socket >&2
+		fail "port 443 has no valid certificate"
+	}
 	[ "$code" = 404 ] || fail "port 443 answers $code"
 	pid=$(service_pid qrelay-server)
 	grep -q '^CapEff:[[:space:]]*0*$' "/proc/$pid/status" || fail "the server has capabilities"
