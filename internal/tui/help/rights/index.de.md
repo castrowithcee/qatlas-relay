@@ -16,6 +16,10 @@ Mit einem Recht erreicht eine Person einen Dienst eines Rechners, und nur in die
 
 Um ein Recht zu bekommen, öffne mit {copy} deinen eigenen Kontakttext und schicke ihn dem Besitzer des Rechners. Er sagt nur, wer du bist. Er ist kein Geheimnis und öffnet nichts. In der Shell zeigt ihn "qrelay contact".
 
+# Ein Recht nutzen
+
+Programme erreichen den Dienst über "qrelay connect DIENST PERSON RECHNER" in der Shell. "qrelay help ssh" zeigt den Eintrag für die Konfiguration von SSH.
+
 # Den Code vergleichen
 
 Namen kommen vom Server, und nur am Sicherheitscode erkennst du, dass sich niemand für jemand anderen ausgibt. Vergleiche ihn auf einem anderen Weg, etwa am Telefon: Der Code in der Liste muss der sein, den die andere Person bei ihrem eigenen Kontakttext sieht. Halte das dann mit {machine.confirm} fest.

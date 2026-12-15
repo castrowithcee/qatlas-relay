@@ -2,8 +2,8 @@
 // running role owns its state alone, so every request to manage it goes through this channel and is answered by
 // the process of the role. Whom the channel admits is up to its listener; who is admitted may manage.
 //
-// A connection carries one request and one answer, each a line of JSON. Program and client come from the same
-// release except for the moment between an update and the restart of the role.
+// A connection carries one request and one answer, each a line of JSON, and after OpConnect the data of a service.
+// Program and client come from the same release except for the moment between an update and the restart of the role.
 package control
 
 import (
@@ -30,6 +30,8 @@ const (
 	timeout = 10 * time.Second
 	// joinTimeout leaves room for the connections that a join makes one after the other, and for an export.
 	joinTimeout = 2 * time.Minute
+	// connectTimeout leaves room for the handshake with the other machine.
+	connectTimeout = 30 * time.Second
 )
 
 // Operation names a request.
@@ -39,7 +41,7 @@ type Operation string
 const OpStatus Operation = "status"
 
 // limit bounds the answer. An export holds the whole server.
-func (o Operation) limit() int64 {
+func (o Operation) limit() int {
 	if o == OpExport {
 		return 1 << 30
 	}
@@ -47,8 +49,11 @@ func (o Operation) limit() int64 {
 }
 
 func (o Operation) timeout() time.Duration {
-	if o == OpJoin || o == OpExport {
+	switch o {
+	case OpJoin, OpExport:
 		return joinTimeout
+	case OpConnect:
+		return connectTimeout
 	}
 	return timeout
 }
@@ -72,7 +77,7 @@ type answer struct {
 }
 
 // Handlers answer the requests by their operation. An error that is no *core.Error reaches the caller as a failure
-// without a code of its own.
+// without a code of its own. After a result that is a Stream the connection carries its data.
 type Handlers map[Operation]func(ctx context.Context, arguments json.RawMessage) (any, error)
 
 // Serve answers requests on l until ctx ends, and closes l.
@@ -108,34 +113,50 @@ func (h Handlers) serve(ctx context.Context, conn net.Conn) {
 	limit := time.AfterFunc(timeout, cancel)
 	defer limit.Stop()
 	var req request
-	if err := read(conn, &req, maxMessage); err != nil {
+	in := bufio.NewReader(conn)
+	if err := read(in, &req, maxMessage); err != nil {
 		return
 	}
 	limit.Reset(req.Operation.timeout())
+	a, stream := h.answer(ctx, req)
+	if stream != nil {
+		defer stream.Close()
+		limit.Stop()
+	}
 	// The caller is gone if this fails.
-	_ = write(conn, h.answer(ctx, req))
+	if err := write(conn, a); err == nil && stream != nil {
+		serveStream(conn, in, stream)
+	}
 }
 
-func (h Handlers) answer(ctx context.Context, req request) answer {
+// answer returns the answer to req, and the stream whose data follows it, if there is one.
+func (h Handlers) answer(ctx context.Context, req request) (answer, Stream) {
 	handle, ok := h[req.Operation]
 	if !ok {
 		return answer{Error: &core.Error{Code: output.CodeInvalidRequest,
 			Message:  fmt.Sprintf("the running qrelay does not know the request %q", req.Operation),
-			NextStep: "Restart it, so it runs the installed version."}}
+			NextStep: "Restart it, so it runs the installed version."}}, nil
 	}
 	result, err := handle(ctx, req.Arguments)
+	if stream, ok := result.(Stream); ok && err == nil {
+		return answer{}, stream
+	}
 	var raw []byte
 	if err == nil {
 		raw, err = json.Marshal(result)
 	}
 	if err == nil {
-		return answer{Result: raw}
+		return answer{Result: raw}, nil
 	}
+	return answer{Error: worded(err)}, nil
+}
+
+func worded(err error) *core.Error {
 	var e *core.Error
 	if !errors.As(err, &e) {
 		e = &core.Error{Code: output.CodeRuntime, Message: err.Error(), NextStep: "Check the cause and try again."}
 	}
-	return answer{Error: e}
+	return e
 }
 
 // Dialer connects to a running role.
@@ -151,23 +172,33 @@ func Call(ctx context.Context, dial Dialer, op Operation, arguments, result any)
 	}
 	defer conn.Close()
 	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
+	raw, err := ask(conn, bufio.NewReader(conn), op, arguments)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, result)
+}
+
+// ask sends a request on conn and reads the answer from in, which may hold more than that afterwards.
+func ask(conn net.Conn, in *bufio.Reader, op Operation, arguments any) (json.RawMessage, error) {
 	req := request{Operation: op}
 	if arguments != nil {
+		var err error
 		if req.Arguments, err = json.Marshal(arguments); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	var got answer
 	if err := write(conn, req); err != nil {
-		return noAnswer(err)
+		return nil, noAnswer(err)
 	}
-	if err := read(conn, &got, op.limit()); err != nil {
-		return noAnswer(err)
+	var got answer
+	if err := read(in, &got, op.limit()); err != nil {
+		return nil, noAnswer(err)
 	}
 	if got.Error != nil {
-		return got.Error
+		return nil, got.Error
 	}
-	return json.Unmarshal(got.Result, result)
+	return got.Result, nil
 }
 
 func noAnswer(err error) error { return fmt.Errorf("the running qrelay did not answer: %w", err) }
@@ -181,10 +212,19 @@ func write(w io.Writer, v any) error {
 	return err
 }
 
-func read(r io.Reader, v any, limit int64) error {
-	line, err := bufio.NewReader(io.LimitReader(r, limit)).ReadBytes('\n')
-	if err != nil {
-		return err
+// read takes one line of at most limit bytes.
+func read(in *bufio.Reader, v any, limit int) error {
+	var line []byte
+	for {
+		part, err := in.ReadSlice('\n')
+		if line = append(line, part...); len(line) > limit {
+			return errors.New("the message is too long")
+		}
+		if err == nil {
+			return json.Unmarshal(line, v)
+		}
+		if err != bufio.ErrBufferFull {
+			return err
+		}
 	}
-	return json.Unmarshal(line, v)
 }
