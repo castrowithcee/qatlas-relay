@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+  [Client]                                                                      
+> (Status)  Freigaben   Rechte   Updates                                        
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Hier siehst du künftig, ob dieser Rechner mit seinem Relay verbunden ist.     
+        ╔═ Nur für mich betreiben ═════════════════════════════════════╗        
+  System║ ⚠ Den Systemdienst entfernen und den Client nur betreiben,   ║        
+  Du dar║   während du angemeldet bist?                                ║        
+        ║                                                              ║        
+        ║ Das braucht Adminrechte, deshalb fragt das System nach einem ║        
+        ║ Passwort oder einer Erlaubnis. Der Rechner bleibt in seinem  ║        
+        ║ Relay derselbe.                                              ║        
+        ║                                                              ║        
+        ║ [ Wechseln ]  [ enter Abbrechen ]                            ║        
+        ║ y Wechseln  esc/enter Abbrechen                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+z Nur für mich betreiben  l Sprache wechseln  ? Hilfe  q Beenden                
