@@ -13,6 +13,7 @@ service_linux() {
 	sudo "$system_qrelay" service install client || fail "the client service was not set up"
 	service_check qrelay client
 	service_check_channel
+	service_check_updater
 
 	expect_fail sudo "$system_qrelay" service install server
 	sudo "$system_qrelay" service install server --yes || fail "the server service was not set up"
@@ -21,7 +22,9 @@ service_linux() {
 	for role in client server; do
 		sudo "$system_qrelay" service remove "$role" || fail "the $role service was not removed"
 		expect_fail sudo "$system_qrelay" service remove "$role"
+		if [ "$role" = client ]; then updater_exists || fail "the job for updates went before the last service"; fi
 	done
+	if updater_exists; then fail "the job for updates is left"; fi
 	for name in qrelay qrelay-server; do
 		if systemctl is-active --quiet "$name"; then fail "$name still runs"; fi
 		[ ! -e "/usr/local/lib/systemd/system/$name.service" ] || fail "the unit of $name is left"
@@ -60,6 +63,8 @@ service_client() {
 	wait_for 30 "the client to restart" service_renewed qrelay "$pid"
 	service_status running
 
+	service_check_updater
+
 	# The installed program renews its own service, whether it runs or not.
 	pid=$(service_pid qrelay)
 	admin "$system_qrelay" service install client || fail "the running service was not renewed"
@@ -80,6 +85,13 @@ service_client() {
 	system_client_install "$system_qrelay"
 	service_status running
 	admin "$system_qrelay" service remove client || fail "the client service was not removed again"
+}
+
+# service_check_updater lets the system start the job for updates, which leaves this development build alone.
+service_check_updater() {
+	updater_exists || fail "the job for updates is not set up"
+	updater_run || fail "the job for updates does not start"
+	wait_for 30 "the job for updates" updater_ran
 }
 
 # service_status <condition> checks what qrelay says about the client service.

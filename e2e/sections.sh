@@ -10,6 +10,7 @@ service:
 proxy:
 update:
 update-service: update
+auto-update: update
 '
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done

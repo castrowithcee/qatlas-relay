@@ -11,7 +11,9 @@ import (
 	"net"
 	"os"
 	"strconv"
+	"time"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core/busy"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
@@ -49,8 +51,10 @@ func run(args []string, out io.Writer) error {
 		return admit(args[1], args[2])
 	case "services/0":
 		return services(out)
+	case "stream/1":
+		return stream(args[1], out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | server-key | join <address> <server key> | admit <key> <name> | services")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | server-key | join <address> <server key> | admit <key> <name> | services | stream <file>")
 }
 
 // ports holds all listeners until the end, so the printed ports differ.
@@ -70,6 +74,35 @@ func ports(count string, out io.Writer) error {
 		}
 	}
 	return nil
+}
+
+// stream stands in for a stream to a service that runs through the client, until the file end exists.
+func stream(end string, out io.Writer) error {
+	dir, err := state.Dir(state.RoleClient, mode())
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	streams, err := busy.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer streams.Close()
+	if !streams.Enter() {
+		return errors.New("an update keeps streams away")
+	}
+	defer streams.Leave()
+	if _, err := fmt.Fprintln(out, "running"); err != nil {
+		return err
+	}
+	for {
+		if _, err := os.Stat(end); err == nil {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 // modeEnv makes the stand-in work on the state of a system service, as "system".
