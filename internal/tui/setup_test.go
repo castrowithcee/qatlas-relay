@@ -22,14 +22,23 @@ import (
 // fakeSetup plans a route of Caddy and remembers what was confirmed.
 type fakeSetup struct {
 	check, fail error
+	noProxy     bool // none runs on the machine
 	applied     []string
 }
 
 func (f *fakeSetup) Check() error { return f.check }
 
 func (f *fakeSetup) Prepare(_ context.Context, r setup.Request) (setup.Plan, error) {
+	if f.noProxy && r.Install == "" {
+		return setup.Plan{}, &proxy.NoneError{Reason: &core.Error{Message: "none runs"}}
+	}
 	config := server.DefaultConfig()
 	config.Domain = r.Domain
+	if r.Install != "" {
+		return setup.Plan{Config: config, Route: proxy.Plan{Proxy: proxy.Proxy{Kind: r.Install},
+			Install: &proxy.Installation{Kind: r.Install, Version: "v3.0.0", Source: "https://example.org/releases/v3.0.0"},
+			Changes: []proxy.Change{{Path: "/etc/traefik/traefik.yml", After: []byte("providers: {}\n")}}}}, nil
+	}
 	return setup.Plan{Config: config, Route: proxy.Plan{Proxy: proxy.Proxy{Kind: proxy.Caddy}, Changes: []proxy.Change{
 		{Path: "/etc/caddy/qrelay.caddy", After: []byte(r.Domain + " {\n\treverse_proxy 127.0.0.1:4480\n}\n")},
 	}}}, nil
@@ -86,6 +95,35 @@ func TestGoldenServerIsSetUpOnlyAfterTheQuestion(t *testing.T) {
 		m.page = "server-operation"
 		m.refresh()
 		checkGolden(t, "setup-done."+lang.code, m)
+	}
+}
+
+func TestGoldenAProxyIsInstalledWhereNoneRuns(t *testing.T) {
+	for _, lang := range []struct{ code, pref string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
+		m := newTestModel(t)
+		src := &fakeSetup{noProxy: true}
+		m.setup.src, m.prefs.Language = src, lang.pref
+		if err := m.rebuildText(); err != nil {
+			t.Fatal(err)
+		}
+		press(m, "s")
+		for _, r := range "relay.example" {
+			press(m, string(r))
+		}
+		settle(m, enter(m))
+		checkGolden(t, "setup-choice."+lang.code, m)
+		if enter(m) != nil || m.setup.choice == nil {
+			t.Fatal("enter chooses a proxy")
+		}
+		settle(m, press(m, "x"))
+		if len(src.applied) != 0 {
+			t.Fatalf("applied %v before the question", src.applied)
+		}
+		checkGolden(t, "setup-install."+lang.code, m)
+		settle(m, enter(m))
+		if len(src.applied) != 1 || src.applied[0] != "relay.example" {
+			t.Fatalf("applied %v", src.applied)
+		}
 	}
 }
 

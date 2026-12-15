@@ -5,11 +5,18 @@ import kit "github.com/castrowithcee/qatlas-kit/tui"
 // The texts about the setup of the server and how it is reached.
 const (
 	textKeyServer        kit.TextID = "relay.key.server"
+	textKeyCaddy         kit.TextID = "relay.key.caddy"
+	textKeyTraefik       kit.TextID = "relay.key.traefik"
 	textSetupTitle       kit.TextID = "relay.setup.title"
 	textSetupDomain      kit.TextID = "relay.setup.domain"
 	textSetupNext        kit.TextID = "relay.setup.next"
 	textSetupAsk         kit.TextID = "relay.setup.ask"
 	textSetupConsequence kit.TextID = "relay.setup.consequence"
+	textSetupNone        kit.TextID = "relay.setup.none"
+	textSetupChoice      kit.TextID = "relay.setup.choice"
+	textSetupInstall     kit.TextID = "relay.setup.install"
+	textSetupInstalls    kit.TextID = "relay.setup.installs"
+	textSetupNoUpdates   kit.TextID = "relay.setup.noupdates"
 	textSetupCreates     kit.TextID = "relay.setup.creates"
 	textSetupAppends     kit.TextID = "relay.setup.appends"
 	textSetupReplaces    kit.TextID = "relay.setup.replaces"
@@ -26,7 +33,14 @@ const (
 func englishSetup() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textKeyServer:        "set up server",
+		textKeyCaddy:         "install Caddy",
+		textKeyTraefik:       "install Traefik",
 		textSetupTitle:       "Server",
+		textSetupNone:        "No reverse proxy serves port 443 of this machine. Install one?",
+		textSetupChoice:      "It comes from its vendor, other services can use it as well, and it stays when the relay is removed. You see every change before it is made.",
+		textSetupInstall:     "It relays the connections of all members. Port 443 goes to %s, which is installed for it:",
+		textSetupInstalls:    "Installs %s from %s.",
+		textSetupNoUpdates:   "The system does not update it, so install new versions yourself.",
 		textSetupDomain:      "Domain of the relay, such as relay.example.org. It has to lead to this machine.",
 		textSetupNext:        "continue",
 		textSetupAsk:         "Set up this machine as the server of the relay at %s?",
@@ -48,7 +62,14 @@ func englishSetup() map[kit.TextID]string {
 func germanSetup() map[kit.TextID]string {
 	return map[kit.TextID]string{
 		textKeyServer:        "Server einrichten",
+		textKeyCaddy:         "Caddy installieren",
+		textKeyTraefik:       "Traefik installieren",
 		textSetupTitle:       "Server",
+		textSetupNone:        "Port 443 dieses Rechners bedient kein Reverse Proxy. Einen installieren?",
+		textSetupChoice:      "Er kommt von seinem Hersteller, auch andere Dienste können ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Vorher siehst du jede Änderung.",
+		textSetupInstall:     "Er vermittelt die Verbindungen aller Mitglieder. Port 443 geht an %s, der dafür installiert wird:",
+		textSetupInstalls:    "Installiert %s von %s.",
+		textSetupNoUpdates:   "Das System aktualisiert ihn nicht, neue Versionen installierst du selbst.",
 		textSetupDomain:      "Domain des Relays, etwa relay.example.org. Sie muss zu diesem Rechner führen.",
 		textSetupNext:        "weiter",
 		textSetupAsk:         "Diesen Rechner als Server des Relays unter %s einrichten?",

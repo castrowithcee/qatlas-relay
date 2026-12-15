@@ -18,7 +18,7 @@ func fakeServer(t *testing.T) *[]setup.Plan {
 	t.Cleanup(func() { prepareServer, applyServer = oldPrepare, oldApply })
 	prepareServer = func(_ context.Context, r setup.Request) (setup.Plan, error) {
 		return setup.Plan{Config: server.Config{Domain: r.Domain, Relay: r.Relay, Listen: "127.0.0.1:4480"},
-			Route: proxy.Plan{Proxy: proxy.Proxy{Kind: r.Proxy}}}, nil
+			Route: proxy.Plan{Proxy: proxy.Proxy{Kind: max(r.Proxy, r.Install)}}}, nil
 	}
 	applyServer = func(_ context.Context, p setup.Plan, confirmed bool) (setup.Result, error) {
 		if !confirmed {
@@ -47,5 +47,8 @@ func TestServerSetupNeedsAConfirmation(t *testing.T) {
 	}
 	if code, _, _ := run(t, "server", "setup", "relay.example", "--proxy", "other", "--yes"); code != 2 || len(*applied) != 1 {
 		t.Fatalf("code %d for an unknown proxy", code)
+	}
+	if code, _, _ := run(t, "server", "setup", "relay.example", "--install", "traefik", "--yes"); code != 0 || (*applied)[1].Route.Proxy.Kind != proxy.Traefik {
+		t.Fatalf("code %d, applied %v", code, *applied)
 	}
 }

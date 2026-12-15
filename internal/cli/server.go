@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/castrowithcee/qatlas-kit/cobracli"
 	"github.com/castrowithcee/qatlas-kit/output"
@@ -35,7 +36,7 @@ their machines without seeing any content. Only Linux is supported.
 
 func newServerSetupCommand(program *cobracli.Program) *cobra.Command {
 	var r setup.Request
-	var kind string
+	var kind, install string
 	var gate *cobracli.Gate
 	cmd := &cobra.Command{
 		Use:   "setup <domain>",
@@ -52,6 +53,12 @@ its configuration before it loads it; if it refuses, everything is as before.
 The relay listens only on this machine, at an address the proxy reaches. The
 command ends with a test connection through the proxy.
 
+Where no reverse proxy runs, --install brings one on Debian and Ubuntu: Caddy from
+the package source of its vendor, which the system keeps up to date, or the newest
+Traefik 3 from the releases of its vendor, which you update yourself. It gets the
+certificate for the domain from Let's Encrypt, other services can use it as well,
+and it stays when the server is removed.
+
 nginx needs a certificate for the domain: one of certbot is found, others are
 named with --certificate and --key. Traefik needs a folder of the file provider.
 
@@ -61,7 +68,10 @@ change. Run it again to change the domain or the names.`,
 		RunE: func(c *cobra.Command, args []string) error {
 			var err error
 			r.Domain = args[0]
-			if r.Proxy, err = proxy.ParseKind(kind); err != nil {
+			if r.Proxy, err = proxy.ParseKind(kind); err == nil {
+				r.Install, err = proxy.ParseKind(install)
+			}
+			if err != nil {
 				return failure(err)
 			}
 			plan, err := prepareServer(c.Context(), r)
@@ -75,14 +85,19 @@ change. Run it again to change the domain or the names.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&r.Relay, "name", "", "Name of the relay; default: the domain")
-	cmd.Flags().StringVar(&r.Operator, "operator", "", "Name of the person who runs the relay, shown to its members")
-	cmd.Flags().StringVar(&kind, "proxy", "", "Reverse proxy to use where several run: caddy, traefik or nginx")
-	cmd.Flags().StringVar(&r.Certificate, "certificate", "", "File with the certificate of the domain, for nginx")
-	cmd.Flags().StringVar(&r.Key, "key", "", "File with the key of the certificate, for nginx")
-	cmd.Flags().StringVar(&r.Resolver, "cert-resolver", "", "Certificate resolver to use where Traefik has several")
+	serverSetupFlags(cmd.Flags(), &r, &kind, &install)
 	gate = program.AddGate(cmd, cobracli.Gates{Question: true})
 	return cmd
+}
+
+func serverSetupFlags(flags *pflag.FlagSet, r *setup.Request, kind, install *string) {
+	flags.StringVar(&r.Relay, "name", "", "Name of the relay; default: the domain")
+	flags.StringVar(&r.Operator, "operator", "", "Name of the person who runs the relay, shown to its members")
+	flags.StringVar(kind, "proxy", "", "Reverse proxy to use where several run: caddy, traefik or nginx")
+	flags.StringVar(install, "install", "", "Reverse proxy to install where none runs: caddy or traefik")
+	flags.StringVar(&r.Certificate, "certificate", "", "File with the certificate of the domain, for nginx")
+	flags.StringVar(&r.Key, "key", "", "File with the key of the certificate, for nginx")
+	flags.StringVar(&r.Resolver, "cert-resolver", "", "Certificate resolver to use where Traefik has several")
 }
 
 func runServerSetup(c *cobra.Command, program *cobracli.Program, plan setup.Plan) error {

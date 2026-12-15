@@ -1,0 +1,24 @@
+Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Auf diesem Rechner ist noch keine Rolle eingerichtet.                         
+                                                                                
+  Client╔═ Server ═════════════════════════════════════════════════════╗i, die  
+  du aus║ ⚠ Port 443 dieses Rechners bedient kein Reverse Proxy. Einen ║        
+        ║   installieren?                                              ║        
+  Server║                                                              ║        
+  verbin║ Er kommt von seinem Hersteller, auch andere Dienste können   ║        
+        ║ ihn nutzen, und er bleibt, wenn das Relay entfernt wird.     ║        
+  Die me║ Vorher siehst du jede Änderung.                              ║        
+        ║                                                              ║        
+        ║ [ Caddy installieren ]  [ Traefik installieren ]             ║        
+        ║ [ Abbrechen ]                                                ║        
+        ║ a Caddy installieren  x Traefik installieren  esc Abbrechen  ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+s Server einrichten  t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden  

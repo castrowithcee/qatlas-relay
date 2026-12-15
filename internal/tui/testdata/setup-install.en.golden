@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+> [Start]                                                                       
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  No rol╔═ Server ═════════════════════════════════════════════════════╗        
+        ║ ⚠ Set up this machine as the server of the relay at          ║        
+  Client║   relay.example?                                             ║se and  
+  reache║                                                              ║        
+        ║ It relays the connections of all members. Port 443 goes to   ║        
+  Server║ traefik, which is installed for it:                          ║r       
+  machin║ Installs traefik v3.0.0 from                                 ║        
+        ║ https://example.org/releases/v3.0.0.                         ║        
+  Most m║ The system does not update it, so install new versions       ║        
+        ║ yourself.                                                    ║        
+        ║ New file /etc/traefik/traefik.yml:                           ║        
+        ║   providers: {}                                              ║        
+        ║                                                              ║        
+        ║ [ enter set up server ]  [ cancel ]                          ║        
+        ║ enter set up server  esc cancel                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+s set up server  t switch theme  l switch language  ? help  q quit              
