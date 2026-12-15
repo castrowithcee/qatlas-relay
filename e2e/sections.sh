@@ -8,6 +8,7 @@ connect: harness
 shares: harness
 relay: shares
 ssh: relay
+ports: relay
 leave: shares
 join: harness
 service:

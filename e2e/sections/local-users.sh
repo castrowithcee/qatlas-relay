@@ -39,8 +39,10 @@ section_local_users() {
 	wait_for 30 "the client to restart" service_renewed qrelay "$pid"
 	wait_for 30 "relay-one to reach the service again" local_user_reaches relay-one
 
+	local_ports_open
 	admin "$system_qrelay" right unassign "$right" relay-one || fail "the assignment was not taken back"
 	local_user_refused relay-one 'your user may not use'
+	local_ports_end
 	local_user_reaches admin || fail "an administrator does not reach the service any more"
 
 	admin "$system_qrelay" service remove client --mode system || fail "the client service was not removed"
@@ -62,4 +64,50 @@ local_user_reaches() {
 local_user_refused() {
 	if local_user_reaches "$1"; then fail "$1 reaches the service"; fi
 	case $said in *"$2"*) ;; *) fail "the refusal of $1 said: $said" ;; esac
+}
+
+# local_ports_open checks who gets in over the ports of the service: who opened one, and who has the right. Under Windows
+# the service opens none.
+local_ports_open() {
+	if [ "$system" = windows ]; then
+		out=$(admin "$system_qrelay" port open echo client-b client-b 2>&1) && fail "the service opened a port"
+		case $out in *"signed-in user"*) ;; *) fail "the refused port said: $out" ;; esac
+		return
+	fi
+	talker_prepare
+	address=$(user_run relay-one "$system_qrelay" --output json port open echo client-b client-b | json_field address)
+	local_port_answers relay-one || fail "relay-one does not get in over their own port: $out"
+	local_port_refuses relay-two
+	local_port_refuses root
+	expect_fail user_run relay-two "$system_qrelay" port close "${address##*:}"
+	out=$(user_run relay-one "$system_qrelay" --output json port list) || fail "relay-one does not see the port"
+	case $out in *'"refused":2'*'"other-user"'*) ;; *) fail "the refusals do not show: $out" ;; esac
+
+	pid=$(service_pid qrelay)
+	service_restart qrelay || fail "the client did not restart"
+	wait_for 30 "the client to restart" service_renewed qrelay "$pid"
+	wait_for 30 "relay-one to get in again" local_port_answers relay-one
+	user_port=$address
+
+	address=$(admin "$system_qrelay" --output json port open echo client-b client-b | json_field address)
+	local_port_answers root || fail "a manager does not get in over their own port: $out"
+	local_port_refuses relay-two
+	admin "$system_qrelay" port close "${address##*:}" || fail "the port was not closed"
+}
+
+# local_ports_end checks that a port ends with the right of its user.
+local_ports_end() {
+	if [ "$system" = windows ]; then return 0; fi
+	address=$user_port
+	local_port_refuses relay-one
+	user_run relay-one "$system_qrelay" port close "${address##*:}" || fail "relay-one may not close their own port"
+	talker_remove
+}
+
+local_port_answers() {
+	out=$(user_run "$1" "$talker" talk "$address" hello 2>&1) || return 1
+	[ "$out" = hello ]
+}
+local_port_refuses() {
+	if local_port_answers "$1"; then fail "$1 gets in over $address"; fi
 }

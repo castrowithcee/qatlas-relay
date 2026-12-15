@@ -37,11 +37,7 @@ func run(args []string, out io.Writer) error {
 	case "ports/1":
 		return ports(args[1], out)
 	case "probe/1":
-		c, err := net.Dial("tcp", args[1])
-		if err != nil {
-			return err
-		}
-		return c.Close()
+		return probe(args[1])
 	case "listen/1":
 		return listen(args[1])
 	case "acme/2":
@@ -60,10 +56,20 @@ func run(args []string, out io.Writer) error {
 		return stream(args[1], out)
 	case "echo/1":
 		return echo(args[1])
+	case "talk/2":
+		return talk(args[1], args[2], out)
 	case "reach/3":
 		return reach(args[1], args[2], args[3], out)
 	}
-	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services | field <name> | stream <file> | echo <addr> | reach <key> <service> <text>")
+	return fmt.Errorf("usage: standin ports <count> | probe <addr> | listen <addr> | acme <addr> <root file> | server-key | join <address> <server key> | admit <key> <name> | services | field <name> | stream <file> | echo <addr> | talk <addr> <text> | reach <key> <service> <text>")
+}
+
+func probe(addr string) error {
+	c, err := net.Dial("tcp", addr)
+	if err != nil {
+		return err
+	}
+	return c.Close()
 }
 
 // field prints a field of the JSON object in.
