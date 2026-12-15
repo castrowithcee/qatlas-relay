@@ -1,0 +1,24 @@
+Qatlas Relay                                  theme: terminal  language: English
+  [Client]                                                                      
+> (Status)  Shared services   Rights   Updates                                  
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Here you will see whether this machine is connected to its relay.             
+                                                                                
+  System service: running                                                       
+  You may manage this client.                                                   
+                                                                                
+  A newer version is available: v0.2.0                                          
+  It waits since 2030-01-02 03:04 for the end of the connections through this   
+  machine.                                                                      
+  To install it now, which cuts them: qrelay update                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+t switch theme  l switch language  ? help  q quit                ←/→ change page

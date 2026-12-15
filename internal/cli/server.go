@@ -66,7 +66,8 @@ it, and keeps its route: --proxy any starts it again. The clients notice nothing
 but a short interruption. A switch that fails leaves the old way in place.
 
 Needs administrator rights and asks for a confirmation after it has shown every
-change. Run it again to change the domain or the names.`
+change. Run it again to change the domain or the names. Like "qrelay service
+install" it also sets up the job that updates qrelay, see "qrelay help service".`
 
 func newServerSetupCommand(program *cobracli.Program) *cobra.Command {
 	var r setup.Request

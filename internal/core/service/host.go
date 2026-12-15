@@ -29,7 +29,8 @@ type host struct {
 	lookup     func(name string) (*user.User, error)
 	endpoint   localipc.ServiceEndpoint // channel of the client service
 	chown      func(dir *os.Root, name string, id int) error
-	poll       time.Duration // between two looks at a service that starts
+	poll       time.Duration           // between two looks at a service that starts
+	secure     func(path string) error // refuses a file that others than administrators can replace
 }
 
 // manager is the service manager of the system.
@@ -47,11 +48,20 @@ type manager interface {
 	companions(role state.Role) []selfupdate.Companion
 	// restart makes a service take over an update; a stopped one stays stopped.
 	restart(ctx context.Context, role state.Role, result selfupdate.Result) error
+
+	// installUpdater sets up or renews the job with administrator rights that updates the program, and removeUpdater
+	// removes it, if there is one.
+	installUpdater(ctx context.Context) error
+	removeUpdater(ctx context.Context) error
+	hasUpdater(ctx context.Context) bool
+	updaterCompanions() []selfupdate.Companion
+	// renewUpdater makes the system take over new files of the job.
+	renewUpdater(ctx context.Context) error
 }
 
 func thisHost() host {
 	h := host{goos: runtime.GOOS, root: os.Getenv(state.RootEnv), run: runCommand, admin: isAdmin, executable: os.Executable,
-		lookup: user.Lookup, endpoint: control.ServiceEndpoint(), poll: 500 * time.Millisecond,
+		lookup: user.Lookup, endpoint: control.ServiceEndpoint(), poll: 500 * time.Millisecond, secure: onlyAdminsChange,
 		chown: func(dir *os.Root, name string, id int) error { return dir.Lchown(name, id, id) }}
 	if h.root != "" {
 		h.endpoint.Dir = filepath.Join(h.root, h.endpoint.Dir)

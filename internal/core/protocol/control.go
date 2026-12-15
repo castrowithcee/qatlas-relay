@@ -58,6 +58,9 @@ type Welcome struct {
 	MaxStreams  uint32 // streams the client may have open at once
 	// OperatorMember is the person the operator declared to be; empty when there is none.
 	OperatorMember MemberID
+	// NeededRelease is the release the client needs soon, because a coming release of the server drops the version in
+	// use. It is empty while nothing is planned, and older clients pass over it.
+	NeededRelease string
 }
 
 // Type implements Message.
@@ -72,6 +75,7 @@ func (m *Welcome) fields(c *codec) {
 	c.text(6, &m.MachineName, true)
 	c.uint32(7, &m.MaxStreams, true)
 	c.array(8, m.OperatorMember[:], false)
+	c.text(optionalTag, &m.NeededRelease, false)
 }
 
 // Join redeems an invitation for the key that the handshake just proved.

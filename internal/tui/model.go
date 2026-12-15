@@ -12,6 +12,8 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/state"
+	"github.com/castrowithcee/qatlas-relay/internal/core/update"
 )
 
 // minWidth and minHeight are the smallest terminal the frame is drawn in.
@@ -27,14 +29,17 @@ type model struct {
 	prefs  uiprefs.Prefs
 	schema uiprefs.Schema
 
-	shown  []page // the pages of the roles set up
-	page   kit.TabID
-	infos  []service.RoleInfo
-	load   statusLoader // nil keeps infos as they are
-	themes *kit.ThemeSet
-	keys   *kit.Keymap
-	text   kit.Translator
-	frame  *kit.Frame
+	shown []page // the pages of the roles set up
+	page  kit.TabID
+	infos []service.RoleInfo
+	autos map[state.Mode]update.Auto
+	// readAuto reads the state of the automatic updates; nil knows none.
+	readAuto func(state.Mode) (update.Auto, error)
+	load     statusLoader // nil keeps infos as they are
+	themes   *kit.ThemeSet
+	keys     *kit.Keymap
+	text     kit.Translator
+	frame    *kit.Frame
 
 	styles  kit.Styles
 	profile kit.ColorProfile
@@ -281,6 +286,8 @@ func (m *model) run(action kit.ActionID, key string) tea.Cmd {
 		m.switchLanguage()
 	case actServer:
 		m.startSetup()
+	case actAuto:
+		m.switchAuto()
 	case actHelp, actHelpF9:
 		m.openHelp()
 	}
@@ -349,6 +356,10 @@ func (m *model) frameSpec() kit.FrameSpec {
 	if list, _ := m.rows(); list != nil {
 		focus = kit.ZoneRows
 	}
+	message := m.message
+	if message == nil {
+		message = m.neededMessage()
+	}
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct), ProductShort: "qrelay",
@@ -357,7 +368,7 @@ func (m *model) frameSpec() kit.FrameSpec {
 			mark(textStatusLanguage, m.text.Lookup(textLanguageName), actLanguage),
 		},
 		Areas: areasOf(m.shown), ActiveArea: area, ActiveTab: m.page,
-		Focus: focus, Input: kit.InputNavigation, Message: m.message, Footer: footer,
+		Focus: focus, Input: kit.InputNavigation, Message: message, Footer: footer,
 	}
 }
 
@@ -378,7 +389,7 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.listPage(m.sharesText(), room)
 	default:
 		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.setupText(), room.Width)
+		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.setupText(), room.Width)
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, inside...)

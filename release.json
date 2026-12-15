@@ -6,6 +6,9 @@
   "files": [
     {"source": "internal/core/service/units/qrelay.service", "path": "lib/systemd/system/qrelay.service"},
     {"source": "internal/core/service/units/qrelay-server.service", "path": "lib/systemd/system/qrelay-server.service"},
+    {"source": "internal/core/service/units/qrelay-update.service", "path": "lib/systemd/system/qrelay-update.service"},
+    {"source": "internal/core/service/units/qrelay-update.timer", "path": "lib/systemd/system/qrelay-update.timer"},
+    {"source": "internal/core/service/units/qrelay-update.plist", "path": "Library/LaunchDaemons/qrelay-update.plist"},
     {"source": "internal/core/service/units/qrelay.plist", "path": "Library/LaunchDaemons/qrelay.plist"}
   ],
   "installer": {

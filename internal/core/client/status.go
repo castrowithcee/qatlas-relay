@@ -29,8 +29,10 @@ type Status struct {
 	Phase   Phase  `json:"phase"`
 	Address string `json:"address,omitempty"`
 	// Relay and ServerRelease are what the server said about itself.
-	Relay         string     `json:"relay,omitempty"`
-	ServerRelease string     `json:"server_release,omitempty"`
+	Relay         string `json:"relay,omitempty"`
+	ServerRelease string `json:"server_release,omitempty"`
+	// NeededRelease is what this machine needs soon: the server announced that it will drop the running version.
+	NeededRelease string     `json:"needed_release,omitempty"`
 	Retry         *time.Time `json:"retry,omitempty"`
 	// Problem is why there is no connection.
 	Problem *Problem `json:"problem,omitempty"`

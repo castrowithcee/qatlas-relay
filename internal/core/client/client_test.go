@@ -301,6 +301,23 @@ func TestVersions(t *testing.T) {
 	}
 }
 
+// A server that will drop the version of a client tells so while both still work together.
+func TestServerAnnouncesANeededUpdate(t *testing.T) {
+	r := newRelay(t)
+	r.setup = func(s *server.Server) { s.Versions, s.KeepFrom = protocol.Range{Min: 1, Max: 2}, 2 }
+	r.start()
+	for max, want := range map[protocol.Version]string{1: "v0.1.0", 2: ""} {
+		key := newKey(t)
+		r.admit(key.Public())
+		c := r.client(key)
+		c.SetVersions(protocol.Range{Min: 1, Max: max})
+		run(t, c)
+		if s := waitPhase(t, c, client.Connected); s.NeededRelease != want {
+			t.Errorf("a client up to version %d is told to need %q, want %q", max, s.NeededRelease, want)
+		}
+	}
+}
+
 func TestSecondConnectionReplacesTheFirst(t *testing.T) {
 	r := newRelay(t)
 	r.start()

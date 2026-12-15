@@ -4,14 +4,14 @@ Qatlas Relay                                  theme: terminal  language: English
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Installed: v0.1.0                                                             
+  Automatic updates: on                                                         
   A newer version is available: v0.2.0                                          
-                                                                                
-    VERS╔═ Update ═════════════════════════════════════════════════════╗        
-    ────║ ⚠ Install version v0.2.0?                                    ║        
-    v0.3║                                                              ║        
-  > v0.2║ It replaces version v0.1.0.                                  ║        
-    v0.1║                                                              ║        
-        ║ [ enter install ]  [ cancel ]                                ║        
+        ╔═ Update ═════════════════════════════════════════════════════╗        
+    VERS║ ⚠ Install version v0.2.0?                                    ║        
+    ────║                                                              ║        
+    v0.3║ It replaces version v0.1.0.                                  ║        
+  > v0.2║                                                              ║        
+    v0.1║ [ enter install ]  [ cancel ]                                ║        
         ║ enter install  esc cancel                                    ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-enter install  R reload  t switch theme  l switch language  ? help  q quit      
+enter install  R reload  u automatic on/off  l switch language  ? help  q quit  

@@ -43,7 +43,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	t.Setenv(state.RootEnv, root)
 	t.Setenv("HOME", filepath.Join(root, "home"))
 	f := &fakeHost{show: "ActiveState=active\nSubState=running\n", users: map[string]string{}}
-	f.host = host{goos: "linux", root: root, admin: func() bool { return true },
+	f.host = host{goos: "linux", secure: func(string) error { return nil }, root: root, admin: func() bool { return true },
 		executable: func() (string, error) { return f.program(), nil },
 		run: func(_ context.Context, name string, args ...string) (string, error) {
 			if args[0] == "show" || args[0] == "print" {
@@ -119,7 +119,8 @@ func TestInstallAndRemove(t *testing.T) {
 		}
 		want := []string{
 			"useradd --system --user-group --no-create-home --home-dir /var/lib/" + name + " --shell /usr/sbin/nologin " + name,
-			"systemctl daemon-reload", "systemctl enable --quiet " + name, "systemctl restart " + name}
+			"systemctl daemon-reload", "systemctl enable --quiet " + name, "systemctl restart " + name,
+			"systemctl daemon-reload", "systemctl enable --quiet --now qrelay-update.timer"}
 		if got := f.take(); !slices.Equal(got, want) {
 			t.Fatalf("commands %q, want %q", got, want)
 		}
@@ -127,7 +128,7 @@ func TestInstallAndRemove(t *testing.T) {
 		if got, err := os.ReadFile(done.Unit); err != nil || string(got) != string(text) || done.Shadowed {
 			t.Fatalf("unit %q, shadowed %v, err %v", got, done.Shadowed, err)
 		}
-		if left, _ := os.ReadDir(filepath.Dir(done.Unit)); len(left) != 1 {
+		if left, _ := os.ReadDir(filepath.Dir(done.Unit)); len(left) != 3 {
 			t.Fatalf("files beside the unit: %v", left)
 		}
 
@@ -249,7 +250,7 @@ func TestUpdate(t *testing.T) {
 	}
 	f.take()
 	units := f.companions(f.program())
-	if len(units) != 1 || units[0].Path != (systemd{f.host}).paths(state.RoleServer).Unit || units[0].Entry != sysservice.UnitEntry("qrelay-server") {
+	if len(units) != 3 || units[0].Path != (systemd{f.host}).paths(state.RoleServer).Unit || units[0].Entry != sysservice.UnitEntry("qrelay-server") {
 		t.Fatalf("got %+v", units)
 	}
 

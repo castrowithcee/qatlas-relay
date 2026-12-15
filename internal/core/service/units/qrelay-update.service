@@ -1,0 +1,32 @@
+[Unit]
+Description=Update of Qatlas Relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/qrelay update auto run
+
+# The program, its units and manpage lie in /usr/local. In the state folders of the services it only reads.
+ProtectSystem=strict
+ReadWritePaths=/usr/local
+StateDirectory=qrelay-update
+StateDirectoryMode=0755
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native

@@ -18,6 +18,9 @@ import (
 
 const adminStep = `Repeat the command in a terminal opened with "Run as administrator".`
 
+// AsAdmin is the command line that starts program in a terminal of the administrator.
+func AsAdmin(program string) string { return `"` + program + `"` }
+
 func isAdmin() bool { return windows.GetCurrentProcessToken().IsElevated() }
 
 func (h host) manager() manager { return services{h} }

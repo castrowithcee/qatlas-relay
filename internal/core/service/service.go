@@ -54,7 +54,11 @@ func Units() (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := map[string][]byte{launchd.PlistEntry(program): plist}
+	files, err := updaterFiles()
+	if err != nil {
+		return nil, err
+	}
+	files[launchd.PlistEntry(program)] = plist
 	for _, role := range roles {
 		text, err := unit(role)
 		if err != nil {

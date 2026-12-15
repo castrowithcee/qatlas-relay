@@ -17,11 +17,7 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
 )
 
-func newStatusCommand(program *cobracli.Program) *cobra.Command {
-	return &cobra.Command{
-		Use:   "status",
-		Short: "Show the roles set up on this machine",
-		Long: `Show the roles set up on this machine, with the version of their state format.
+const statusLong = `Show the roles set up on this machine, with the version of their state format.
 
 The mode "user" runs for the signed-in user, the mode "system" as a service of
 the system; the column service then says what that service does. The state of a
@@ -36,10 +32,21 @@ Root may, and every member of the group ` + control.Group + `. Join it and sign 
 For a running client it also tells whether the client is connected to its
 relay, why not, and which release is needed when the versions do not fit. The
 JSON output has this in the columns connection, relay, problem and
-needed_release.
+needed_release. The column update_needed says "now" when the server refuses the
+version of this machine, and "soon" when a coming release of the server will.
+
+It also tells about an update that is available: in JSON in the columns update,
+auto_update, update_waiting_since, while streams run through this machine, and
+update_problem. "qrelay update auto" switches the automatic updates.
 
 For a server it tells how the clients reach it, in JSON in the columns domain,
-port_443, proxy and listen. port_443 is relay or proxy.`,
+port_443, proxy and listen. port_443 is relay or proxy.`
+
+func newStatusCommand(program *cobracli.Program) *cobra.Command {
+	return &cobra.Command{
+		Use:   "status",
+		Short: "Show the roles set up on this machine",
+		Long:  statusLong,
 		RunE: func(c *cobra.Command, _ []string) error {
 			infos, err := service.Status(c.Context())
 			if err != nil {
@@ -52,6 +59,7 @@ port_443, proxy and listen. port_443 is relay or proxy.`,
 			list := output.Collection{Columns: []string{"role", "mode", "service", "manage", "format", "database", "error"}}
 			if program.Format() != output.FormatTable {
 				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
+					"update_needed", "update", "auto_update", "update_waiting_since", "update_problem",
 					"domain", "port_443", "proxy", "listen")
 			}
 			for _, i := range infos {
@@ -59,10 +67,16 @@ port_443, proxy and listen. port_443 is relay or proxy.`,
 				if program.Format() != output.FormatTable {
 					addConnection(row, i.Connection)
 					addServer(row, i.Server)
+					if err := addUpdates(row, i); err != nil {
+						return err
+					}
 				}
 				list.Rows = append(list.Rows, row)
 			}
 			if err := output.Encode(c.OutOrStdout(), program.Format(), list); err != nil || program.Format() != output.FormatTable {
+				return err
+			}
+			if err := writeNeeded(c.OutOrStdout(), infos); err != nil {
 				return err
 			}
 			if err := writeRefusals(c.OutOrStdout(), infos); err != nil {
@@ -71,7 +85,10 @@ port_443, proxy and listen. port_443 is relay or proxy.`,
 			if err := writeConnections(c.OutOrStdout(), infos); err != nil {
 				return err
 			}
-			return writeServers(c.OutOrStdout(), infos)
+			if err := writeServers(c.OutOrStdout(), infos); err != nil {
+				return err
+			}
+			return writeAvailable(c.OutOrStdout(), infos)
 		},
 	}
 }
