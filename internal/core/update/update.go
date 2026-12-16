@@ -122,8 +122,8 @@ func (u *Updater) Consequences(target selfupdate.Target) selfupdate.Consequences
 	return u.client.Consequences(target)
 }
 
-// replaced reports whether another program than the running one is installed by now.
-func (u *Updater) replaced() bool { return service.Replaced(u.client.Executable, u.file) }
+// Replaced reports whether another program than the running one is installed by now.
+func (u *Updater) Replaced() bool { return service.Replaced(u.client.Executable, u.file) }
 
 // changed reports whether the files that belong to the program are others by now, because a service was set up or
 // removed.
@@ -154,7 +154,7 @@ func (u *Updater) Install(ctx context.Context, target selfupdate.Target, report 
 		return err
 	}
 	defer release()
-	if u.replaced() || u.changed() {
+	if u.Replaced() || u.changed() {
 		return errChanged
 	}
 	err = u.installPrepared(ctx, prepared, report)

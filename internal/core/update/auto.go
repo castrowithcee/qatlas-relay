@@ -93,7 +93,7 @@ func (a *automatic) renew(ctx context.Context, r *Record) (installed bool, err e
 	if !ok {
 		return false, nil
 	}
-	if a.updater.replaced() {
+	if a.updater.Replaced() {
 		return a.follow(end), nil
 	}
 	end()
@@ -109,7 +109,7 @@ func (a *automatic) renew(ctx context.Context, r *Record) (installed bool, err e
 	if end, ok = a.begin(ctx, r); !ok {
 		return false, nil
 	}
-	if a.updater.replaced() {
+	if a.updater.Replaced() {
 		return a.follow(end), nil
 	}
 	if a.restarts {
@@ -210,7 +210,7 @@ func (a *automatic) look(ctx context.Context, r *Record) error {
 // updates off, and where the program of the job was replaced.
 func (a *automatic) hold(ctx context.Context, r *Record) (release func(), ok bool) {
 	for end := a.now().Add(waitForEnd); ; {
-		if !a.restarts && a.updater.replaced() {
+		if !a.restarts && a.updater.Replaced() {
 			return nil, false
 		}
 		if off, err := isOff(a.dir); off || err != nil {

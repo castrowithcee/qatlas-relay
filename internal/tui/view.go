@@ -56,11 +56,14 @@ func (m *model) frameSpec() kit.FrameSpec {
 	}
 	message := m.message
 	if message == nil {
+		message = m.updateMessage()
+	}
+	if message == nil {
 		message = m.neededMessage()
 	}
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
-		Product: m.text.Lookup(textProduct), ProductShort: "qrelay",
+		Product: m.text.Lookup(textProduct), ProductShort: "qrelay", Status: m.marks(),
 		Areas: areasOf(m.shown), ActiveArea: area, ActiveTab: m.page,
 		Focus: focus, Input: m.input(), Message: message, Footer: footer,
 	}
@@ -91,7 +94,7 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.settingsView(room)
 	default:
 		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.setupText()+m.joinText(), room.Width)
+		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.restartNote()+m.setupText()+m.joinText(), room.Width)
 	}
 	view, targets := m.frame.Render(m.styles, spec)
 	targets = append(targets, inside...)

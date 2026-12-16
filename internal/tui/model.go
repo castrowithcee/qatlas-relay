@@ -124,7 +124,7 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
-	return tea.Batch(m.askColors(), m.nextStatus(), m.loadPage())
+	return tea.Batch(m.askColors(), m.nextStatus(), m.checkRelease(), m.loadPage())
 }
 
 // askColors asks the terminal for its colors where the theme in force needs them.
@@ -157,7 +157,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case statusMsg:
 		m.takeStatus(msg)
-		return m.nextStatus()
+		return tea.Batch(m.nextStatus(), m.checkRelease())
 	case freshMsg:
 		m.takeStatus(statusMsg(msg))
 	case tea.WindowSizeMsg:
@@ -185,7 +185,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 // handleAnswer takes the answers to what the pages asked for.
 func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
-	case releasesMsg, targetMsg, installedMsg:
+	case releasesMsg, targetMsg, checkedMsg, foundMsg, installedMsg:
 		return m.handleUpdates(msg)
 	case sharesMsg, shareChangedMsg:
 		m.handleShares(msg)
@@ -355,6 +355,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.openHelp()
 	case actSave:
 		return m.saveSettings()
+	case actUpdate:
+		return m.findUpdate()
 	case actClient:
 		return m.switchUserClient()
 	default:
@@ -386,6 +388,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.askOperator()
 	case actBack:
 		m.members.showRights = false
+	case actShowClient, actShowServer, actShowRestart:
+		m.open(m.statePage(action))
 	case actDown, actNext:
 		m.focusSettings(m.page == pageSettings)
 	}

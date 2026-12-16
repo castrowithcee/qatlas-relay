@@ -13,6 +13,8 @@ const (
 	textUpdatesFailed       kit.TextID = "relay.updates.failed"
 	textUpdatesInstalling   kit.TextID = "relay.updates.installing"
 	textUpdatesDone         kit.TextID = "relay.updates.done"
+	textUpdatesReplaced     kit.TextID = "relay.updates.replaced"
+	textUpdatesNotFound     kit.TextID = "relay.updates.notfound"
 	textUpdatesUnfinished   kit.TextID = "relay.updates.unfinished"
 	textUpdatesVersion      kit.TextID = "relay.updates.version"
 	textUpdatesNote         kit.TextID = "relay.updates.note"
@@ -41,6 +43,8 @@ func englishUpdates() map[kit.TextID]string {
 		textUpdatesFailed:       "The releases cannot be read: %s\nTry again with {reload}.",
 		textUpdatesInstalling:   "Downloading, checking and installing %s ...",
 		textUpdatesDone:         "Version %s is installed.\nQuit with {quit} and start qrelay again to use it.",
+		textUpdatesReplaced:     "Another qrelay was installed in the meantime.\nQuit with {quit} and start qrelay again to use it.",
+		textUpdatesNotFound:     "The releases cannot be read: %s",
 		textUpdatesUnfinished:   "A step after the installation failed: %s\nRun \"qrelay update migrate\" and restart the service.",
 		textUpdatesVersion:      "Version",
 		textUpdatesNote:         "Note",
@@ -70,6 +74,8 @@ func germanUpdates() map[kit.TextID]string {
 		textUpdatesFailed:       "Die Versionen lassen sich nicht lesen: %s\nVersuche es mit {reload} erneut.",
 		textUpdatesInstalling:   "%s wird geladen, geprüft und installiert ...",
 		textUpdatesDone:         "Version %s ist installiert.\nBeende mit {quit} und starte qrelay neu, um sie zu nutzen.",
+		textUpdatesReplaced:     "Inzwischen wurde ein anderes qrelay installiert.\nBeende mit {quit} und starte qrelay neu, um es zu nutzen.",
+		textUpdatesNotFound:     "Die Versionen lassen sich nicht lesen: %s",
 		textUpdatesUnfinished:   "Ein Schritt nach der Installation schlug fehl: %s\nFühre \"qrelay update migrate\" aus und starte den Dienst neu.",
 		textUpdatesVersion:      "Version",
 		textUpdatesNote:         "Hinweis",

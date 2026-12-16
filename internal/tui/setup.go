@@ -92,7 +92,7 @@ func (s *serverSetup) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.Actio
 
 // offersSetup reports whether the page tells about the server role, and so offers its setup.
 func (m *model) offersSetup() bool {
-	return m.setup.src != nil && (m.page == startPage || m.page == "client-status" || m.page == "server-operation") &&
+	return m.setup.src != nil && (m.page == startPage || m.page == "client-status" || m.page == pageOperation) &&
 		!m.setup.working && !m.setup.applying
 }
 
@@ -319,7 +319,7 @@ func (m *model) setupText() string {
 	s := &m.setup
 	text := s.note
 	switch {
-	case m.page != startPage && m.page != "client-status" && m.page != "server-operation":
+	case m.page != startPage && m.page != "client-status" && m.page != pageOperation:
 		return ""
 	case s.working:
 		text = m.text.Lookup(textSetupWorking)

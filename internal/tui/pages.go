@@ -16,7 +16,10 @@ type page struct {
 	text  kit.TextID // what the page shows as long as it has no content; empty for a page that has
 }
 
-const startPage kit.TabID = "start"
+const (
+	startPage     kit.TabID = "start"
+	pageOperation kit.TabID = "server-operation"
+)
 
 // pages is the register of all pages, in the order they show. The pages of a role stand together.
 var pages = []page{
@@ -32,7 +35,7 @@ var pages = []page{
 	{pageInvites, state.RoleServer, textPageServerInvites, textServerInvites},
 	{pageGroups, state.RoleServer, textPageServerGroups, textServerGroups},
 	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
-	{"server-operation", state.RoleServer, textPageServerOperation, textServerOperation},
+	{pageOperation, state.RoleServer, textPageServerOperation, textServerOperation},
 	{"server-updates", state.RoleServer, textPageUpdates, ""},
 
 	{pageSettings, "", kit.TextSettingsTitle, textSettingsLead},

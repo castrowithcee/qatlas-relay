@@ -78,7 +78,7 @@ func membersModel(t *testing.T, src *fakeInviter, page kit.TabID) *model {
 	m := newTestModel(t, state.RoleServer)
 	m.members.src = src
 	m.infos[0].Access = service.Manage
-	settle(m, show(m, "server-operation"))
+	settle(m, show(m, pageOperation))
 	settle(m, show(m, page))
 	return m
 }

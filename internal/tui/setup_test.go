@@ -113,7 +113,7 @@ func TestGoldenServerIsSetUpOnlyAfterTheQuestion(t *testing.T) {
 		if len(src.applied) != 1 {
 			t.Fatalf("applied %v", src.applied)
 		}
-		m.page = "server-operation"
+		m.page = pageOperation
 		m.refresh()
 		checkGolden(t, "setup-done."+lang.code, m)
 	}
@@ -159,7 +159,7 @@ func TestGoldenAServerSwitchesItsWay(t *testing.T) {
 		config := server.DefaultConfig()
 		config.Domain, config.Route = "relay.example", &proxy.Record{Kind: proxy.Caddy}
 		m.infos = []service.RoleInfo{{Info: state.Info{Role: state.RoleServer, Mode: state.ModeSystem}, Service: service.Running, Server: &config}}
-		m.page = "server-operation"
+		m.page = pageOperation
 		m.startSetup()
 		settle(m, enter(m)) // the domain stays
 		checkGolden(t, "setup-switch."+lang.code, m)

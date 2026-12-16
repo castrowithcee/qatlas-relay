@@ -116,7 +116,7 @@ func (m *model) saveSettings() tea.Cmd {
 		return nil
 	}
 	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(kit.TextSettingsSaved)}
-	return m.askColors()
+	return tea.Batch(m.askColors(), m.checkRelease())
 }
 
 func (m *model) settingsHints() []kit.Hint {
