@@ -193,7 +193,7 @@ func TestSetupTellsWhatToDo(t *testing.T) {
 
 	// Where another program has the port, no installation is offered: it would be refused.
 	m.setup.src = &fakeSetup{taken: true}
-	press(m, "s")
+	press(m, "u")
 	for _, r := range "relay.example" {
 		press(m, string(r))
 	}
