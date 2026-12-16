@@ -250,7 +250,8 @@ user_run() {
 	user_name=$1
 	user_program=$(cygpath -w "$2")
 	shift 2
-	AS_USER_ARGUMENTS="$*" powershell -NoProfile -ExecutionPolicy Bypass \
+	# PowerShell writes into the home it runs with.
+	node_run as-user env AS_USER_ARGUMENTS="$*" powershell -NoProfile -ExecutionPolicy Bypass \
 		-File "$(cygpath -w "$root/e2e/as-user.ps1")" "$user_name" "$user_password" "$user_program"
 }
 
