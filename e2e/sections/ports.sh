@@ -15,7 +15,7 @@ section_ports() {
 	wait_for 30 "the right to arrive" ports_open_echo
 	address=$(printf '%s' "$out" | json_field address)
 	case $address in 127.0.0.1:*) ;; *) fail "the port is not on the loopback: $out" ;; esac
-	ports_answers || fail "the service does not answer over $address"
+	ports_answers || fail "the service does not answer over $address: $(ports_listed)"
 	if [ "$system" != windows ]; then
 		talker_prepare
 		out=$(sudo -H -u nobody "$talker" talk "$address" hello 2>&1) && fail "another user gets through: $out"
@@ -27,7 +27,7 @@ section_ports() {
 	node_stop client-a
 	if port_open "$address"; then fail "the port is open without the client"; fi
 	relay_client client-a
-	wait_for 30 "the port to lead to the service again" ports_answers
+	(wait_for 30 "the port to lead to the service again" ports_answers) || fail "the ports: $(ports_listed)"
 
 	node_run client-b "$qrelay" right revoke "$right" || fail "the right was not taken back"
 	wait_for 30 "the port to lead nowhere" ports_silent
@@ -42,6 +42,9 @@ ports_open_echo() { out=$(node_run client-a "$qrelay" --output json port open ec
 
 ports_answers() { [ "$("$standin" talk "$address" hello)" = hello ]; }
 ports_silent() { ! ports_answers; }
+
+# ports_listed prints the ports of client-a with the last refusal of each.
+ports_listed() { node_run client-a "$qrelay" --output json port list 2>&1 || true; }
 
 # talker_prepare puts the stand-in where every user of the machine can run it, in talker; talker_remove takes it away.
 talker_prepare() {
