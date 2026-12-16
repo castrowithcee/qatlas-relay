@@ -96,9 +96,8 @@ func (m *model) offersSetup() bool {
 		!m.setup.working && !m.setup.applying
 }
 
-// setupHints stays out of the footer of a client, where the key works as well; the help names it.
 func (m *model) setupHints() []kit.Hint {
-	if !m.offersSetup() || m.page == "client-status" {
+	if !m.offersSetup() {
 		return nil
 	}
 	return []kit.Hint{{Action: actServer, Label: textKeyServer}}

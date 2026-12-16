@@ -53,8 +53,8 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[kit.TextID] {
 	return i18n.Catalogs[kit.TextID]{
-		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares(), englishMembers(), englishJoin(), englishRights(), englishPorts(), englishLocalUsers(), englishGroups(), englishMove(), englishUserClient(), englishSwitch(), englishLeave(), englishSettings(), englishHeader()),
-		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares(), germanMembers(), germanJoin(), germanRights(), germanPorts(), germanLocalUsers(), germanGroups(), germanMove(), germanUserClient(), germanSwitch(), germanLeave(), germanSettings(), germanHeader()),
+		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares(), englishMembers(), englishJoin(), englishRights(), englishPorts(), englishLocalUsers(), englishGroups(), englishMove(), englishUserClient(), englishSwitch(), englishLeave(), englishSettings(), englishHeader(), englishExplain(), englishCommands()),
+		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares(), germanMembers(), germanJoin(), germanRights(), germanPorts(), germanLocalUsers(), germanGroups(), germanMove(), germanUserClient(), germanSwitch(), germanLeave(), germanSettings(), germanHeader(), germanExplain(), germanCommands()),
 	}
 }
 

@@ -1,0 +1,24 @@
+Qatlas R╔═ Befehle ════════════════════════════════════════════════════╗  v0.1.0
+  [▢ Cli║ : Befehl suchen oder ausführen…                              ║        
+> (Statu║                                                              ║        
+────────║ > go client          Öffnet Client                           ║────────
+        ║   go client status   Öffnet Client › Status                  ║        
+  Hier s║   go client shares   Öffnet Client › Freigaben               ║st.     
+        ║   go client rights   Öffnet Client › Rechte                  ║        
+  System║   go client ports    Öffnet Client › Ports                   ║        
+  Du dar║   go client updates  Öffnet Client › Updates                 ║        
+        ║   go settings        Öffnet Einstellungen                    ║        
+        ║   do join relay      Macht diesen Rechner mit einer Einla… j ║        
+        ║   do leave relay     Nimmt diesen Rechner oder alle deine… h ║        
+        ║   do check machine   Vergleicht den Code eines neuen Rech… v ║        
+        ║   do switch client   Startet deinen Client jetzt und bei … g ║        
+        ║   do switch mode     Lässt den Client ohne Anmeldung lauf… z ║        
+        ║ 1-12 von 19                                                  ║        
+        ║                                                              ║        
+        ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden             ←/→ Seite wechseln

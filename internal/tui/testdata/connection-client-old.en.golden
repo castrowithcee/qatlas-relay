@@ -21,4 +21,4 @@ Qatlas Relay                                      ● client not connected  v0.1
                                                                                 
                                                                                 
 UPDATE NEEDED: the server refuses this version. Needed: release 9.0.0 or newer. 
-? help  q quit                                                   ←/→ change page
+m menu  : commands  k actions  ? help  q quit                    ←/→ change page

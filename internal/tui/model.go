@@ -49,6 +49,7 @@ type model struct {
 
 	width, height int
 	help          *kit.Help
+	over          overlays
 	updates       updates
 	shares        sharesPage
 	setup         serverSetup
@@ -223,6 +224,8 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	switch {
 	case m.help != nil:
 		return m.help, m.help.Input(), m.helpDone
+	case m.over != overlays{}:
+		return m.over.modal(m)
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
 	case m.shares.form != nil:
@@ -318,15 +321,8 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 		}
 	case res.Action != "":
 		return m.run(res.Action)
-	case res.Tab != "":
-		m.open(res.Tab)
-	case res.Area != "":
-		// A role opens on its first page.
-		for _, a := range areasOf(m.shown) {
-			if a.ID == res.Area {
-				m.open(a.Tabs[0].ID)
-			}
-		}
+	default:
+		m.openPlace(res.Area, res.Tab)
 	}
 	return nil
 }
@@ -353,6 +349,12 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		m.step(1)
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case actActions, actActionsF4:
+		m.openActions()
+	case actCommand:
+		m.openCommands()
+	case actMenu:
+		m.openMenu()
 	case actSave:
 		return m.saveSettings()
 	case actUpdate:

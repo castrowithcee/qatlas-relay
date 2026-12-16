@@ -29,6 +29,17 @@ func (m *model) pageHints() []kit.Hint {
 		m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints(), m.settingsHints())
 }
 
+// aside reports an action of the other role, which acts on the open page as well but stays out of its footer.
+func (m *model) aside(h kit.Hint) bool {
+	switch h.Action {
+	case actServer, actMove:
+		return m.page == pageStatus
+	case actJoin:
+		return m.page == pageOperation
+	}
+	return false
+}
+
 // input is what the open page does with a key press.
 func (m *model) input() kit.InputFocus {
 	if m.settingsFocused() {
@@ -39,7 +50,10 @@ func (m *model) input() kit.InputFocus {
 
 func (m *model) frameSpec() kit.FrameSpec {
 	area, _ := areaOf(m.shown[m.index()])
-	footer := append(m.pageHints(),
+	footer := append(slices.DeleteFunc(m.pageHints(), m.aside),
+		kit.Hint{Action: actMenu, Label: kit.TextKeyMenu, Priority: 1},
+		kit.Hint{Action: actCommand, Label: kit.TextKeyCommands, Priority: 2},
+		kit.Hint{Action: actActions, Label: kit.TextKeyActions, Kind: kit.HintAlways},
 		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
 		kit.Hint{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways})
 	if !m.settingsFocused() {

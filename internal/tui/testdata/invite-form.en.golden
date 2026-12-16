@@ -21,4 +21,4 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-n invite  d withdraw  R reload  ? help  q quit                   ←/→ change page
+n invite  d withdraw  R reload  m menu  : commands  k actions  ? help  q quit   

@@ -21,4 +21,4 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-n open port  d close port  R reload  ? help  q quit              ←/→ change page
+n open port  d close port  R reload  m menu  k actions  ? help  q quit          

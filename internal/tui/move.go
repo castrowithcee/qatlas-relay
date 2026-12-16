@@ -49,7 +49,6 @@ const (
 	whatImport kit.ChoiceID = "import"
 )
 
-// moveHints stays out of the footer of a client, like the setup.
 func (m *model) moveHints() []kit.Hint {
 	if len(m.setupHints()) == 0 {
 		return nil

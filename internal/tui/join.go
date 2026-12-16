@@ -101,7 +101,7 @@ func (m *model) joinHints() []kit.Hint {
 	if _, ok := m.newMachine(); ok {
 		hints = append(hints, kit.Hint{Action: actCheck, Label: textKeyCheck})
 	}
-	if m.offersJoin() && m.page != pageOperation {
+	if m.offersJoin() {
 		hints = append(hints, kit.Hint{Action: actJoin, Label: textKeyJoin})
 	}
 	return hints

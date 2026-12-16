@@ -33,10 +33,14 @@ func (m *model) openHelp() {
 	m.help = h
 }
 
-// helpDone closes the help on the action that ends it.
+// helpDone closes the help on the action that ends it. Its last line leads to the action overview.
 func (m *model) helpDone(action kit.ActionID, ok bool) tea.Cmd {
 	if ok && (action == actBack || action == actHelp) {
 		m.help = nil
+	}
+	if action == actActions {
+		m.help = nil
+		return m.runChosen(action)
 	}
 	return nil
 }

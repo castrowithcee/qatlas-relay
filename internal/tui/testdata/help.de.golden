@@ -17,8 +17,8 @@ Qatlas Relay                                                              v0.1.0
   ║ Rechner, d die Person mit allen Rechnern. Offene Verbindungen enden      ║  
   ║ sofort, vergebene und erhaltene Rechte verfallen, und der Schlüssel      ║  
   ║ kommt nie wieder hinein. Ohne den letzten bestätigten Rechner geht auch  ║  
-  ║ Zeilen 1-17 von 38                                                       ║  
+  ║ Zeilen 1-17 von 40                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-? Hilfe  q Beenden                                            ←/→ Seite wechseln
+m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden             ←/→ Seite wechseln

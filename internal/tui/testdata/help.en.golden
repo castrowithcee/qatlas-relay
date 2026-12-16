@@ -17,8 +17,8 @@ Qatlas Relay                                                              v0.1.0
   ║ given and received are gone, and the key never comes in again. Without   ║  
   ║ the last confirmed machine the person goes as well. Only a new           ║  
   ║ invitation lets them in again.                                           ║  
-  ║ lines 1-17 of 36                                                         ║  
+  ║ lines 1-17 of 38                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-? help  q quit                                                   ←/→ change page
+m menu  : commands  k actions  ? help  q quit                    ←/→ change page

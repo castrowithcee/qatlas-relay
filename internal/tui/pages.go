@@ -52,7 +52,8 @@ func pagesOf(roles []state.Role) []page {
 	return out
 }
 
-// areasOf groups pages by role: each role is an area and its pages are the tabs.
+// areasOf groups pages by role: each role is an area and its pages are the tabs. A page without a role is an area
+// without tabs.
 func areasOf(shown []page) []kit.Area {
 	var areas []kit.Area
 	for _, p := range shown {
@@ -61,6 +62,9 @@ func areasOf(shown []page) []kit.Area {
 			icons := map[kit.AreaID]kit.IconName{kit.AreaID(state.RoleClient): iconClient, kit.AreaID(state.RoleServer): iconServer,
 				kit.AreaID(pageSettings): iconSettings}
 			areas = append(areas, kit.Area{ID: id, Title: title, IconName: icons[id]})
+		}
+		if p.role == "" {
+			continue
 		}
 		last := &areas[len(areas)-1]
 		last.Tabs = append(last.Tabs, kit.Tab{ID: p.id, Title: p.title})
@@ -85,6 +89,14 @@ func (m *model) pageName(p page) string {
 	}
 	_, area := areaOf(p)
 	return m.text.Lookup(area) + " › " + m.text.Lookup(p.title)
+}
+
+// firstPage is the page an area opens on.
+func firstPage(a kit.Area) kit.TabID {
+	if len(a.Tabs) == 0 {
+		return kit.TabID(a.ID)
+	}
+	return a.Tabs[0].ID
 }
 
 func pageIDs(ps []page) []string {

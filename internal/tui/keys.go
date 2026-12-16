@@ -21,6 +21,10 @@ const (
 	actCopy      = kit.ActionCopy
 	actEdit      = kit.ActionEdit
 	actUpdate    = kit.ActionUpdate
+	actActions   = kit.ActionActions
+	actActionsF4 = kit.ActionActionsF4
+	actCommand   = kit.ActionCommand
+	actMenu      = kit.ActionMenu
 
 	actLeft     kit.ActionID = "left"
 	actRight    kit.ActionID = "right"
@@ -54,44 +58,48 @@ const (
 )
 
 func keyTable() []kit.Action {
-	act := func(id kit.ActionID, level kit.KeyLevel, help kit.TextID, keys ...string) kit.Action {
-		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
+	act := func(id kit.ActionID, level kit.KeyLevel, help, explain kit.TextID, keys ...string) kit.Action {
+		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help, Explain: explain}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave, actCopy, actEdit, actUpdate}
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave, actCopy, actEdit, actUpdate,
+		actActions, actActionsF4, actCommand, actMenu}
 	var table []kit.Action
 	for _, a := range kit.StandardActions() {
 		if slices.Contains(shared, a.ID) {
+			if a.ID == actMenu { // the sentence of the kit is about the menu of an entry
+				a.Explain = textExplainMenu
+			}
 			table = append(table, a)
 		}
 	}
 	return append(table,
-		act(actLeft, kit.LevelMove, kit.TextKeyLeft, "left"),
-		act(actRight, kit.LevelMove, kit.TextKeyRight, "right"),
-		act(actUp, kit.LevelMove, kit.TextKeyUp, "up"),
-		act(actDown, kit.LevelMove, kit.TextKeyDown, "down"),
-		act(actPageUp, kit.LevelMove, kit.TextKeyPageUp, "pgup"),
-		act(actPageDown, kit.LevelMove, kit.TextKeyPageDown, "pgdown"),
-		act(actFirst, kit.LevelMove, kit.TextKeyFirst, "home"),
-		act(actLast, kit.LevelMove, kit.TextKeyLast, "end"),
-		act(actEnter, kit.LevelMove, kit.TextKeyEnter, "enter"),
-		act(actNext, kit.LevelMove, kit.TextKeyNext, "tab"),
-		act(actPrev, kit.LevelMove, kit.TextKeyPrevious, "shift+tab"),
-		act(actToggle, kit.LevelMove, kit.TextKeyToggle, "space"),
-		act(actServer, kit.LevelLetter, textKeyServer, "s"),
-		act(actProxy, kit.LevelLetter, textKeyProxy, "p"),
-		act(actAuto, kit.LevelLetter, textKeyAuto, "u"),
-		act(actCaddy, kit.LevelLetter, textKeyCaddy, "a"),
-		act(actTraefik, kit.LevelLetter, textKeyTraefik, "x"),
-		act(actDirect, kit.LevelLetter, textKeyDirect, "b"),
-		act(actClient, kit.LevelLetter, textKeyClient, "g"),
-		act(actSwitch, kit.LevelLetter, textKeySwitch, "z"),
-		act(actJoin, kit.LevelLetter, textKeyJoin, "j"),
-		act(actLeave, kit.LevelLetter, textKeyLeave, "h"),
-		act(actCheck, kit.LevelLetter, textKeyCheck, "v"),
-		act(actConfirm, kit.LevelLetter, textCheckConfirm, "y"),
-		act(actMove, kit.LevelLetter, textMoveTitle, "M"),
-		act(actOperator, kit.LevelLetter, textOperatorTitle, "o"),
-		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, "w"),
-		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, "o"),
+		act(actLeft, kit.LevelMove, textKeyPrevPage, textExplainLeft, "left"),
+		act(actRight, kit.LevelMove, textKeyNextPage, textExplainRight, "right"),
+		act(actUp, kit.LevelMove, kit.TextKeyUp, textExplainUp, "up"),
+		act(actDown, kit.LevelMove, kit.TextKeyDown, textExplainDown, "down"),
+		act(actPageUp, kit.LevelMove, kit.TextKeyPageUp, textExplainPageUp, "pgup"),
+		act(actPageDown, kit.LevelMove, kit.TextKeyPageDown, textExplainPageDown, "pgdown"),
+		act(actFirst, kit.LevelMove, kit.TextKeyFirst, textExplainFirst, "home"),
+		act(actLast, kit.LevelMove, kit.TextKeyLast, textExplainLast, "end"),
+		act(actEnter, kit.LevelMove, kit.TextKeyEnter, textExplainEnter, "enter"),
+		act(actNext, kit.LevelMove, kit.TextKeyNext, textExplainNext, "tab"),
+		act(actPrev, kit.LevelMove, kit.TextKeyPrevious, textExplainPrevious, "shift+tab"),
+		act(actToggle, kit.LevelMove, kit.TextKeyToggle, textExplainToggle, "space"),
+		act(actServer, kit.LevelLetter, textKeyServer, textExplainServer, "s"),
+		act(actProxy, kit.LevelLetter, textKeyProxy, textExplainProxy, "p"),
+		act(actAuto, kit.LevelLetter, textKeyAuto, textExplainAuto, "u"),
+		act(actCaddy, kit.LevelLetter, textKeyCaddy, textExplainCaddy, "a"),
+		act(actTraefik, kit.LevelLetter, textKeyTraefik, textExplainTraefik, "x"),
+		act(actDirect, kit.LevelLetter, textKeyDirect, textExplainDirect, "b"),
+		act(actClient, kit.LevelLetter, textKeyClient, textExplainClient, "g"),
+		act(actSwitch, kit.LevelLetter, textKeySwitch, textExplainSwitch, "z"),
+		act(actJoin, kit.LevelLetter, textKeyJoin, textExplainJoin, "j"),
+		act(actLeave, kit.LevelLetter, textKeyLeave, textExplainLeave, "h"),
+		act(actCheck, kit.LevelLetter, textKeyCheck, textExplainCheck, "v"),
+		act(actConfirm, kit.LevelLetter, textCheckConfirm, textExplainConfirm, "y"),
+		act(actMove, kit.LevelLetter, textMoveTitle, textExplainMove, "M"),
+		act(actOperator, kit.LevelLetter, textOperatorTitle, textExplainOperator, "o"),
+		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, textExplainCopyWindows, "w"),
+		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, textExplainOutline, "o"),
 	)
 }
