@@ -91,5 +91,11 @@ func (h Host) Start(ctx context.Context, s Stopped) error {
 
 // Owners names the programs that hold a port and will not give it up.
 func (h Host) Owners(ctx context.Context, port string) []string {
-	return slices.DeleteFunc(h.owners(ctx, port), func(name string) bool { return slices.Contains(h.Leaving, name) })
+	var names []string
+	for _, o := range h.holders(ctx, port) {
+		if !slices.Contains(names, o.name) {
+			names = append(names, o.name)
+		}
+	}
+	return names
 }

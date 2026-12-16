@@ -15,6 +15,10 @@ test-race *args:
 test filter="":
     @{{run}} sh -ec 'f=$(gofmt -l .); [ -z "$f" ] || { echo "gofmt: $f" >&2; exit 1; }; go build ./...; go vet ./...; if [ -n "$1" ]; then go test -count=1 -run "$1" ./...; else go test -count=1 ./...; fi' sh "$1"
 
+# The Go test functions that differ from a base commit, several times each; CI only. Optional number of runs.
+test-repeat base count="5":
+    @{{run}} scripts/test-repeat "$@"
+
 # Lowers the frozen size list to the current values and drops resolved entries.
 size-update:
     @{{run}} go test -count=1 -run '^TestSizeLimits$' . -update

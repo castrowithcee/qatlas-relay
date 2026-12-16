@@ -278,7 +278,7 @@ func (m *model) handleSetup(msg tea.Msg) tea.Cmd {
 	case planMsg:
 		s.working = false
 		var none *proxy.NoneError
-		if errors.As(msg.err, &none) {
+		if errors.As(msg.err, &none) && !none.Taken {
 			m.askWay(true)
 			return nil
 		}

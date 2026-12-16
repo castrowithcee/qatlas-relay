@@ -23,6 +23,7 @@ import (
 type fakeSetup struct {
 	check, fail error
 	noProxy     bool // none runs on the machine
+	taken       bool // another program keeps the proxy from port 443
 	applied     []string
 	exported    []string
 }
@@ -32,6 +33,9 @@ func (f *fakeSetup) Check() error { return f.check }
 func (f *fakeSetup) Prepare(_ context.Context, r setup.Request) (setup.Plan, error) {
 	if f.noProxy && r.Install == "" {
 		return setup.Plan{}, &proxy.NoneError{Reason: &core.Error{Message: "none runs"}}
+	}
+	if f.taken {
+		return setup.Plan{}, &proxy.NoneError{Reason: &core.Error{Message: "in use by other on 127.0.0.2:443", NextStep: "Stop it."}, Taken: true}
 	}
 	config := server.DefaultConfig()
 	config.Domain = r.Domain
@@ -185,5 +189,16 @@ func TestSetupTellsWhatToDo(t *testing.T) {
 	press(m, "u")
 	if m.setup.dialog() != nil || !strings.Contains(m.view, "needs rights") || !strings.Contains(m.view, "Use sudo.") {
 		t.Fatalf("the refusal is missing:\n%s", ansi.Strip(m.view))
+	}
+
+	// Where another program has the port, no installation is offered: it would be refused.
+	m.setup.src = &fakeSetup{taken: true}
+	press(m, "s")
+	for _, r := range "relay.example" {
+		press(m, string(r))
+	}
+	settle(m, enter(m))
+	if m.setup.dialog() != nil || !strings.Contains(m.view, "127.0.0.2:443") || !strings.Contains(m.view, "Stop it.") {
+		t.Fatalf("the program with the port is missing:\n%s", ansi.Strip(m.view))
 	}
 }
