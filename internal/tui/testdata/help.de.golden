@@ -1,4 +1,4 @@
-Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
+Qatlas Relay                                                              v0.1.0
   ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
 > ║ Mitglieder und Einladungen                                               ║  
 ──║                                                                          ║──
@@ -17,8 +17,8 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
   ║ Rechner, d die Person mit allen Rechnern. Offene Verbindungen enden      ║  
   ║ sofort, vergebene und erhaltene Rechte verfallen, und der Schlüssel      ║  
   ║ kommt nie wieder hinein. Ohne den letzten bestätigten Rechner geht auch  ║  
-  ║ Zeilen 1-17 von 38                                                       ║  
+  ║ Zeilen 1-17 von 40                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden     ←/→ Seite wechseln
+m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden             ←/→ Seite wechseln

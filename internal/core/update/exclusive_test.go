@@ -62,11 +62,11 @@ func TestUpdateByHandWaitsForTheJob(t *testing.T) {
 	release := m.lock(dir)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err := m.updater.Install(ctx, target, io.Discard); err == nil || m.replaced() {
+	if err := m.updater.Install(ctx, target, io.Discard); err == nil || m.Replaced() {
 		t.Fatalf("it did not wait, err %v", err)
 	}
 	time.AfterFunc(100*time.Millisecond, release)
-	if err := m.updater.Install(t.Context(), target, io.Discard); err != nil || !m.replaced() {
+	if err := m.updater.Install(t.Context(), target, io.Discard); err != nil || !m.Replaced() {
 		t.Fatalf("it did not go on, err %v", err)
 	}
 }
@@ -108,7 +108,7 @@ func TestUpdateByHandKeepsAnotherOneInPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.byHand()
-	if err := m.updater.Install(t.Context(), target, io.Discard); !errors.Is(err, errChanged) || m.replaced() {
+	if err := m.updater.Install(t.Context(), target, io.Discard); !errors.Is(err, errChanged) || m.Replaced() {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -119,7 +119,7 @@ func TestRoleFollowsAnUpdateByHand(t *testing.T) {
 	m := newMachine(t, signer, signer, "v0.1.1")
 	m.restarts = true
 	m.byHand()
-	if installed, err := m.pass(t.Context()); !installed || err != nil || m.automatic.held == nil || m.replaced() {
+	if installed, err := m.pass(t.Context()); !installed || err != nil || m.automatic.held == nil || m.Replaced() {
 		t.Fatalf("installed %v, err %v", installed, err)
 	}
 	m.held()
@@ -145,7 +145,7 @@ func TestJobRefusesFilesOfOthers(t *testing.T) {
 	m := newMachine(t, signer, signer, "v0.1.1")
 	m.safe = func(context.Context) error { return errors.New("others can change it") }
 	installed, err := m.pass(t.Context())
-	if r := readRecord(m.dir); installed || err == nil || m.replaced() || !strings.Contains(r.Problem, "others can change it") {
+	if r := readRecord(m.dir); installed || err == nil || m.Replaced() || !strings.Contains(r.Problem, "others can change it") {
 		t.Fatalf("installed %v, err %v, record %+v", installed, err, r)
 	}
 }

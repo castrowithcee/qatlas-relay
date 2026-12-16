@@ -1,5 +1,5 @@
-Qatlas Relay                                  theme: terminal  language: English
-  [Client]                                                                      
+Qatlas Relay                                                              v0.1.0
+  [▢ Client]  ✲ Settings                                                        
 > (Status)  Shared services   Rights   Ports   Updates                          
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-g stop the client  z run without sign-in  h leave the relay  ? help  q quit     
+g stop the client  z run without sign-in  k actions  ? help  q quit             

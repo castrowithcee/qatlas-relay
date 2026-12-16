@@ -2,7 +2,6 @@ package tui
 
 import (
 	"slices"
-	"strconv"
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
@@ -12,12 +11,15 @@ import (
 // page is one screen of a role. Its ID is unique among the pages of all roles.
 type page struct {
 	id    kit.TabID
-	role  state.Role // empty for the start page, which shows while no role is set up
+	role  state.Role // empty for the start page, which shows while no role is set up, and for the settings
 	title kit.TextID
 	text  kit.TextID // what the page shows as long as it has no content; empty for a page that has
 }
 
-const startPage kit.TabID = "start"
+const (
+	startPage     kit.TabID = "start"
+	pageOperation kit.TabID = "server-operation"
+)
 
 // pages is the register of all pages, in the order they show. The pages of a role stand together.
 var pages = []page{
@@ -33,31 +35,36 @@ var pages = []page{
 	{pageInvites, state.RoleServer, textPageServerInvites, textServerInvites},
 	{pageGroups, state.RoleServer, textPageServerGroups, textServerGroups},
 	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
-	{"server-operation", state.RoleServer, textPageServerOperation, textServerOperation},
+	{pageOperation, state.RoleServer, textPageServerOperation, textServerOperation},
 	{"server-updates", state.RoleServer, textPageUpdates, ""},
+
+	{pageSettings, "", kit.TextSettingsTitle, textSettingsLead},
 }
 
-// pagesOf returns the pages of the roles set up, or the start page without any.
+// pagesOf returns the pages of the roles set up, or the start page without any, and the settings.
 func pagesOf(roles []state.Role) []page {
-	if len(roles) == 0 {
-		roles = []state.Role{""}
-	}
 	var out []page
 	for _, p := range pages {
-		if slices.Contains(roles, p.role) {
+		if p.id == pageSettings || p.id == startPage && len(roles) == 0 || slices.Contains(roles, p.role) {
 			out = append(out, p)
 		}
 	}
 	return out
 }
 
-// areasOf groups pages by role: each role is an area and its pages are the tabs.
+// areasOf groups pages by role: each role is an area and its pages are the tabs. A page without a role is an area
+// without tabs.
 func areasOf(shown []page) []kit.Area {
 	var areas []kit.Area
 	for _, p := range shown {
 		id, title := areaOf(p)
 		if len(areas) == 0 || areas[len(areas)-1].ID != id {
-			areas = append(areas, kit.Area{ID: id, Title: title})
+			icons := map[kit.AreaID]kit.IconName{kit.AreaID(state.RoleClient): iconClient, kit.AreaID(state.RoleServer): iconServer,
+				kit.AreaID(pageSettings): iconSettings}
+			areas = append(areas, kit.Area{ID: id, Title: title, IconName: icons[id]})
+		}
+		if p.role == "" {
+			continue
 		}
 		last := &areas[len(areas)-1]
 		last.Tabs = append(last.Tabs, kit.Tab{ID: p.id, Title: p.title})
@@ -75,6 +82,23 @@ func areaOf(p page) (kit.AreaID, kit.TextID) {
 	return kit.AreaID(p.id), p.title
 }
 
+// pageName names p with its area, since both roles have pages with the same title.
+func (m *model) pageName(p page) string {
+	if p.role == "" {
+		return m.text.Lookup(p.title)
+	}
+	_, area := areaOf(p)
+	return m.text.Lookup(area) + " › " + m.text.Lookup(p.title)
+}
+
+// firstPage is the page an area opens on.
+func firstPage(a kit.Area) kit.TabID {
+	if len(a.Tabs) == 0 {
+		return kit.TabID(a.ID)
+	}
+	return a.Tabs[0].ID
+}
+
 func pageIDs(ps []page) []string {
 	ids := make([]string, len(ps))
 	for i, p := range ps {
@@ -83,19 +107,16 @@ func pageIDs(ps []page) []string {
 	return ids
 }
 
-// openNumber opens the page with the number on a key, where 0 is the tenth.
-func (m *model) openNumber(key string) {
-	if n, err := strconv.Atoi(key); err == nil && (n+9)%10 < len(m.shown) {
-		m.open(m.shown[(n+9)%10].id)
-	}
-}
-
 func (m *model) open(id kit.TabID) {
 	if id != m.page {
 		m.shares.read, m.members.read, m.rights.read, m.ports.read = false, false, false, false
 		m.members.showRights = false
+		m.settings.focused = false
 	}
 	m.page = id
+	if id == pageSettings {
+		m.offerStartPages()
+	}
 }
 
 // step opens the page that many places on, across the roles and with wrap-around.

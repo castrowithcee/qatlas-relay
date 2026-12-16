@@ -82,7 +82,7 @@ func (m *model) connectionOf(mode state.Mode) *client.Status {
 // client, so the page of its server offers it as well.
 func (m *model) offersJoin() bool {
 	_, ok := m.joinMode()
-	return ok && m.join.src != nil && !m.join.busy && (m.page == startPage || m.page == pageStatus || m.page == "server-operation")
+	return ok && m.join.src != nil && !m.join.busy && (m.page == startPage || m.page == pageStatus || m.page == pageOperation)
 }
 
 // newMachine is a machine that waits for the confirmation of the person, if the open page asks about it.
@@ -101,7 +101,7 @@ func (m *model) joinHints() []kit.Hint {
 	if _, ok := m.newMachine(); ok {
 		hints = append(hints, kit.Hint{Action: actCheck, Label: textKeyCheck})
 	}
-	if m.offersJoin() && m.page != "server-operation" {
+	if m.offersJoin() {
 		hints = append(hints, kit.Hint{Action: actJoin, Label: textKeyJoin})
 	}
 	return hints
@@ -254,7 +254,7 @@ func (m *model) personText(s client.Status) string {
 
 // joinText is what came of a join, behind the text of the page that offered it.
 func (m *model) joinText() string {
-	if m.join.note == "" || m.page != startPage && m.page != pageStatus && m.page != "server-operation" {
+	if m.join.note == "" || m.page != startPage && m.page != pageStatus && m.page != pageOperation {
 		return ""
 	}
 	return "\n\n" + m.join.note

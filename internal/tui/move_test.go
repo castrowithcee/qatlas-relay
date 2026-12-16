@@ -20,7 +20,7 @@ func operationModel(t *testing.T, src *fakeSetup) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleServer)
 	m.setup.src, m.infos[0].Access = src, service.Manage
-	m.page = "server-operation"
+	m.page = pageOperation
 	m.refresh()
 	return m
 }

@@ -63,7 +63,7 @@ func portsModel(t *testing.T, src *fakePorter, access service.Access) *model {
 	m := newTestModel(t, state.RoleClient)
 	m.infos[0].Mode, m.infos[0].Access = state.ModeSystem, access
 	m.ports.src = src
-	settle(m, press(m, "4"))
+	settle(m, show(m, pagePorts))
 	return m
 }
 

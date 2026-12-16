@@ -6,6 +6,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -24,6 +25,8 @@ type updater interface {
 	Install(ctx context.Context, target selfupdate.Target, report io.Writer) error
 	Auto() (update.Auto, error)
 	SetAuto(on bool) error
+	// Replaced reports whether another program than the running one is installed by now.
+	Replaced() bool
 }
 
 type (
@@ -54,7 +57,15 @@ type updates struct {
 	quit       bool // quit once the installation has ended
 	done       bool // a new program is in place; the running one is the old one
 	doneErr    error
+	replaced   bool // somebody else put another program in place
+
+	newest  string    // the stable release that is newer than the running one, if one is known
+	checked time.Time // when the check for a newer release last began
+	finding bool      // a release is looked for to ask about it
 }
+
+// outdated reports whether another program than the running one is installed, so only a new start helps.
+func (u *updates) outdated() bool { return u.done || u.replaced }
 
 func showsUpdates(id kit.TabID) bool { return id == "client-updates" || id == "server-updates" }
 
@@ -135,9 +146,18 @@ func (m *model) handleUpdates(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case releasesMsg:
 		u.loading, u.entries, u.err = false, msg.entries, msg.err
+		if e := u.suggested(); msg.err == nil {
+			u.newest = newerThanRunning(e)
+		}
 		if err := m.rebuildUpdates(); err != nil {
 			m.fail(err)
 		}
+	case checkedMsg:
+		if msg.err == nil {
+			u.newest = newerThanRunning(msg.target.Entry)
+		}
+	case foundMsg:
+		m.offerUpdate(msg)
 	case targetMsg:
 		u.loading = false
 		switch {
@@ -160,6 +180,9 @@ func (m *model) updateEnded(err error) tea.Cmd {
 	switch {
 	case err == nil || unfinished:
 		u.done, u.doneErr = true, err
+		if !showsUpdates(m.page) {
+			m.message = m.restartMessage()
+		}
 	case !errors.Is(err, context.Canceled):
 		m.fail(err)
 	}
@@ -172,14 +195,14 @@ func (m *model) updateEnded(err error) tea.Cmd {
 // listActive reports whether an updates page shows releases to choose from.
 func (m *model) listActive() bool {
 	u := &m.updates
-	return showsUpdates(m.page) && !u.loading && !u.installing && !u.done && u.err == nil && u.list != nil
+	return showsUpdates(m.page) && !u.loading && !u.installing && !u.outdated() && u.err == nil && u.list != nil
 }
 
 // updatesAction runs a footer action of the updates page.
 func (m *model) updatesAction(action kit.ActionID) tea.Cmd {
 	u := &m.updates
 	if action == actReload {
-		u.read = u.loading || u.installing || u.done // loadUpdates reads again once this is false
+		u.read = u.loading || u.installing || u.outdated() // loadUpdates reads again once this is false
 		return nil
 	}
 	if !m.listActive() {
@@ -267,7 +290,7 @@ func (m *model) quitNow() tea.Cmd {
 // updatesHints are the keys of the updates page for the footer.
 func (m *model) updatesHints() []kit.Hint {
 	u := &m.updates
-	if !showsUpdates(m.page) || u.loading || u.installing || u.done {
+	if !showsUpdates(m.page) || u.loading || u.installing || u.outdated() {
 		return nil
 	}
 	hints := []kit.Hint{{Action: actReload, Label: kit.TextKeyReload}, {Action: actAuto, Label: textKeyAuto}}
@@ -280,14 +303,13 @@ func (m *model) updatesHints() []kit.Hint {
 // updatesText is the sentence above the list, or instead of it.
 func (m *model) updatesText() string {
 	u := &m.updates
+	if text := m.restartText(); text != "" {
+		return text
+	}
 	installed := m.text.Lookup(textUpdatesRunning, u.src.Installed()) + "\n" + m.autoLine() + "\n"
 	switch {
 	case u.installing:
 		return installed + m.text.Lookup(textUpdatesInstalling, u.target.Version)
-	case u.done && u.doneErr != nil:
-		return m.text.Lookup(textUpdatesDone, u.target.Version) + "\n" + m.text.Lookup(textUpdatesUnfinished, u.doneErr.Error())
-	case u.done:
-		return m.text.Lookup(textUpdatesDone, u.target.Version)
 	case u.loading:
 		return installed + m.text.Lookup(textUpdatesLoading)
 	case errors.Is(u.err, selfupdate.ErrDevelopmentBuild):

@@ -25,7 +25,9 @@ type statusLoader func(context.Context) ([]service.RoleInfo, error)
 type statusMsg struct {
 	infos []service.RoleInfo
 	autos map[state.Mode]update.Auto
-	err   error
+	// replaced says that another program than the running one is installed.
+	replaced bool
+	err      error
 }
 
 // nextStatus reads the status again after the interval.
@@ -53,11 +55,13 @@ func (m *model) loadStatus(load statusLoader) statusMsg {
 	ctx, cancel := context.WithTimeout(context.Background(), statusInterval)
 	defer cancel()
 	infos, err := load(ctx)
-	return statusMsg{infos: infos, autos: m.autosOf(infos), err: err}
+	src := m.updates.src
+	return statusMsg{infos: infos, autos: m.autosOf(infos), replaced: src != nil && src.Replaced(), err: err}
 }
 
 // takeStatus keeps a status that was read and shows the pages of its roles.
 func (m *model) takeStatus(msg statusMsg) {
+	m.updates.replaced = msg.replaced && !m.updates.installing
 	if msg.err != nil {
 		return
 	}
@@ -81,7 +85,7 @@ func rolesOf(infos []service.RoleInfo) []state.Role {
 
 // serviceText tells about the service on the page that shows how a role runs.
 func (m *model) serviceText(p page) string {
-	if p.id != "client-status" && p.id != "server-operation" {
+	if p.id != "client-status" && p.id != pageOperation {
 		return ""
 	}
 	for _, i := range m.infos {

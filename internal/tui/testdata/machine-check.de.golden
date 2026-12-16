@@ -1,5 +1,5 @@
-Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
-  [Client]                                                                      
+Qatlas Relay                                      ● neuer Rechner wartet  v0.1.0
+  [▢ Client]  ✲ Einstellungen                                                   
 > (Status)  Freigaben   Rechte   Ports   Updates                                
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-v Neuen Rechner prüfen  h Relay verlassen  ? Hilfe  q Beenden                   
+v Neuen Rechner prüfen  h Relay verlassen  k Aktionen  ? Hilfe  q Beenden       

@@ -19,7 +19,7 @@ func (m *model) statusText(p page) string {
 			return m.connectionText(*i.Connection)
 		case p.id == pageStatus && i.Mode == state.ModeUser:
 			return m.text.Lookup(textClientStopped)
-		case p.id == "server-operation" && i.Server != nil:
+		case p.id == pageOperation && i.Server != nil:
 			return m.operationText(i)
 		}
 	}

@@ -1,5 +1,5 @@
-Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
-  [Server]                                                                      
+Qatlas Relay                                                              v0.1.0
+  [▤ Server]  ✲ Einstellungen                                                   
    Mitglieder  (Einladungen)  Gruppen   Verbindungen   Betriebsart   Updates    
 ────────────────────────────────────────────────────────────────────────────────
         ╔═ Einladung ══════════════════════════════════════════════════╗        
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
                                                                                 
                                                                                 
-n Einladen  d Zurückziehen  R Neu laden  l Sprache wechseln  ? Hilfe  q Beenden 
+n Einladen  d Zurückziehen  R Neu laden  m Menü  k Aktionen  ? Hilfe  q Beenden 

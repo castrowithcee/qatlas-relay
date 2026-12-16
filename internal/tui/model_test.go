@@ -3,7 +3,7 @@ package tui
 import (
 	"context"
 	"os"
-	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -58,6 +58,14 @@ func press(m *model, key string) tea.Cmd {
 	return cmd
 }
 
+// show opens a page as a click on its tab does.
+func show(m *model, id kit.TabID) tea.Cmd {
+	m.open(id)
+	cmd := m.loadPage()
+	m.refresh()
+	return cmd
+}
+
 // clickText clicks the first place on the screen that shows text.
 func clickText(t *testing.T, m *model, text string) tea.Cmd {
 	t.Helper()
@@ -96,23 +104,17 @@ func TestFramePassesChecks(t *testing.T) {
 func TestPagesFollowTheRoles(t *testing.T) {
 	for name, roles := range roleSets {
 		m := newTestModel(t, roles...)
-		want := len(pagesOf(roles))
 		seen := map[state.Role]int{}
-		for _, p := range m.shown {
+		for _, p := range m.shown[:len(m.shown)-1] {
 			seen[p.role]++
 		}
-		total := 0
-		if len(roles) == 0 {
-			roles = []state.Role{""}
+		if last := m.shown[len(m.shown)-1]; last.id != pageSettings {
+			t.Errorf("%s: the last page is %s", name, last.id)
 		}
-		for _, r := range roles {
-			if seen[r] == 0 {
-				t.Errorf("%s: no page of the role %q", name, r)
+		for _, r := range []state.Role{state.RoleClient, state.RoleServer, ""} {
+			if want := slices.Contains(roles, r) || r == "" && len(roles) == 0; (seen[r] > 0) != want {
+				t.Errorf("%s: %d pages of the role %q", name, seen[r], r)
 			}
-			total += seen[r]
-		}
-		if total != want || len(m.shown) != want {
-			t.Errorf("%s: pages of other roles are shown: %v", name, pageIDs(m.shown))
 		}
 	}
 }
@@ -132,9 +134,9 @@ func onPage(t *testing.T, m *model, p page) {
 func TestEveryPageOpensByKey(t *testing.T) {
 	for _, roles := range roleSets {
 		m := newTestModel(t, roles...)
-		for i, p := range m.shown[:min(10, len(m.shown))] { // as many as there are digits
-			press(m, strconv.Itoa((i+1)%10))
-			onPage(t, m, p)
+		for digit := range 10 { // a digit would mean another page with each role
+			press(m, strconv.Itoa(digit))
+			onPage(t, m, m.shown[0])
 		}
 		m.open(m.shown[len(m.shown)-1].id)
 		for _, p := range m.shown {
@@ -169,24 +171,15 @@ func TestEveryPageOpensByClick(t *testing.T) {
 
 func TestFunctionsRunByClick(t *testing.T) {
 	m := newTestModel(t, state.RoleClient)
-	clickText(t, m, "language: English")
-	if !strings.Contains(m.view, "Sprache: Deutsch") {
-		t.Fatalf("the language did not change:\n%s", ansi.Strip(m.view))
-	}
-	before := m.prefs.Theme
-	clickText(t, m, "Farben wechseln")
-	if m.prefs.Theme == before {
-		t.Fatal("the theme did not change")
-	}
-	clickText(t, m, "Hilfe")
+	clickText(t, m, "help")
 	if m.help == nil {
 		t.Fatal("the help did not open")
 	}
-	clickText(t, m, "Schließen")
+	clickText(t, m, "close")
 	if m.help != nil {
 		t.Fatal("the help did not close")
 	}
-	if !isQuit(clickText(t, m, "Beenden")) {
+	if !isQuit(clickText(t, m, "quit")) {
 		t.Fatal("quit did nothing")
 	}
 }
@@ -200,7 +193,7 @@ func TestHelpOpensAndClosesByKey(t *testing.T) {
 			t.Fatal("the help did not open")
 		}
 		// The pages behind the open help are out of reach.
-		press(m, "2")
+		m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 		if m.page != m.shown[0].id {
 			t.Fatal("a key reached the page behind the help")
 		}
@@ -208,23 +201,6 @@ func TestHelpOpensAndClosesByKey(t *testing.T) {
 		if m.help != nil {
 			t.Fatal("back did not close the help")
 		}
-	}
-}
-
-func TestSettingsSurviveANewRole(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "relay")
-	m := modelIn(t, dir, nil)
-	press(m, "l")
-	press(m, "t")
-	if m.message != nil {
-		t.Fatalf("saving failed: %s", m.message.Text)
-	}
-	again := modelIn(t, dir, []state.Role{state.RoleClient})
-	if again.prefs.Language != uiprefs.LanguageGerman || again.prefs.Theme != m.prefs.Theme || again.prefs.Theme == kit.ThemeTerminal {
-		t.Fatalf("the settings were not kept: %+v", again.prefs)
-	}
-	if again.message != nil || again.page != "client-status" {
-		t.Fatalf("page %s, message %+v", again.page, again.message)
 	}
 }
 

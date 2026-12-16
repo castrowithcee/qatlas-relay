@@ -1,5 +1,5 @@
-Qatlas Relay                                  theme: terminal  language: English
-  [Client]                                                                      
+Qatlas Relay                                                              v0.1.0
+  [▢ Client]  ✲ Settings                                                        
 > (Status)  Shared services   Rights   Ports   Updates                          
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-z run only for me  t switch theme  l switch language  ? help  q quit            
+z run only for me  m menu  : commands  k actions  ? help  q quit                

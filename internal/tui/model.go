@@ -35,6 +35,7 @@ type model struct {
 	readAuto func(state.Mode) (update.Auto, error)
 	load     statusLoader // nil keeps infos as they are
 	themes   *kit.ThemeSet
+	icons    *kit.Icons
 	keys     *kit.Keymap
 	text     kit.Translator
 	frame    *kit.Frame
@@ -48,6 +49,7 @@ type model struct {
 
 	width, height int
 	help          *kit.Help
+	over          overlays
 	updates       updates
 	shares        sharesPage
 	setup         serverSetup
@@ -58,6 +60,7 @@ type model struct {
 	own           userClient
 	mode          modeSwitch
 	leave         leaving
+	settings      settingsPage
 	message       *kit.Message
 	mouse         *kit.MouseMap
 	view          string
@@ -73,10 +76,14 @@ func newModel(dir string, infos []service.RoleInfo, profile kit.ColorProfile, ch
 	if err != nil {
 		return nil, err
 	}
+	icons, err := kit.NewIcons(kit.IconsSpec{Own: areaIcons(), Environ: []string{}})
+	if err != nil {
+		return nil, err
+	}
 	// The schema knows the pages of every role, so a setting stays valid when a role comes or goes.
-	schema := uiprefs.Schema{Themes: themes.Names(), Areas: pageIDs(pages), DefaultArea: string(startPage)}
+	schema := uiprefs.Schema{Themes: themes.Names(), Areas: pageIDs(pages), DefaultArea: string(startPage), ReleaseCheck: true}
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
-	m := &model{dir: dir, prefs: prefs, schema: schema, themes: themes, keys: keys, profile: profile, charset: charset,
+	m := &model{dir: dir, prefs: prefs, schema: schema, themes: themes, icons: icons, keys: keys, profile: profile, charset: charset,
 		shown: pagesOf(rolesOf(infos)), infos: infos, mouse: kit.NewMouseMap(nil, false)}
 	if err := kit.CheckAreas(areasOf(m.shown)); err != nil {
 		return nil, err
@@ -102,7 +109,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame = text, kit.NewFrame(m.keys, text)
-	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts())
+	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts(), m.rebuildSettings())
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -113,14 +120,20 @@ func (m *model) restyle() {
 		m.prefs.Theme = kit.ThemeTerminal
 		m.styles, _ = m.themes.Resolve(m.prefs.Theme, m.profile, m.charset, m.term)
 	}
+	_ = m.icons.Choose(m.prefs.IconChoice()) // only an unknown form is refused
+	m.styles = m.styles.WithIcons(m.icons)
 }
 
 func (m *model) Init() tea.Cmd {
-	load := m.loadPage()
-	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.nextStatus(), load)
+	return tea.Batch(m.askColors(), m.nextStatus(), m.checkRelease(), m.loadPage())
+}
+
+// askColors asks the terminal for its colors where the theme in force needs them.
+func (m *model) askColors() tea.Cmd {
+	if m.term != nil || !m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
+		return nil
 	}
-	return tea.Batch(m.nextStatus(), load)
+	return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -145,7 +158,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case statusMsg:
 		m.takeStatus(msg)
-		return m.nextStatus()
+		return tea.Batch(m.nextStatus(), m.checkRelease())
 	case freshMsg:
 		m.takeStatus(statusMsg(msg))
 	case tea.WindowSizeMsg:
@@ -173,7 +186,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 // handleAnswer takes the answers to what the pages asked for.
 func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
-	case releasesMsg, targetMsg, installedMsg:
+	case releasesMsg, targetMsg, checkedMsg, foundMsg, installedMsg:
 		return m.handleUpdates(msg)
 	case sharesMsg, shareChangedMsg:
 		m.handleShares(msg)
@@ -211,6 +224,8 @@ func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.A
 	switch {
 	case m.help != nil:
 		return m.help, m.help.Input(), m.helpDone
+	case m.over != overlays{}:
+		return m.over.modal(m)
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
 	case m.shares.form != nil:
@@ -267,7 +282,13 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return answer(part.Update(msg))
 	}
-	action, ok := m.keys.Match(msg, kit.InputNavigation)
+	if m.settingsFocused() {
+		m.message = nil
+		if cmd, done := m.settingsDone(m.settings.form.Update(msg)); done {
+			return cmd
+		}
+	}
+	action, ok := m.keys.Match(msg, m.input())
 	// Left and right change the page, since no list has groups.
 	if list, open := m.rows(); list != nil && action != actLeft && action != actRight {
 		if id, handled := list.Update(msg); handled && id != "" {
@@ -277,7 +298,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	if ok {
-		return m.run(action, kit.KeyName(msg))
+		return m.run(action)
 	}
 	return nil
 }
@@ -290,6 +311,8 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 		part.Wheel(res.WheelSteps)
 	case part != nil:
 		return answer(part.Click(res))
+	case res.Zone == kit.ZoneForm:
+		return m.settingsPointer(res)
 	case list != nil && res.WheelSteps != 0:
 		list.Wheel(res.WheelSteps)
 	case list != nil && res.Item != "":
@@ -297,42 +320,45 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 			return open(id)
 		}
 	case res.Action != "":
-		return m.run(res.Action, "")
-	case res.Tab != "":
-		m.open(res.Tab)
-	case res.Area != "":
-		// A role opens on its first page.
-		for _, a := range areasOf(m.shown) {
-			if a.ID == res.Area {
-				m.open(a.Tabs[0].ID)
-			}
-		}
+		return m.run(res.Action)
+	default:
+		m.openPlace(res.Area, res.Tab)
 	}
 	return nil
 }
 
-// run does one action; key is the key that triggered it, empty for a click.
-func (m *model) run(action kit.ActionID, key string) tea.Cmd {
+// run does one action, for its key and for a click.
+func (m *model) run(action kit.ActionID) tea.Cmd {
 	m.message = nil
+	if m.settingsFocused() {
+		if cmd, done := m.settingsDone(m.settings.form.Act(action)); done {
+			return cmd
+		}
+		if action == actUp { // above the first field
+			m.focusSettings(false)
+		}
+	}
 	switch action {
 	case actQuit, actForceQuit:
 		return m.quitNow()
 	case actReload, actEnter, actNew, actDelete, actEdit:
 		return m.listAction(action)
-	case actPage:
-		m.openNumber(key)
 	case actLeft:
 		m.step(-1)
 	case actRight:
 		m.step(1)
-	case actTheme:
-		m.prefs.Theme = m.themes.Step(m.prefs.Theme, 1)
-		m.restyle()
-		m.save()
-	case actLanguage:
-		m.switchLanguage()
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case actActions, actActionsF4:
+		m.openActions()
+	case actCommand:
+		m.openCommands()
+	case actMenu:
+		m.openMenu()
+	case actSave:
+		return m.saveSettings()
+	case actUpdate:
+		return m.findUpdate()
 	case actClient:
 		return m.switchUserClient()
 	default:
@@ -364,12 +390,18 @@ func (m *model) begin(action kit.ActionID) {
 		m.askOperator()
 	case actBack:
 		m.members.showRights = false
+	case actShowClient, actShowServer, actShowRestart:
+		m.open(m.statePage(action))
+	case actDown, actNext:
+		m.focusSettings(m.page == pageSettings)
 	}
 }
 
 // listAction runs an action for the list of the open page.
 func (m *model) listAction(action kit.ActionID) tea.Cmd {
 	switch {
+	case m.page == pageSettings:
+		m.focusSettings(m.settings.focused || action == actEnter)
 	case m.page == pageShares:
 		m.sharesAction(action)
 	case showsMembers(m.page):
@@ -384,105 +416,6 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 	return nil
 }
 
-func (m *model) switchLanguage() {
-	if uiprefs.Language(m.prefs.Language) == uiprefs.Language(uiprefs.LanguageGerman) {
-		m.prefs.Language = uiprefs.LanguageEnglish
-	} else {
-		m.prefs.Language = uiprefs.LanguageGerman
-	}
-	if err := m.rebuildText(); err != nil {
-		m.fail(err)
-		return
-	}
-	m.save()
-}
-
-// save keeps the settings of the device; a failure shows as a message and leaves the change in force.
-func (m *model) save() {
-	if err := uiprefs.Save(uiprefs.Path(m.dir), m.prefs, m.schema); err != nil {
-		m.fail(err)
-	}
-}
-
 func (m *model) fail(err error) {
 	m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
-}
-
-func (m *model) frameSpec() kit.FrameSpec {
-	// A mark is a click target of the switch it names.
-	mark := func(id kit.TextID, value string, action kit.ActionID) kit.StatusMark {
-		return kit.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
-	}
-	area, _ := areaOf(m.shown[m.index()])
-	footer := append(slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.moveHints(), m.updatesHints(), m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints()),
-		kit.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
-		kit.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 1},
-		kit.Hint{Action: actHelp, Label: kit.TextKeyHelp, Kind: kit.HintAlways},
-		kit.Hint{Action: actQuit, Label: kit.TextKeyQuit, Kind: kit.HintAlways})
-	focus := kit.ZoneTabs
-	if len(m.shown) > 1 {
-		focus = kit.ZoneSubtabs
-		footer = append(footer, kit.Hint{Action: actLeft, Label: textHintStep, Kind: kit.HintNavigation},
-			kit.Hint{Action: actRight, Label: textHintStep, Kind: kit.HintNavigation})
-	}
-	if list, _ := m.rows(); list != nil {
-		focus = kit.ZoneRows
-	}
-	message := m.message
-	if message == nil {
-		message = m.neededMessage()
-	}
-	return kit.FrameSpec{
-		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
-		Product: m.text.Lookup(textProduct), ProductShort: "qrelay",
-		Status: []kit.StatusMark{
-			mark(textStatusTheme, m.prefs.Theme, actTheme),
-			mark(textStatusLanguage, m.text.Lookup(textLanguageName), actLanguage),
-		},
-		Areas: areasOf(m.shown), ActiveArea: area, ActiveTab: m.page,
-		Focus: focus, Input: kit.InputNavigation, Message: message, Footer: footer,
-	}
-}
-
-// refresh draws the screen once and keeps its click targets.
-func (m *model) refresh() {
-	if m.width < minWidth || m.height < minHeight {
-		m.view = m.text.Lookup(textTooSmall)
-		m.mouse = kit.NewMouseMap(nil, false)
-		return
-	}
-	spec := m.frameSpec()
-	room := m.frame.Workspace(spec)
-	var inside []kit.Target
-	switch {
-	case showsUpdates(m.page):
-		spec.Workspace, inside = m.listPage(m.updatesText(), room)
-	case m.page == pageShares:
-		spec.Workspace, inside = m.listPage(m.sharesText(), room)
-	case showsMembers(m.page):
-		spec.Workspace, inside = m.listPage(m.membersText(), room)
-	case m.page == pageRights:
-		spec.Workspace, inside = m.listPage(m.rightsText(), room)
-	case m.page == pagePorts:
-		spec.Workspace, inside = m.listPage(m.portsText(), room)
-	default:
-		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.setupText()+m.joinText(), room.Width)
-	}
-	view, targets := m.frame.Render(m.styles, spec)
-	targets = append(targets, inside...)
-	if part, input, _ := m.modal(); part != nil {
-		view, targets = m.drawOver(part, input, spec, view)
-	}
-	m.view = m.styles.Paint(view, m.width, m.height)
-	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
-}
-
-func (m *model) View() tea.View {
-	v := tea.NewView(m.view)
-	v.AltScreen = true
-	if m.prefs.MouseEnabled {
-		v.MouseMode = tea.MouseModeCellMotion
-	}
-	return v
 }

@@ -1,5 +1,5 @@
-Qatlas R╔═ Recht geben ════════════════════════════════════════════════╗ Deutsch
-  [Clien║           ╭────────────────────────────────────────────────╮ ║        
+Qatlas R╔═ Recht geben ════════════════════════════════════════════════╗  v0.1.0
+  [▢ Cli║           ╭────────────────────────────────────────────────╮ ║        
    Statu║   Dienst  │ ssh                                          ▾ │ ║        
 ────────║           ╰────────────────────────────────────────────────╯ ║────────
         ║           ╔════════════════════════════════════════════════╗ ║        
@@ -21,4 +21,4 @@ Qatlas R╔═ Recht geben ═════════════════�
         ║                                                              ║        
         ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
-n Recht geben  c Mein Kontakttext  enter Code  d Entziehen  ? Hilfe  q Beenden  
+n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   

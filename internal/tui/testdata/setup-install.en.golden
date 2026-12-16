@@ -1,5 +1,5 @@
-Qatlas Relay                                  theme: terminal  language: English
-> [Start]                                                                       
+Qatlas Relay                                                              v0.1.0
+> [Start]  ✲ Settings                                                           
 ────────────────────────────────────────────────────────────────────────────────
         ╔═ Server ═════════════════════════════════════════════════════╗        
   No rol║ ⚠ Set up this machine as the server of the relay at          ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-j join a relay  s set up server  M move server  ? help  q quit                  
+j join a relay  s set up server  M move server  k actions  ? help  q quit       

@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
@@ -72,19 +73,19 @@ func ada() *fakeInviter {
 }
 
 // membersModel opens the pages of a server that the person manages.
-func membersModel(t *testing.T, src *fakeInviter, page string) *model {
+func membersModel(t *testing.T, src *fakeInviter, page kit.TabID) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleServer)
 	m.members.src = src
 	m.infos[0].Access = service.Manage
-	settle(m, press(m, "5"))
-	settle(m, press(m, page))
+	settle(m, show(m, pageOperation))
+	settle(m, show(m, page))
 	return m
 }
 
 func TestInviteSomebody(t *testing.T) {
 	src := ada()
-	m := membersModel(t, src, "1")
+	m := membersModel(t, src, pageMembers)
 	wantScreen(t, m, "Ada", "laptop", "connected", "waiting", "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE")
 
 	press(m, "n")
@@ -109,7 +110,7 @@ func TestInviteSomebody(t *testing.T) {
 		t.Fatal("the command outlives its dialog")
 	}
 
-	settle(m, press(m, "2"))
+	settle(m, show(m, pageInvites))
 	wantScreen(t, m, "Bob", "a new person", "2030-01-02 03:04")
 	press(m, "d")
 	wantScreen(t, m, "Withdraw the invitation for Bob?")
@@ -144,8 +145,8 @@ func TestMembersNeedAServerToManage(t *testing.T) {
 	m.members.src = ada()
 	for access, want := range map[service.Access]string{"": "The server does not run.", service.Denied: "sudo usermod -aG qrelay-server"} {
 		m.infos[0].Access = access
-		settle(m, press(m, "2"))
-		settle(m, press(m, "1"))
+		settle(m, show(m, pageInvites))
+		settle(m, show(m, pageMembers))
 		press(m, "n")
 		wantScreen(t, m, want)
 	}
@@ -154,7 +155,7 @@ func TestMembersNeedAServerToManage(t *testing.T) {
 	}
 	src := ada()
 	src.err = errors.New("no answer")
-	m = membersModel(t, src, "1")
+	m = membersModel(t, src, pageMembers)
 	wantScreen(t, m, "cannot be read: no answer")
 	src.err = nil
 	settle(m, press(m, "R"))
@@ -165,14 +166,14 @@ func TestGoldenMembers(t *testing.T) {
 	for code, pref := range map[string]string{"en": uiprefs.LanguageEnglish, "de": uiprefs.LanguageGerman} {
 		src := ada()
 		src.invitations = []server.Invitation{{ID: 1, Person: "Ada", Another: true, Expires: testExpiry}}
-		m := membersModel(t, src, "1")
+		m := membersModel(t, src, pageMembers)
 		m.prefs.Language = pref
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
 		m.refresh()
 		checkGolden(t, "members."+code, m)
-		settle(m, press(m, "2"))
+		settle(m, show(m, pageInvites))
 		checkGolden(t, "invitations."+code, m)
 		press(m, "n")
 		typed(m, "Bob")
@@ -187,7 +188,7 @@ func TestGoldenMembers(t *testing.T) {
 
 // Moving the mark leaves the list open; only enter goes on to the rights.
 func TestMarkAnotherMember(t *testing.T) {
-	m := membersModel(t, ada(), "1")
+	m := membersModel(t, ada(), pageMembers)
 	typed(m, tea.KeyDown)
 	if id, _ := m.members.people.Selected(); m.showsMemberRights() || id != "FFFFF-GGGGG-HHHHH-IIIII-JJJJJ" {
 		t.Fatalf("the mark is on %s, the rights show: %v", id, m.showsMemberRights())

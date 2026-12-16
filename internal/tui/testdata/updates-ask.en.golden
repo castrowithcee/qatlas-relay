@@ -1,5 +1,5 @@
-Qatlas Relay                                  theme: terminal  language: English
-  [Client]                                                                      
+Qatlas Relay                                            v0.2.0 available  v0.1.0
+  [▢ Client]  ✲ Settings                                                        
    Status   Shared services   Rights   Ports  (Updates)                         
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-enter install  R reload  u automatic on/off  l switch language  ? help  q quit  
+enter install  R reload  u automatic on/off  m menu  k actions  ? help  q quit  

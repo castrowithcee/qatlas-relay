@@ -72,7 +72,7 @@ func newMachine(t *testing.T, signer, trusted ssh.Signer, tags ...string) *machi
 	return m
 }
 
-func (m *machine) replaced() bool {
+func (m *machine) Replaced() bool {
 	m.t.Helper()
 	b, err := os.ReadFile(m.exe)
 	if err != nil {
@@ -84,8 +84,8 @@ func (m *machine) replaced() bool {
 func (m *machine) mustPass(wantInstalled bool) Record {
 	m.t.Helper()
 	installed, err := m.pass(m.t.Context())
-	if err != nil || installed != wantInstalled || m.replaced() != wantInstalled {
-		m.t.Fatalf("installed %v, replaced %v, want %v, err %v", installed, m.replaced(), wantInstalled, err)
+	if err != nil || installed != wantInstalled || m.Replaced() != wantInstalled {
+		m.t.Fatalf("installed %v, replaced %v, want %v, err %v", installed, m.Replaced(), wantInstalled, err)
 	}
 	return readRecord(m.dir)
 }
@@ -187,7 +187,7 @@ func TestReleaseOfAnotherKeyIsRefused(t *testing.T) {
 	m := newMachine(t, releasetest.NewSigner(t), releasetest.NewSigner(t), "v0.1.1")
 	installed, err := m.pass(t.Context())
 	r := readRecord(m.dir)
-	if installed || err == nil || m.replaced() || !strings.Contains(r.Problem, "not trusted") || !r.NextInstall.After(m.clock) {
+	if installed || err == nil || m.Replaced() || !strings.Contains(r.Problem, "not trusted") || !r.NextInstall.After(m.clock) {
 		t.Fatalf("installed %v, err %v, record %+v", installed, err, r)
 	}
 	// The next pass does not load it again.
@@ -258,8 +258,8 @@ func TestRoleGoesOnAsTheNewProgram(t *testing.T) {
 		}
 		return nil
 	})
-	if err != nil || !again || !m.replaced() {
-		t.Fatalf("again %v, replaced %v, err %v", again, m.replaced(), err)
+	if err != nil || !again || !m.Replaced() {
+		t.Fatalf("again %v, replaced %v, err %v", again, m.Replaced(), err)
 	}
 	m.held()
 }
@@ -279,7 +279,7 @@ func TestJobRunsOnlyForTheSystemProgram(t *testing.T) {
 	signer := releasetest.NewSigner(t)
 	m := newMachine(t, signer, signer, "v0.1.1")
 	err := RunJob(t.Context(), Host{Executable: m.exe, Version: "v0.1.0"}, io.Discard)
-	if err == nil || m.replaced() {
+	if err == nil || m.Replaced() {
 		t.Fatalf("the job updated the program of a user, err %v", err)
 	}
 }

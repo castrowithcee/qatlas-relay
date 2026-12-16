@@ -60,7 +60,7 @@ func (m *model) neededMessage() *kit.Message {
 
 // availableText tells on the page that shows how a role runs about the update of its program.
 func (m *model) availableText(p page) string {
-	if p.id != "client-status" && p.id != "server-operation" {
+	if p.id != "client-status" && p.id != pageOperation {
 		return ""
 	}
 	i := m.infoOf(p)

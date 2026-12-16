@@ -92,13 +92,12 @@ func (s *serverSetup) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.Actio
 
 // offersSetup reports whether the page tells about the server role, and so offers its setup.
 func (m *model) offersSetup() bool {
-	return m.setup.src != nil && (m.page == startPage || m.page == "client-status" || m.page == "server-operation") &&
+	return m.setup.src != nil && (m.page == startPage || m.page == "client-status" || m.page == pageOperation) &&
 		!m.setup.working && !m.setup.applying
 }
 
-// setupHints stays out of the footer of a client, where the key works as well; the help names it.
 func (m *model) setupHints() []kit.Hint {
-	if !m.offersSetup() || m.page == "client-status" {
+	if !m.offersSetup() {
 		return nil
 	}
 	return []kit.Hint{{Action: actServer, Label: textKeyServer}}
@@ -319,7 +318,7 @@ func (m *model) setupText() string {
 	s := &m.setup
 	text := s.note
 	switch {
-	case m.page != startPage && m.page != "client-status" && m.page != "server-operation":
+	case m.page != startPage && m.page != "client-status" && m.page != pageOperation:
 		return ""
 	case s.working:
 		text = m.text.Lookup(textSetupWorking)

@@ -1,5 +1,5 @@
-Qatlas Relay                                  theme: terminal  language: English
-> [Start]                                                                       
+Qatlas Relay                                                              v0.1.0
+> [Start]  ✲ Settings                                                           
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   No role is set up on this machine yet.                                        
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-s set up server  M move server  l switch language  ? help  q quit               
+s set up server  M move server  m menu  : commands  k actions  ? help  q quit   

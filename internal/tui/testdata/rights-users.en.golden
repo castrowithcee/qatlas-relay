@@ -1,5 +1,5 @@
-Qatlas Relay                                  theme: terminal  language: English
-  [Client]                                                                      
+Qatlas Relay                                                              v0.1.0
+  [▢ Client]  ✲ Settings                                                        
    Status   Shared services  (Rights)  Ports   Updates                          
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
                                                                                 
                                                                                 
                                                                                 
-n give a right  c my contact text  enter code  e local users  ? help  q quit    
+n give a right  c my contact text  enter code  k actions  ? help  q quit        

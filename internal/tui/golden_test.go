@@ -46,7 +46,7 @@ func TestGoldenScreens(t *testing.T) {
 			m.refresh()
 			checkGolden(t, name+"."+lang.code, m)
 			if name == "both" {
-				press(m, "6")
+				show(m, pageMembers)
 				checkGolden(t, "both-server."+lang.code, m)
 				press(m, "?")
 				checkGolden(t, "help."+lang.code, m)

@@ -1,0 +1,24 @@
+Qa╔═ Actions ════════════════════════════════════════════════════════════════╗.0
+  ║ / search…                                                                ║  
+> ║                                                                          ║  
+──║ This screen                                                              ║──
+  ║ > s     set up server  Sets up this machine as the server of a relay, or ║  
+  ║ >                      changes how it is reached.                        ║  
+  ║   M     move server    Exports the server to a file, or takes it over    ║  
+  ║                        from one.                                         ║  
+  ║                                                                          ║  
+  ║ Everywhere                                                               ║  
+  ║   ←     previous page  Goes to the previous page, or to the previous     ║  
+  ║                        value of a field.                                 ║  
+  ║   →     next page      Goes to the next page, or to the next value of a  ║  
+  ║                        field.                                            ║  
+  ║   m     menu           Shows all pages, to open one of them.             ║  
+  ║   :     commands       Opens the command line to run a command by name.  ║  
+  ║   U     update         Checks for a new version and installs it.         ║  
+  ║   ?/F9  help           Opens the help with topics and the keys of this   ║  
+  ║                        screen.                                           ║  
+  ║   q     quit           Quits the program.                                ║  
+  ║                                                                          ║  
+  ║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
+  ╚══════════════════════════════════════════════════════════════════════════╝  
+m menu  : commands  k actions  ? help  q quit                    ←/→ change page

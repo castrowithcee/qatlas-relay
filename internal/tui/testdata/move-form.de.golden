@@ -1,5 +1,5 @@
-Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
-  [Serve╔═ Server umziehen ════════════════════════════════════════════╗        
+Qatlas Relay                                                              v0.1.0
+  [▤ Ser╔═ Server umziehen ════════════════════════════════════════════╗        
 >  Mitgl║               ╭────────────────────────────────────────────╮ ║ates    
 ────────║   Aktion      │ in eine neue Datei exportieren           ▾ │ ║────────
         ║               ╰────────────────────────────────────────────╯ ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
         ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-s Server einrichten  M Server umziehen  l Sprache wechseln  ? Hilfe  q Beenden  
+s Server einrichten  M Server umziehen  m Menü  k Aktionen  ? Hilfe  q Beenden  
