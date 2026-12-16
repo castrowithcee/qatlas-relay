@@ -394,11 +394,16 @@ func TestFind(t *testing.T) {
 		find    string
 		refused string
 	}{
-		"nothing":                 {refused: "no reverse proxy"},
-		"the only one":            {procs: []Process{nginxProcess, nginxWorker}, find: "nginx"},
-		"program of a person":     {procs: []Process{person}, refused: "no reverse proxy"},
-		"who has the port":        {procs: []Process{caddyProcess, nginxProcess}, owners: `LISTEN 0 511 *:443 *:* users:(("nginx",pid=2,fd=6))`, find: "nginx"},
-		"somebody else has it":    {procs: []Process{caddyProcess}, owners: `LISTEN 0 511 *:443 *:* users:(("other",pid=9,fd=6))`, refused: "no reverse proxy"},
+		"nothing":              {refused: "no reverse proxy"},
+		"the only one":         {procs: []Process{nginxProcess, nginxWorker}, find: "nginx"},
+		"program of a person":  {procs: []Process{person}, refused: "no reverse proxy"},
+		"who has the port":     {procs: []Process{caddyProcess, nginxProcess}, owners: `LISTEN 0 511 *:443 *:* users:(("nginx",pid=2,fd=6))`, find: "nginx"},
+		"somebody else has it": {procs: []Process{caddyProcess}, owners: `LISTEN 0 511 *:443 *:* users:(("other",pid=9,fd=6))`, refused: "port 443 is in use by other on *:443, so caddy cannot serve it"},
+		"has one address":      {procs: []Process{caddyProcess}, owners: `LISTEN 0 511 127.0.0.2:443 0.0.0.0:* users:(("other",pid=9,fd=6))`, refused: "in use by other on 127.0.0.2:443, so caddy"},
+		"both have an address": {procs: []Process{caddyProcess}, owners: "LISTEN 0 511 127.0.0.2:443 0.0.0.0:* users:((\"other\",pid=9,fd=6))\n" +
+			"LISTEN 0 511 127.0.0.1:443 0.0.0.0:* users:((\"caddy\",pid=1,fd=6))", find: "caddy"},
+		"named, but kept from it": {procs: []Process{caddyProcess, inside(traefikProcess, "a")}, want: Caddy, docker: map[string]string{"a": inspected("edge", "web", web, "")},
+			owners: `LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("docker-proxy",pid=9,fd=6))`, refused: "in use by docker-proxy on 0.0.0.0:443, so caddy"},
 		"two":                     {procs: []Process{caddyProcess, nginxProcess}, refused: "several"},
 		"two, one named":          {procs: []Process{caddyProcess, nginxProcess}, want: Caddy, find: "caddy"},
 		"container on the port":   {procs: []Process{inside(traefikProcess, "a"), inside(nginxProcess, "b")}, docker: map[string]string{"a": inspected("edge", "web", web, ""), "b": inspected("app", "web", "", "")}, find: "traefik in the container edge"},

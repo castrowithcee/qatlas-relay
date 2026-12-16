@@ -147,9 +147,9 @@ func (b *bareMachine) run(_ context.Context, c proxy.Command) (string, error) {
 	line := strings.Join(c.Argv, " ")
 	switch {
 	case c.Argv[0] == "ss" && b.direct:
-		return `users:(("qrelay",pid=9,fd=3),("systemd",pid=1,fd=40))`, nil
+		return `LISTEN 0 4096 *:443 *:* users:(("qrelay",pid=9,fd=3),("systemd",pid=1,fd=40))`, nil
 	case c.Argv[0] == "ss" && len(b.running) > 0:
-		return `users:(("` + b.running[0].Name + `",pid=7,fd=3))`, nil
+		return `LISTEN 0 4096 *:443 *:* users:(("` + b.running[0].Name + `",pid=7,fd=3))`, nil
 	case strings.HasPrefix(line, "systemctl is-enabled "):
 		return "enabled\n", nil
 	case strings.HasSuffix(line, "-t any-version caddy"):
