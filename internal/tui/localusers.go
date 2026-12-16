@@ -105,7 +105,7 @@ func (m *model) usersSet(msg usersMsg) {
 	}
 	dialog, err := kit.NewDialog(kit.DialogSpec{Title: textUsersTitle, Notice: true, Question: m.text.Lookup(textUsersJoin),
 		Consequence: m.text.Lookup(textUsersJoinEffect), Details: commands,
-		Answers: []kit.Answer{{Action: actBack, Label: textClose}}, Keys: dialogKeys()}, m.keys, m.text)
+		Answers: []kit.Answer{{Action: actBack, Label: textClose}}, Keys: dialogKeys()}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

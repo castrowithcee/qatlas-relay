@@ -54,7 +54,7 @@ func (m *model) askEndRight() {
 		Consequence: m.text.Lookup(textMemberRightEffect, r.Owner),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textRightRevoke}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

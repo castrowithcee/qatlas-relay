@@ -44,7 +44,7 @@ func (m *model) openActions() {
 	}
 	overview, err := kit.NewActionOverview(kit.ActionOverviewSpec{Screen: rows, Everywhere: everywhere, CloseOutside: true,
 		Keys: kit.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
-			Enter: actEnter, Search: actSearch, Back: actBack, Overview: actActions}}, m.keys, m.text)
+			Enter: actEnter, Search: actSearch, Back: actBack, Overview: actActions}}, m.pageKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

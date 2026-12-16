@@ -44,22 +44,23 @@ func withUserClient(t *testing.T, language string, src userClientSource, start s
 func TestStartAndStopTheClientOfTheUser(t *testing.T) {
 	src := &fakeUserClient{err: errors.New("no service manager")}
 	m := withUserClient(t, uiprefs.LanguageEnglish, src, service.ByHand, false)
-	settle(m, press(m, "g"))
+	settle(m, press(m, "s"))
 	wantScreen(t, m, "no service manager")
 	src.err = nil
-	settle(m, press(m, "g"))
+	settle(m, press(m, "s"))
 	wantScreen(t, m, "The client runs and starts whenever you sign in.")
 	if src.installs != 2 || src.removals != 0 {
 		t.Fatalf("got %+v", src)
 	}
 
 	m = withUserClient(t, uiprefs.LanguageEnglish, src, service.AtSignIn, true)
-	press(m, "g")
+	settle(m, press(m, "s")) // it runs already
+	press(m, "S")
 	typed(m, tea.KeyEnter)
 	if m.own.ask != nil || src.removals != 0 {
 		t.Fatal("enter stopped the client")
 	}
-	press(m, "g")
+	press(m, "S")
 	settle(m, press(m, "y"))
 	wantScreen(t, m, "does not start any more")
 	if src.installs != 2 || src.removals != 1 {
@@ -71,7 +72,8 @@ func TestAServiceOfTheSystemStays(t *testing.T) {
 	src := &fakeUserClient{}
 	m := newTestModel(t, state.RoleClient)
 	m.own.src = src
-	press(m, "g")
+	press(m, "s")
+	press(m, "S")
 	if src.installs != 0 || m.own.ask != nil {
 		t.Fatal("the key changes a client that is a service of the system")
 	}
@@ -82,7 +84,7 @@ func TestGoldenUserClient(t *testing.T) {
 		checkGolden(t, "user-client-stopped."+code, withUserClient(t, pref, &fakeUserClient{}, service.ByHand, false))
 		m := withUserClient(t, pref, &fakeUserClient{}, service.AtSignIn, true)
 		checkGolden(t, "user-client."+code, m)
-		press(m, "g")
+		press(m, "S")
 		checkGolden(t, "user-client-stop."+code, m)
 	}
 }

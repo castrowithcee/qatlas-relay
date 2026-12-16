@@ -265,7 +265,7 @@ func (m *model) askRemoval(s shares.Share) {
 		Answers:     []kit.Answer{{Action: actEnter, Label: textShareRemove}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack,
 		Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown},
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

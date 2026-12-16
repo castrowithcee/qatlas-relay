@@ -14,11 +14,11 @@ Qatlas Relay                                                              v0.1.0
   eine E║                                                              ║        
         ║ [ Caddy installieren ]  [ Traefik installieren ]             ║        
         ║ [ Port 443 für das Relay ]  [ Abbrechen ]                    ║        
-        ║ a Caddy inst…  x Traefik ins…  b Port 443 fü…  esc Abbrechen ║        
+        ║ a Caddy inst…  t Traefik ins…  P Port 443 fü…  esc Abbrechen ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-j Relay beitreten  s Server einrichten  k Aktionen  ? Hilfe  q Beenden          
+j Relay beitreten  u Server einrichten  k Aktionen  ? Hilfe  q Beenden          

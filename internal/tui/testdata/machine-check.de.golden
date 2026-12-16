@@ -11,9 +11,9 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
   Der ne║ dass es kein fremder ist. Vergleiche ihn mit dem, den der    ║        
   FFFFF-║ neue Rechner selbst zeigt:                                   ║        
   Vergle║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║n mit   
-  v.    ║                                                              ║        
+  N.    ║                                                              ║        
         ║ [ Gleicher Code, er gehört mir ]  [ Ablehnen ]  [ Später ]   ║        
-  System║ y Gleicher Code, er gehört mir  d Ablehnen  esc Später       ║        
+  System║ y Gleicher Code, er gehört mir  x Ablehnen  esc Später       ║        
   Du dar╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
                                                                                 
                                                                                 
                                                                                 
-v Neuen Rechner prüfen  h Relay verlassen  k Aktionen  ? Hilfe  q Beenden       
+N Neuen Rechner prüfen  L Relay verlassen  k Aktionen  ? Hilfe  q Beenden       

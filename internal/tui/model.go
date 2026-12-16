@@ -38,7 +38,6 @@ type model struct {
 	icons    *kit.Icons
 	keys     *kit.Keymap
 	text     kit.Translator
-	frame    *kit.Frame
 
 	styles  kit.Styles
 	profile kit.ColorProfile
@@ -108,7 +107,7 @@ func (m *model) rebuildText() error {
 	if err != nil {
 		return err
 	}
-	m.text, m.frame = text, kit.NewFrame(m.keys, text)
+	m.text = text
 	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts(), m.rebuildSettings())
 }
 
@@ -288,7 +287,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 			return cmd
 		}
 	}
-	action, ok := m.keys.Match(msg, m.input())
+	action, ok := m.pageKeys().Match(msg, m.input())
 	// Left and right change the page, since no list has groups.
 	if list, open := m.rows(); list != nil && action != actLeft && action != actRight {
 		if id, handled := list.Update(msg); handled && id != "" {
@@ -359,8 +358,8 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 		return m.saveSettings()
 	case actUpdate:
 		return m.findUpdate()
-	case actClient:
-		return m.switchUserClient()
+	case actStart:
+		return m.startUserClient()
 	default:
 		m.begin(action)
 	}
@@ -378,6 +377,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.openJoinForm()
 	case actCheck:
 		m.askMachine()
+	case actStop:
+		m.askUserClientEnd()
 	case actSwitch:
 		m.askSwitch()
 	case actLeave:

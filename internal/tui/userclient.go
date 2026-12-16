@@ -67,33 +67,36 @@ func (m *model) userClientHints() []kit.Hint {
 	start, end := m.offersUserClient()
 	switch {
 	case start:
-		return []kit.Hint{{Action: actClient, Label: textKeyClientStart}}
+		return []kit.Hint{{Action: actStart, Label: textKeyClientStart}}
 	case end:
-		return []kit.Hint{{Action: actClient, Label: textKeyClientEnd}}
+		return []kit.Hint{{Action: actStop, Label: textKeyClientEnd}}
 	}
 	return nil
 }
 
-// switchUserClient starts the client for good, or asks whether to end that.
-func (m *model) switchUserClient() tea.Cmd {
-	start, end := m.offersUserClient()
-	if start {
-		return m.changeUserClient(false)
-	}
-	if !end {
+// startUserClient starts the client for good.
+func (m *model) startUserClient() tea.Cmd {
+	if start, _ := m.offersUserClient(); !start {
 		return nil
+	}
+	return m.changeUserClient(false)
+}
+
+// askUserClientEnd asks whether to stop the client and to start it no more.
+func (m *model) askUserClientEnd() {
+	if _, end := m.offersUserClient(); !end {
+		return
 	}
 	ask, err := kit.NewDialog(kit.DialogSpec{
 		Title: textClientEndTitle, Question: m.text.Lookup(textClientEndAsk), Consequence: m.text.Lookup(textClientEndEffect),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textClientEnd}, {Action: actBack, Label: textCancel}},
 		Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
-		return nil
+		return
 	}
 	m.own.ask = ask
-	return nil
 }
 
 func (m *model) answerUserClient(answer kit.ActionID, ok bool) tea.Cmd {

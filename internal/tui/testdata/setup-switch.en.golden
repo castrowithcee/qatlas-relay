@@ -13,7 +13,7 @@ Qatlas Relay                                                              v0.1.0
   Most m║                                                              ║tion.   
   A rela║ [ use the reverse proxy ]  [ install Caddy ]                 ║        
         ║ [ install Traefik ]  [ port 443 for the relay ]  [ cancel ]  ║        
-        ║ p use the…  a install…  x install …  b port 443…  esc cancel ║        
+        ║ p use the…  a install…  t install …  P port 443…  esc cancel ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-s set up server  M move server  m menu  : commands  k actions  ? help  q quit   
+u set up server  M move server  m menu  : commands  k actions  ? help  q quit   

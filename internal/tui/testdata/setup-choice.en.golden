@@ -14,11 +14,11 @@ Qatlas Relay                                                              v0.1.0
   A rela║                                                              ║        
         ║ [ install Caddy ]  [ install Traefik ]                       ║        
         ║ [ port 443 for the relay ]  [ cancel ]                       ║        
-        ║ a install Cad…  x install Trae…  b port 443 for…  esc cancel ║        
+        ║ a install Cad…  t install Trae…  P port 443 for…  esc cancel ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-j join a relay  s set up server  M move server  k actions  ? help  q quit       
+j join a relay  u set up server  M move server  k actions  ? help  q quit       

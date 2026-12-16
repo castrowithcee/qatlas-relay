@@ -11,7 +11,7 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
   Der ne║ verfallen, und der Client wird mit seinem Schlüssel und der  ║        
   FFFFF-║ Liste seiner Freigaben von diesem Rechner entfernt. Zurück   ║        
   Vergle║ kommst du nur mit einer neuen Einladung.                     ║n mit   
-  v.    ║                                                              ║        
+  N.    ║                                                              ║        
         ║ [ Dieser Rechner ]  [ Alle meine Rechner ]                   ║        
   System║ [ enter Abbrechen ]                                          ║        
   Du dar║ y Dieser Rechner  d Alle meine Rechner  esc/enter Abbrechen  ║        
@@ -21,4 +21,4 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
                                                                                 
                                                                                 
                                                                                 
-v Neuen Rechner prüfen  h Relay verlassen  k Aktionen  ? Hilfe  q Beenden       
+N Neuen Rechner prüfen  L Relay verlassen  k Aktionen  ? Hilfe  q Beenden       

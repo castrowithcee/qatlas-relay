@@ -25,6 +25,9 @@ const (
 	actActionsF4 = kit.ActionActionsF4
 	actCommand   = kit.ActionCommand
 	actMenu      = kit.ActionMenu
+	actStart     = kit.ActionStart
+	actStop      = kit.ActionStop
+	actReject    = kit.ActionReject
 
 	actLeft     kit.ActionID = "left"
 	actRight    kit.ActionID = "right"
@@ -45,7 +48,6 @@ const (
 	actTraefik  kit.ActionID = "install.traefik"
 	actProxy    kit.ActionID = "use.proxy"
 	actDirect   kit.ActionID = "use.port"
-	actClient   kit.ActionID = "set.client"
 	actSwitch   kit.ActionID = "set.mode"
 	actJoin     kit.ActionID = "relay.join"
 	actLeave    kit.ActionID = "relay.leave"
@@ -57,6 +59,50 @@ const (
 	actCopyWindows kit.ActionID = "copy.windows"
 )
 
+// dialogPage is the page of the key table for the answers of every question, whose keys act nowhere else.
+const dialogPage = "dialog"
+
+// actionPages are the pages an action acts on; one that is not listed acts on every page. Two actions may share a key
+// where no page has both.
+func actionPages() map[kit.ActionID][]string {
+	lists := []string{string(pageShares), string(pageMembers), string(pageInvites), string(pageGroups), string(pageRights), string(pagePorts)}
+	role := []string{string(startPage), string(pageStatus), string(pageOperation)}
+	updates := []string{string(pageClientUpdates), string(pageServerUpdates)}
+	return map[kit.ActionID][]string{
+		actNew: lists, actDelete: append(slices.Clone(lists), dialogPage), actReload: append(slices.Clone(lists), updates...),
+		actEdit: {string(pageRights)}, actCopy: {string(pageRights), dialogPage},
+
+		actJoin: role, actServer: role, actMove: role,
+		actStart: {string(pageStatus)}, actStop: {string(pageStatus)}, actSwitch: {string(pageStatus)}, actLeave: {string(pageStatus)},
+		actCheck: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
+
+		actConfirm: {dialogPage}, actReject: {dialogPage}, actProxy: {dialogPage}, actCaddy: {dialogPage}, actTraefik: {dialogPage},
+		actDirect: {dialogPage}, actCopyWindows: {dialogPage},
+	}
+}
+
+// pageKeys is the key table as the open page sees it, answerKeys as a question does.
+func (m *model) pageKeys() *kit.Keymap   { return m.keys.Page(string(m.page)) }
+func (m *model) answerKeys() *kit.Keymap { return m.keys.Page(dialogPage) }
+
+// suggested are the actions whose keys the kit suggests. Its texts for them are about an entry of a list.
+func suggested() []kit.Action {
+	table := kit.SuggestedActions(map[kit.ActionID][]string{actStart: nil, actStop: nil, actReject: nil})
+	for i := range table {
+		switch a := &table[i]; a.ID {
+		case actStart:
+			a.Help, a.Explain = textKeyClientStart, textExplainStart
+		case actStop:
+			a.Help, a.Explain = textKeyClientEnd, textExplainStop
+		case actReject:
+			a.Explain = textExplainReject
+		}
+	}
+	return table
+}
+
+// keyTable lists every action with its key. A key comes from the first of these that is free: the standard action of the
+// kit, the key the kit suggests, a letter of the name.
 func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help, explain kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help, Explain: explain}
@@ -72,7 +118,8 @@ func keyTable() []kit.Action {
 			table = append(table, a)
 		}
 	}
-	return append(table,
+	table = append(table, suggested()...)
+	table = append(table,
 		act(actLeft, kit.LevelMove, textKeyPrevPage, textExplainLeft, "left"),
 		act(actRight, kit.LevelMove, textKeyNextPage, textExplainRight, "right"),
 		act(actUp, kit.LevelMove, kit.TextKeyUp, textExplainUp, "up"),
@@ -85,21 +132,25 @@ func keyTable() []kit.Action {
 		act(actNext, kit.LevelMove, kit.TextKeyNext, textExplainNext, "tab"),
 		act(actPrev, kit.LevelMove, kit.TextKeyPrevious, textExplainPrevious, "shift+tab"),
 		act(actToggle, kit.LevelMove, kit.TextKeyToggle, textExplainToggle, "space"),
-		act(actServer, kit.LevelLetter, textKeyServer, textExplainServer, "s"),
+		act(actServer, kit.LevelLetter, textKeyServer, textExplainServer, "u"),
 		act(actProxy, kit.LevelLetter, textKeyProxy, textExplainProxy, "p"),
-		act(actAuto, kit.LevelLetter, textKeyAuto, textExplainAuto, "u"),
+		act(actAuto, kit.LevelLetter, textKeyAuto, textExplainAuto, "a"),
 		act(actCaddy, kit.LevelLetter, textKeyCaddy, textExplainCaddy, "a"),
-		act(actTraefik, kit.LevelLetter, textKeyTraefik, textExplainTraefik, "x"),
-		act(actDirect, kit.LevelLetter, textKeyDirect, textExplainDirect, "b"),
-		act(actClient, kit.LevelLetter, textKeyClient, textExplainClient, "g"),
-		act(actSwitch, kit.LevelLetter, textKeySwitch, textExplainSwitch, "z"),
+		act(actTraefik, kit.LevelLetter, textKeyTraefik, textExplainTraefik, "t"),
+		act(actDirect, kit.LevelLetter, textKeyDirect, textExplainDirect, "P"),
+		act(actSwitch, kit.LevelLetter, textKeySwitch, textExplainSwitch, "w"),
 		act(actJoin, kit.LevelLetter, textKeyJoin, textExplainJoin, "j"),
-		act(actLeave, kit.LevelLetter, textKeyLeave, textExplainLeave, "h"),
-		act(actCheck, kit.LevelLetter, textKeyCheck, textExplainCheck, "v"),
+		act(actLeave, kit.LevelLetter, textKeyLeave, textExplainLeave, "L"),
+		act(actCheck, kit.LevelLetter, textKeyCheck, textExplainCheck, "N"),
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, textExplainConfirm, "y"),
 		act(actMove, kit.LevelLetter, textMoveTitle, textExplainMove, "M"),
 		act(actOperator, kit.LevelLetter, textOperatorTitle, textExplainOperator, "o"),
 		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, textExplainCopyWindows, "w"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, textExplainOutline, "o"),
 	)
+	pages := actionPages()
+	for i := range table {
+		table[i].Pages = pages[table[i].ID]
+	}
+	return table
 }

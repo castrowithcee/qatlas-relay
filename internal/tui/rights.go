@@ -261,7 +261,7 @@ func (m *model) askRevoke(r client.Right) {
 		Consequence: m.text.Lookup(textRightRevokeEffect),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textRightRevoke}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -303,7 +303,7 @@ func (m *model) showCode(r client.Right) {
 		spec.Notice, spec.Question, spec.Consequence = true, m.text.Lookup(textRightCodeDone, nameOf(r.Person)), ""
 		spec.Answers = []kit.Answer{{Action: actBack, Label: textClose}}
 	}
-	dialog, err := kit.NewDialog(spec, m.keys, m.text)
+	dialog, err := kit.NewDialog(spec, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -342,7 +342,7 @@ func (m *model) showContact(note string) {
 		Title: textContactTitle, Notice: true, Question: m.text.Lookup(textContactLead), Consequence: m.text.Lookup(textContactEffect),
 		Details: details, Answers: []kit.Answer{{Action: actCopy, Label: textContactCopy}, {Action: actBack, Label: textClose}},
 		Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

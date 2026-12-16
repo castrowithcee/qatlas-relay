@@ -19,6 +19,9 @@ type page struct {
 const (
 	startPage     kit.TabID = "start"
 	pageOperation kit.TabID = "server-operation"
+
+	pageClientUpdates kit.TabID = "client-updates"
+	pageServerUpdates kit.TabID = "server-updates"
 )
 
 // pages is the register of all pages, in the order they show. The pages of a role stand together.
@@ -29,14 +32,14 @@ var pages = []page{
 	{pageShares, state.RoleClient, textPageClientShares, textClientShares},
 	{pageRights, state.RoleClient, textPageClientRights, textClientRights},
 	{pagePorts, state.RoleClient, textPageClientPorts, textClientPorts},
-	{"client-updates", state.RoleClient, textPageUpdates, ""},
+	{pageClientUpdates, state.RoleClient, textPageUpdates, ""},
 
 	{pageMembers, state.RoleServer, textPageServerMembers, textServerMembers},
 	{pageInvites, state.RoleServer, textPageServerInvites, textServerInvites},
 	{pageGroups, state.RoleServer, textPageServerGroups, textServerGroups},
 	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
 	{pageOperation, state.RoleServer, textPageServerOperation, textServerOperation},
-	{"server-updates", state.RoleServer, textPageUpdates, ""},
+	{pageServerUpdates, state.RoleServer, textPageUpdates, ""},
 
 	{pageSettings, "", kit.TextSettingsTitle, textSettingsLead},
 }

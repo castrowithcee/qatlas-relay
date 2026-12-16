@@ -181,7 +181,7 @@ func (m *model) askGroup(service string, g client.Group) {
 		Consequence: m.text.Lookup(textRightGroupEffect, g.Name), Details: details,
 		Answers: []kit.Answer{{Action: actEnter, Label: textRightGive}, {Action: actBack, Label: textCancel}},
 		Default: actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

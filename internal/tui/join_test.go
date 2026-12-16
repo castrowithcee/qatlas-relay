@@ -109,17 +109,17 @@ func TestDecideAboutANewMachine(t *testing.T) {
 	m := withConnection(t, uiprefs.LanguageEnglish, waitingStatus())
 	m.join.src = src
 	wantScreen(t, m, "The new machine phone", newCode)
-	press(m, "v")
+	press(m, "N")
 	typed(m, tea.KeyEnter)
 	if m.join.ask == nil || len(src.decided) != 0 {
 		t.Fatal("enter answered the question")
 	}
 	typed(m, tea.KeyEscape)
-	press(m, "v")
+	press(m, "N")
 	settle(m, press(m, "y"))
 	wantScreen(t, m, "The machine is confirmed.")
-	press(m, "v")
-	settle(m, press(m, "d"))
+	press(m, "N")
+	settle(m, press(m, "x"))
 	wantScreen(t, m, "rejected")
 	if len(src.decided) != 2 || src.decided[0] != "confirm "+newCode || src.decided[1] != "reject "+newCode {
 		t.Fatalf("got %q", src.decided)
@@ -130,7 +130,7 @@ func TestGoldenJoin(t *testing.T) {
 	for code, pref := range map[string]string{"en": uiprefs.LanguageEnglish, "de": uiprefs.LanguageGerman} {
 		m := withConnection(t, pref, waitingStatus())
 		checkGolden(t, "machine-waiting."+code, m)
-		press(m, "v")
+		press(m, "N")
 		checkGolden(t, "machine-check."+code, m)
 		checkGolden(t, "machine-unconfirmed."+code, withConnection(t, pref, client.Status{Phase: client.Connected, Address: testAddress,
 			Relay: "Home", Person: "Ada", Code: ownCode, Unconfirmed: true}))
