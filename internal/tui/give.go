@@ -90,10 +90,10 @@ func (m *model) openGiveForm() {
 		kit.FormField{ID: fieldScope, Kind: kit.FieldChoice, Label: textRightScope, Hint: textRightScopeHint, Value: kit.FormValue{Choice: scopeAll},
 			Choices: []kit.Choice{{ID: scopeAll, Label: textRightAllMachines}, {ID: scopeOne, Label: textRightOneMachine}}},
 		kit.FormField{ID: fieldMachine, Kind: kit.FieldText, Label: textMemberMachine, Hint: textRightMachineHint})
-	form, err := kit.NewForm(kit.FormSpec{
+	form, err := m.newForm(winRightGive, kit.FormSpec{
 		Title: textRightGiveTitle, Fields: fields, Keys: formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textRightGive, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -176,12 +176,12 @@ func (m *model) askGroup(service string, g client.Group) {
 		}
 		details = append(details, line, kit.DialogLine{Prefix: "    ", Text: o.Code, Style: kit.StyleHint})
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winRightGroup, kit.DialogSpec{
 		Title: textRightGiveTitle, Question: m.text.Lookup(textRightGroupAsk, len(g.People), service),
 		Consequence: m.text.Lookup(textRightGroupEffect, g.Name), Details: details,
 		Answers: []kit.Answer{{Action: actEnter, Label: textRightGive}, {Action: actBack, Label: textCancel}},
 		Default: actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

@@ -84,13 +84,13 @@ type membersPage struct {
 	given       *kit.List
 	showRights  bool // the page of the members shows the rights
 
-	form *kit.Form
+	form *formWindow
 	busy bool // an invitation is being made
 
-	made    *kit.Dialog // shows the commands of invited
+	made    *dialogWindow // shows the commands of invited
 	invited server.Invited
 
-	ask       *kit.Dialog
+	ask       *dialogWindow
 	confirmed map[kit.ActionID]func(src inviter, mode state.Mode) error // what each answer to ask does
 
 	group groupsPage
@@ -311,7 +311,7 @@ func formKeys() kit.FormKeys {
 
 // openInviteForm asks whom to invite.
 func (m *model) openInviteForm() {
-	form, err := kit.NewForm(kit.FormSpec{
+	form, err := m.newForm(winInvite, kit.FormSpec{
 		Title: textInviteTitle,
 		Fields: []kit.FormField{
 			{ID: fieldPerson, Kind: kit.FieldText, Label: textMemberPerson, Hint: textInvitePersonHint},
@@ -320,7 +320,7 @@ func (m *model) openInviteForm() {
 		},
 		Keys:    formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textInvite, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -379,7 +379,7 @@ func (m *model) showCommands(note string) {
 	if note != "" {
 		details = append([]kit.DialogLine{{Text: note, Style: kit.StyleWarn}}, details...)
 	}
-	made, err := kit.NewDialog(kit.DialogSpec{
+	made, err := m.newDialog(winInviteCommands, kit.DialogSpec{
 		Title: textInviteTitle, Notice: true,
 		Question:    m.text.Lookup(textInviteMade, i.Person),
 		Consequence: m.text.Lookup(textInviteMadeOnce, i.Expires.Local().Format("2006-01-02 15:04")),
@@ -387,7 +387,7 @@ func (m *model) showCommands(note string) {
 		Answers: []kit.Answer{{Action: actCopy, Label: textInviteCopyShell}, {Action: actCopyWindows, Label: textInviteCopyPowerShell},
 			{Action: actBack, Label: textClose}},
 		Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -416,12 +416,12 @@ func (m *model) answerCommands(answer kit.ActionID, ok bool) tea.Cmd {
 }
 
 func (m *model) askWithdrawal(i server.Invitation) {
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winInviteWithdraw, kit.DialogSpec{
 		Title: textInviteWithdrawTitle, Question: m.text.Lookup(textInviteWithdrawAsk, i.Person),
 		Consequence: m.text.Lookup(textInviteWithdrawEffect),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textInviteWithdraw}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

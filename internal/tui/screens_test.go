@@ -41,7 +41,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 		m.prefs.Language = uiprefs.LanguageGerman
 	}
 	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
-	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), adaAndBob(), someRights(), somePorts()
+	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
 		t.Fatal(err)
@@ -63,10 +63,29 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 			}
 			return of(t).input()
 		},
-		Overview: func(t tea.Model) *kit.ActionOverview { return of(t).over.actions },
-		Timeout:  testwait.Scaled(10 * time.Second),
-		Look:     func(t tea.Model) string { return of(t).prefs.Theme + " " + of(t).prefs.Language },
+		Overview: func(t tea.Model) *kit.ActionOverview {
+			if a := of(t).over.actions; a != nil {
+				return a.ActionOverview
+			}
+			return nil
+		},
+		Timeout: testwait.Scaled(10 * time.Second),
+		Look:    func(t tea.Model) string { return of(t).prefs.Theme + " " + of(t).prefs.Language },
 	})
+}
+
+// screenServer and screenRights hold something for every question of their pages.
+func screenServer() *fakeInviter {
+	src := adaAndBob()
+	src.groups = []server.Group{{Name: "Family", People: []string{"Ada"}}}
+	src.rights = []server.Right{{ID: "aaaaaaaa", Service: "ssh", Owner: "Ada", OwnerMachine: "laptop", Person: "Bob"}}
+	return src
+}
+
+func screenRights() *fakeRighter {
+	src := someRights()
+	src.rights.Groups = []client.Group{{Name: "Family", People: []client.Party{{Name: "Ada", Code: ownCode}, {Name: "Bob", Code: newCode}}}}
+	return src
 }
 
 func TestScreens(t *testing.T) {
@@ -84,4 +103,80 @@ func TestScreens(t *testing.T) {
 	}})
 	tuitest.Check(t, tuitest.App{Screens: screens, Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,
 		Catalogs: catalog()})
+}
+
+func TestWindowScreens(t *testing.T) {
+	var screens []tuitest.Screen
+	for _, w := range openWindows() {
+		screens = append(screens, tuitest.Screen{ID: w.id.String(), Window: true, Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
+			return w.start(t, env)
+		}})
+	}
+	tuitest.Check(t, tuitest.App{Screens: screens, Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,
+		Catalogs: catalog()})
+}
+
+// openWindow says how a person opens a window: the page, the roles of the machine and the keys.
+type openWindow struct {
+	id    windowID
+	roles []state.Role
+	page  kit.TabID
+	keys  []string
+}
+
+func (w openWindow) start(t testing.TB, env tuitest.Env) *tuitest.Program {
+	t.Helper()
+	p := startScreen(t, env, w.roles, w.page)
+	if w.id == winRightUsers || w.id == winRightUsersJoin {
+		m := p.Model().(*model)
+		m.infos[0].Mode = state.ModeSystem // only a service of the system has local users
+	}
+	p.Press(w.keys...)
+	part, _, _ := p.Model().(*model).modal()
+	if o, ok := part.(window); !ok || o.window() != w.id {
+		t.Fatalf("the keys %v open %T instead of %s", w.keys, part, w.id)
+	}
+	return p
+}
+
+func openWindows() []openWindow {
+	client, server := []state.Role{state.RoleClient}, []state.Role{state.RoleServer}
+	return []openWindow{
+		{winActions, client, pageShares, []string{"k"}}, {winCommands, client, pageShares, []string{":"}}, {winMenu, client, pageShares, []string{"m"}},
+		{winSetupDomain, server, pageOperation, []string{"u"}}, {winSetupWay, server, pageOperation, []string{"u", "enter"}},
+		{winSetupPlan, server, pageOperation, []string{"u", "enter", "p"}}, {winMove, server, pageOperation, []string{"M"}},
+		{winJoin, nil, startPage, []string{"j"}}, {winMachine, client, pageStatus, []string{"N"}}, {winClientStop, client, pageStatus, []string{"S"}},
+		{winMode, client, pageStatus, []string{"w"}}, {winLeave, client, pageStatus, []string{"L"}},
+		{winUpdate, client, pageClientUpdates, []string{"enter"}},
+		{winShare, client, pageShares, []string{"n"}}, {winShareRemove, client, pageShares, []string{"d"}},
+		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "right", "f2"}},
+		{winRightRevoke, client, pageRights, []string{"d"}}, {winRightCode, client, pageRights, []string{"enter"}}, {winContact, client, pageRights, []string{"c"}},
+		{winRightUsers, client, pageRights, []string{"down", "e"}}, {winRightUsersJoin, client, pageRights, []string{"down", "e", "b", "o", "b", "f2"}},
+		{winPort, client, pagePorts, []string{"n"}}, {winPortClose, client, pagePorts, []string{"d"}},
+		{winInvite, server, pageInvites, []string{"n"}}, {winInviteCommands, server, pageInvites, []string{"n", "E", "v", "e", "f2"}},
+		{winInviteWithdraw, server, pageInvites, []string{"n", "E", "v", "e", "f2", "esc", "d"}},
+		{winMemberRemove, server, pageMembers, []string{"d"}}, {winMemberRightEnd, server, pageMembers, []string{"enter", "d"}},
+		{winOperator, server, pageMembers, []string{"o"}},
+		{winGroup, server, pageGroups, []string{"n"}}, {winGroupRemove, server, pageGroups, []string{"d"}},
+	}
+}
+
+// Each window opens, is checked by TestWindowScreens and has the help page that names it, also from a text field.
+func TestHelpOpensOnEveryWindow(t *testing.T) {
+	windows := openWindows()
+	for id := range windowCount {
+		if !slices.ContainsFunc(windows, func(w openWindow) bool { return w.id == id }) {
+			t.Errorf("no test opens the window %s", id)
+		}
+	}
+	for _, w := range windows {
+		p := w.start(t, tuitest.Env{Width: testWidth, Height: testHeight})
+		m, before := p.Model().(*model), p.View()
+		p.Press("f9")
+		openHelpOn(t, m, w.id.String())
+		p.Press("esc")
+		if m.help != nil || p.View() != before {
+			t.Errorf("%s: the window changed under the help", w.id)
+		}
+	}
 }

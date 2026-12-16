@@ -26,7 +26,7 @@ func (serverMembers) Remove(ctx context.Context, mode state.Mode, r server.Remov
 
 // leaving is the state of the question whether to leave the relay.
 type leaving struct {
-	ask  *kit.Dialog
+	ask  *dialogWindow
 	mode state.Mode
 	busy bool
 }
@@ -65,11 +65,11 @@ func (m *model) askLeave() {
 	if s.Phase == client.Connected && !s.Unconfirmed && len(s.Machines) > 1 {
 		answers = append(answers, kit.Answer{Action: actDelete, Label: textLeaveAll})
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winLeave, kit.DialogSpec{
 		Title: textLeaveTitle, Question: m.text.Lookup(textLeaveAsk), Consequence: m.text.Lookup(textLeaveEffect),
 		Answers: append(answers, kit.Answer{Action: actBack, Label: textCancel}),
 		Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -124,13 +124,13 @@ func (m *model) askMemberRemoval() {
 			actConfirm: removing(server.Removal{Person: person.Code, Machine: machine.Code}),
 			actDelete:  removing(server.Removal{Person: person.Code}),
 		}
-		ask, err := kit.NewDialog(kit.DialogSpec{
+		ask, err := m.newDialog(winMemberRemove, kit.DialogSpec{
 			Title: textRemoveTitle, Question: m.text.Lookup(textRemoveAsk, machine.Name, person.Person),
 			Consequence: m.text.Lookup(textRemoveEffect),
 			Answers: []kit.Answer{{Action: actConfirm, Label: textRemoveMachine}, {Action: actDelete, Label: textRemovePerson},
 				{Action: actBack, Label: textCancel}},
 			Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-		}, m.answerKeys(), m.text)
+		})
 		if err != nil {
 			m.fail(err)
 			return

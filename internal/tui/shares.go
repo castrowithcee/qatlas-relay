@@ -57,11 +57,11 @@ type sharesPage struct {
 	err   error
 	list  *kit.List
 
-	form *kit.Form
+	form *formWindow
 	old  string // the name of the share the form changes; empty for a new one
 	busy bool   // a change is on its way
 
-	ask    *kit.Dialog
+	ask    *dialogWindow
 	remove shares.Share
 }
 
@@ -183,13 +183,13 @@ func (m *model) openShareForm(s shares.Share) {
 		title = textShareChange
 		name = kit.FormField{ID: fieldName, Kind: kit.FieldReadOnly, Label: textShareName, Value: kit.FormValue{Text: s.Name}}
 	}
-	form, err := kit.NewForm(kit.FormSpec{
+	form, err := m.newForm(winShare, kit.FormSpec{
 		Title: title,
 		Fields: []kit.FormField{name, {ID: fieldTarget, Kind: kit.FieldText, Label: textShareTarget, Hint: textShareTargetHint,
 			Value: kit.FormValue{Text: s.Target}}},
 		Keys:    formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: kit.TextKeySave, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -258,14 +258,14 @@ func problemOf(err error) kit.FormProblem {
 }
 
 func (m *model) askRemoval(s shares.Share) {
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winShareRemove, kit.DialogSpec{
 		Title:       textShareRemoveTitle,
 		Question:    m.text.Lookup(textShareRemoveAsk, s.Name),
 		Consequence: m.text.Lookup(textShareRemoveEffect),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textShareRemove}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack,
 		Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown},
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

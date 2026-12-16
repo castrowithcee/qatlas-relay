@@ -1,23 +1,23 @@
 Qatlas Relay                                                              v0.1.0
   ╔═ Hilfe ══════════════════════════════════════════════════════════════════╗  
-> ║ Mitglieder und Einladungen                                               ║  
+> ║ Mitglieder                                                               ║  
 ──║                                                                          ║──
-  ║ Mitglieder                                                               ║  
-  ║ Ein Mitglied ist eine Person mit allen ihren Rechnern. Jeder Rechner hat ║  
-  ║ einen Code, die Person ebenso. Menschen vergleichen einen Code auf einem ║  
-  ║ anderen Weg, etwa am Telefon, um sicher zu wissen, mit wem sie es zu tun ║  
-  ║ haben.                                                                   ║  
+  ║ Ein Mitglied ist eine Person mit allen ihren Rechnern. Die Liste zeigt   ║  
+  ║ jeden Rechner mit seiner Person, seinem Zustand und seinem Code.         ║  
+  ║ Menschen vergleichen einen Code auf einem anderen Weg, etwa am Telefon,  ║  
+  ║ um sicher zu wissen, mit wem sie es zu tun haben.                        ║  
   ║                                                                          ║  
   ║ Ein wartender Rechner ist mit einer Einladung für einen weiteren Rechner ║  
   ║ beigetreten, und seine Person hat ihn noch nicht bestätigt. Bis dahin    ║  
   ║ nutzt er keines ihrer Rechte.                                            ║  
   ║                                                                          ║  
-  ║ Entfernen                                                                ║  
-  ║ Markiere einen Rechner und öffne die Frage mit d. y entfernt den         ║  
-  ║ Rechner, d die Person mit allen Rechnern. Offene Verbindungen enden      ║  
-  ║ sofort, vergebene und erhaltene Rechte verfallen, und der Schlüssel      ║  
-  ║ kommt nie wieder hinein. Ohne den letzten bestätigten Rechner geht auch  ║  
-  ║ Zeilen 1-17 von 40                                                       ║  
+  ║ Was du tun kannst                                                        ║  
+  ║ • Lade mit n eine Person ein oder einen weiteren Rechner einer Person.   ║  
+  ║ • Entferne mit d den markierten Rechner oder seine Person.               ║  
+  ║ • Lege mit o fest, ob die Person des markierten Rechners der Betreiber   ║  
+  ║   ist.                                                                   ║  
+  ║ • Öffne mit enter die Rechte aller Mitglieder.                           ║  
+  ║ Zeilen 1-17 von 23                                                       ║  
   ║                                                                          ║  
   ║ o Übersicht  / Suchen  ←/→ Thema  ↑/↓ Scrollen  esc/? Schließen          ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
