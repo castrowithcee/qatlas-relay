@@ -1,4 +1,4 @@
-Qatlas Relay                                  theme: terminal  language: English
+Qatlas Relay                                                                    
   ╔═ Help ═══════════════════════════════════════════════════════════════════╗  
 > ║ Members and invitations                                                  ║  
 ──║                                                                          ║──
@@ -21,4 +21,4 @@ Qatlas Relay                                  theme: terminal  language: English
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
-t switch theme  l switch language  ? help  q quit                ←/→ change page
+? help  q quit                                                   ←/→ change page

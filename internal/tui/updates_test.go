@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
@@ -99,7 +100,7 @@ func updatesModel(t *testing.T, src *fakeUpdater) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleClient)
 	m.updates.src = src
-	settle(m, press(m, "5"))
+	settle(m, show(m, "client-updates"))
 	return m
 }
 
@@ -121,8 +122,8 @@ func TestUpdatesAreReadOnceThePageOpens(t *testing.T) {
 	src := newFakeUpdater()
 	m := updatesModel(t, src)
 	wantScreen(t, m, "Installed: v0.1.0", "A newer version is available: v0.2.0", "v0.3.0-rc.1")
-	settle(m, press(m, "1"))
-	settle(m, press(m, "5"))
+	settle(m, show(m, pageStatus))
+	settle(m, show(m, "client-updates"))
 	if src.lists != 1 {
 		t.Fatalf("the releases were read %d times", src.lists)
 	}
@@ -241,7 +242,7 @@ func TestSwitchAutomaticUpdates(t *testing.T) {
 
 	// The key acts on the page that shows the switch alone.
 	src.switchErr = nil
-	press(m, "1")
+	show(m, pageStatus)
 	press(m, "u")
 	if src.off {
 		t.Fatal("switched on another page")
@@ -258,7 +259,7 @@ func withUpdate(t *testing.T, language string, role state.Role, a update.Auto) *
 	}
 	m.Update(statusMsg{infos: m.infos, autos: map[state.Mode]update.Auto{state.ModeSystem: a}})
 	if role == state.RoleServer {
-		press(m, "5")
+		show(m, "server-operation")
 	}
 	return m
 }
@@ -295,8 +296,8 @@ func TestNeededUpdateStandsOnEveryPage(t *testing.T) {
 		"UPDATE NEEDED SOON:": {Phase: client.Connected, NeededRelease: "9.0.0"},
 	} {
 		m := withConnection(t, uiprefs.LanguageEnglish, s)
-		for _, page := range []string{"1", "3", "5"} {
-			press(m, page)
+		for _, page := range []kit.TabID{pageStatus, pageRights, "client-updates"} {
+			show(m, page)
 			wantScreen(t, m, want, "Needed: release 9.0.0")
 		}
 	}

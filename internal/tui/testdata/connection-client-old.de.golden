@@ -1,5 +1,5 @@
-Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
-  [Client]                                                                      
+Qatlas Relay                                                                    
+  [▢ Client]  ✲ Einstellungen                                                   
 > (Status)  Freigaben   Rechte   Ports   Updates                                
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
@@ -21,4 +21,4 @@ Qatlas Relay                                  Farben: terminal  Sprache: Deutsch
                                                                                 
 UPDATE NÖTIG: Der Server lehnt diese Version ab. Nötig: Release 9.0.0 oder      
 neuer.                                                                          
-t Farben wechseln  l Sprache wechseln  ? Hilfe  q Beenden     ←/→ Seite wechseln
+? Hilfe  q Beenden                                            ←/→ Seite wechseln

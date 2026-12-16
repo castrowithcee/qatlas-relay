@@ -51,7 +51,7 @@ func sharesModel(t *testing.T, src *fakeSharer) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleClient)
 	m.shares.src = src
-	settle(m, press(m, "2"))
+	settle(m, show(m, pageShares))
 	return m
 }
 
@@ -155,8 +155,8 @@ func TestChangeAndStopSharing(t *testing.T) {
 func TestSharesAreReadEachTimeThePageOpens(t *testing.T) {
 	src := twoShares()
 	m := sharesModel(t, src)
-	settle(m, press(m, "1"))
-	settle(m, press(m, "2"))
+	settle(m, show(m, pageStatus))
+	settle(m, show(m, pageShares))
 	settle(m, press(m, "R"))
 	if src.lists != 3 {
 		t.Fatalf("read %d times", src.lists)
@@ -180,8 +180,8 @@ func TestSharesNeedAClientToManage(t *testing.T) {
 	}{{service.Stopped, "", "The client does not run."},
 		{service.Running, service.Denied, "You may not manage this client."}} {
 		m.infos[0].Service, m.infos[0].Access = c.service, c.access
-		settle(m, press(m, "1"))
-		settle(m, press(m, "2"))
+		settle(m, show(m, pageStatus))
+		settle(m, show(m, pageShares))
 		press(m, "n")
 		wantScreen(t, m, c.want)
 	}

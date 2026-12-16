@@ -58,7 +58,7 @@ func TestWhoCanLeave(t *testing.T) {
 
 func TestRemoveAMember(t *testing.T) {
 	src := ada()
-	m := membersModel(t, src, "1")
+	m := membersModel(t, src, pageMembers)
 	typed(m, tea.KeyDown)
 	press(m, "d")
 	wantScreen(t, m, "Remove the machine phone, or Ada with all machines?")
@@ -81,7 +81,7 @@ func TestGoldenLeave(t *testing.T) {
 		m := withConnection(t, pref, waitingStatus())
 		press(m, "h")
 		checkGolden(t, "leave."+code, m)
-		m = membersModel(t, ada(), "1")
+		m = membersModel(t, ada(), pageMembers)
 		m.prefs.Language = pref
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)

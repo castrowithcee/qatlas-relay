@@ -55,7 +55,7 @@ func adaAndBob() *fakeInviter {
 
 func TestManageGroups(t *testing.T) {
 	src := adaAndBob()
-	m := membersModel(t, src, "3")
+	m := membersModel(t, src, pageGroups)
 	wantScreen(t, m, "Groups of members", "There is no group yet.")
 	press(m, "n")
 	typed(m, tea.KeyF2)
@@ -96,7 +96,7 @@ func TestManageGroups(t *testing.T) {
 }
 
 func TestSayWhoTheOperatorIs(t *testing.T) {
-	m := membersModel(t, adaAndBob(), "1")
+	m := membersModel(t, adaAndBob(), pageMembers)
 	press(m, "o")
 	wantScreen(t, m, "Is Ada the operator of this relay?", "sees every member")
 	typed(m, tea.KeyEnter)
@@ -107,7 +107,7 @@ func TestSayWhoTheOperatorIs(t *testing.T) {
 	if strings.Contains(m.view, "(operator)") {
 		t.Fatal("the operator stays")
 	}
-	settle(m, press(m, "3"))
+	settle(m, show(m, pageGroups))
 	press(m, "o")
 	if m.members.ask != nil {
 		t.Fatal("the page of the groups asks about the operator")
@@ -180,13 +180,13 @@ func TestGoldenGroups(t *testing.T) {
 		src := adaAndBob()
 		src.members[0].Operator = true
 		src.groups = []server.Group{{Name: "Customers", People: []string{}}, {Name: "Family", Visible: true, People: []string{"Ada", "Bob"}}}
-		m := membersModel(t, src, "1")
+		m := membersModel(t, src, pageMembers)
 		speak(m)
 		checkGolden(t, "members-operator."+code, m)
 		press(m, "o")
 		checkGolden(t, "operator-ask."+code, m)
 		typed(m, tea.KeyEscape)
-		settle(m, press(m, "3"))
+		settle(m, show(m, pageGroups))
 		checkGolden(t, "groups."+code, m)
 		typed(m, tea.KeyDown, tea.KeyEnter)
 		checkGolden(t, "group-form."+code, m)

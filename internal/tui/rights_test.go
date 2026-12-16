@@ -102,7 +102,7 @@ func rightsModel(t *testing.T, src *fakeRighter) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleClient)
 	m.rights.src = src
-	settle(m, press(m, "3"))
+	settle(m, show(m, pageRights))
 	return m
 }
 
@@ -226,7 +226,7 @@ func TestLocalUsersOfARight(t *testing.T) {
 func TestOperatorEndsARight(t *testing.T) {
 	src := ada()
 	src.rights = []server.Right{{ID: "aaaaaaaa", Service: "ssh", Owner: "Ada", OwnerMachine: "laptop", Person: "Bob"}}
-	m := membersModel(t, src, "1")
+	m := membersModel(t, src, pageMembers)
 	typed(m, tea.KeyEnter)
 	wantScreen(t, m, "Bob", "all machines", "ssh", "Ada", "laptop")
 	press(m, "n")
@@ -276,7 +276,7 @@ func TestGoldenRights(t *testing.T) {
 
 		operator := ada()
 		operator.rights = []server.Right{{ID: "aaaaaaaa", Service: "ssh", Owner: "Ada", OwnerMachine: "laptop", Person: "Bob", Machine: "tower"}}
-		m = membersModel(t, operator, "1")
+		m = membersModel(t, operator, pageMembers)
 		typed(m, tea.KeyEnter)
 		speak(m)
 		checkGolden(t, "member-rights."+code, m)

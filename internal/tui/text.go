@@ -45,22 +45,16 @@ const (
 	textManageDenied        kit.TextID = "relay.manage.denied"
 	textManageDeniedWindows kit.TextID = "relay.manage.denied.windows"
 
-	textKeyPage     kit.TextID = "relay.key.page"
-	textKeyTheme    kit.TextID = "relay.key.theme"
-	textKeyLanguage kit.TextID = "relay.key.language"
-	textHintStep    kit.TextID = "relay.hint.step"
+	textHintStep kit.TextID = "relay.hint.step"
 
-	textStatusTheme    kit.TextID = "relay.status.theme"
-	textStatusLanguage kit.TextID = "relay.status.language"
-	textLanguageName   kit.TextID = "relay.language.name"
-	textTooSmall       kit.TextID = "relay.toosmall"
+	textTooSmall kit.TextID = "relay.toosmall"
 )
 
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[kit.TextID] {
 	return i18n.Catalogs[kit.TextID]{
-		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares(), englishMembers(), englishJoin(), englishRights(), englishPorts(), englishLocalUsers(), englishGroups(), englishMove(), englishUserClient(), englishSwitch(), englishLeave()),
-		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares(), germanMembers(), germanJoin(), germanRights(), germanPorts(), germanLocalUsers(), germanGroups(), germanMove(), germanUserClient(), germanSwitch(), germanLeave()),
+		i18n.English: merged(english(), englishAuto(), englishUpdates(), englishConnection(), englishSetup(), englishShares(), englishMembers(), englishJoin(), englishRights(), englishPorts(), englishLocalUsers(), englishGroups(), englishMove(), englishUserClient(), englishSwitch(), englishLeave(), englishSettings()),
+		i18n.German:  merged(german(), germanAuto(), germanUpdates(), germanConnection(), germanSetup(), germanShares(), germanMembers(), germanJoin(), germanRights(), germanPorts(), germanLocalUsers(), germanGroups(), germanMove(), germanUserClient(), germanSwitch(), germanLeave(), germanSettings()),
 	}
 }
 
@@ -113,15 +107,9 @@ func english() map[kit.TextID]string {
 		textManageDeniedWindows: "You may not manage this client. Administrators and the members of the group %s may.\n" +
 			"Join the group in a terminal opened with \"Run as administrator\" and sign in again: %s",
 
-		textKeyPage:     "open page",
-		textKeyTheme:    "switch theme",
-		textKeyLanguage: "switch language",
-		textHintStep:    "change page",
+		textHintStep: "change page",
 
-		textStatusTheme:    "theme: %s",
-		textStatusLanguage: "language: %s",
-		textLanguageName:   "English",
-		textTooSmall:       "The terminal is too small.",
+		textTooSmall: "The terminal is too small.",
 	}
 }
 
@@ -166,14 +154,8 @@ func german() map[kit.TextID]string {
 		textManageDeniedWindows: "Du darfst diesen Client nicht verwalten. Das dürfen Administratoren und die Mitglieder der Gruppe %s.\n" +
 			"Tritt der Gruppe in einem Terminal bei, das du mit „Als Administrator ausführen“ öffnest, und melde dich neu an: %s",
 
-		textKeyPage:     "Seite öffnen",
-		textKeyTheme:    "Farben wechseln",
-		textKeyLanguage: "Sprache wechseln",
-		textHintStep:    "Seite wechseln",
+		textHintStep: "Seite wechseln",
 
-		textStatusTheme:    "Farben: %s",
-		textStatusLanguage: "Sprache: %s",
-		textLanguageName:   "Deutsch",
-		textTooSmall:       "Das Terminal ist zu klein.",
+		textTooSmall: "Das Terminal ist zu klein.",
 	}
 }

@@ -21,7 +21,6 @@ const (
 	actCopy      = kit.ActionCopy
 	actEdit      = kit.ActionEdit
 
-	actPage     kit.ActionID = "page"
 	actLeft     kit.ActionID = "left"
 	actRight    kit.ActionID = "right"
 	actUp       kit.ActionID = "up"
@@ -35,8 +34,6 @@ const (
 	actPrev     kit.ActionID = "tab.prev"
 	actToggle   kit.ActionID = "toggle"
 	actOutline  kit.ActionID = "help.outline"
-	actTheme    kit.ActionID = "set.theme"
-	actLanguage kit.ActionID = "set.language"
 	actServer   kit.ActionID = "set.server"
 	actAuto     kit.ActionID = "set.auto"
 	actCaddy    kit.ActionID = "install.caddy"
@@ -67,7 +64,6 @@ func keyTable() []kit.Action {
 		}
 	}
 	return append(table,
-		act(actPage, kit.LevelGlobal, textKeyPage, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
 		act(actLeft, kit.LevelMove, kit.TextKeyLeft, "left"),
 		act(actRight, kit.LevelMove, kit.TextKeyRight, "right"),
 		act(actUp, kit.LevelMove, kit.TextKeyUp, "up"),
@@ -80,8 +76,6 @@ func keyTable() []kit.Action {
 		act(actNext, kit.LevelMove, kit.TextKeyNext, "tab"),
 		act(actPrev, kit.LevelMove, kit.TextKeyPrevious, "shift+tab"),
 		act(actToggle, kit.LevelMove, kit.TextKeyToggle, "space"),
-		act(actTheme, kit.LevelLetter, textKeyTheme, "t"),
-		act(actLanguage, kit.LevelLetter, textKeyLanguage, "l"),
 		act(actServer, kit.LevelLetter, textKeyServer, "s"),
 		act(actProxy, kit.LevelLetter, textKeyProxy, "p"),
 		act(actAuto, kit.LevelLetter, textKeyAuto, "u"),
