@@ -41,7 +41,11 @@ const maxSystemUID = 999
 var loopback = []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
 
 // NoneError says that no proxy serves port 443 of this machine. Only then one can be installed.
-type NoneError struct{ Reason *core.Error }
+type NoneError struct {
+	Reason *core.Error
+	// Taken says that a proxy runs, but another program holds the port, which also rules out an installation.
+	Taken bool
+}
 
 func (e *NoneError) Error() string { return e.Reason.Error() }
 
@@ -53,32 +57,43 @@ func (h Host) Find(ctx context.Context, want Kind) (Proxy, error) {
 	if err != nil {
 		return Proxy{}, err
 	}
-	found, unread := h.candidates(ctx, list)
+	holders := h.holders(ctx, "443")
+	found, kept, unread := h.candidates(ctx, list, holders)
 	if want != "" && want != Any {
-		found = slices.DeleteFunc(found, func(p Proxy) bool { return p.Kind != want })
+		other := func(p Proxy) bool { return p.Kind != want }
+		found, kept = slices.DeleteFunc(found, other), slices.DeleteFunc(kept, other)
 	}
 	switch len(found) {
 	case 0:
 		message := "no reverse proxy that serves port 443 runs on this machine"
+		next := "Start Caddy, Traefik or nginx, then repeat the command. Or let qrelay install one with --install caddy or --install traefik."
+		if len(kept) > 0 {
+			message = fmt.Sprintf("port 443 is in use by %s, so %s cannot serve it", join(holders), join(kept))
+			next = "Stop this program, or let the reverse proxy serve an HTTPS site on an address where the port is free, then repeat the command."
+		}
 		if unread != nil {
 			message += fmt.Sprintf(" (a container could not be read: %v)", unread)
 		}
-		return Proxy{}, &NoneError{&core.Error{Code: output.CodeNotFound, Message: message,
-			NextStep: "Start Caddy, Traefik or nginx, then repeat the command. Or let qrelay install one with --install caddy or --install traefik."}}
+		return Proxy{}, &NoneError{Reason: &core.Error{Code: output.CodeNotFound, Message: message, NextStep: next}, Taken: len(kept) > 0}
 	case 1:
 		return found[0], nil
 	}
-	var names []string
-	for _, p := range found {
-		names = append(names, p.String())
-	}
-	return Proxy{}, &core.Error{Code: output.CodeInvalidRequest, Message: "several reverse proxies run on this machine: " + strings.Join(names, ", "),
+	return Proxy{}, &core.Error{Code: output.CodeInvalidRequest, Message: "several reverse proxies run on this machine: " + join(found),
 		NextStep: "Name the one that serves port 443 with --proxy, or stop the others."}
 }
 
-// candidates lists the proxies that serve port 443 or could, and why a container could not be read. A container that
-// has the port comes before programs of the system, which then do not have it.
-func (h Host) candidates(ctx context.Context, list []Process) (found []Proxy, unread error) {
+// join names several things for people.
+func join[T fmt.Stringer](list []T) string {
+	var names []string
+	for _, v := range list {
+		names = append(names, v.String())
+	}
+	return strings.Join(names, ", ")
+}
+
+// candidates lists the proxies that serve port 443 or could, those another program keeps from it, and why a container
+// could not be read. A container that has the port comes before programs of the system, which then do not have it.
+func (h Host) candidates(ctx context.Context, list []Process, holders []holder) (found, kept []Proxy, unread error) {
 	var inside, outside []Proxy
 	for _, p := range list {
 		// Only the main process of nginx knows the configuration.
@@ -99,11 +114,17 @@ func (h Host) candidates(ctx context.Context, list []Process) (found []Proxy, un
 			inside = append(inside, found)
 		}
 	}
-	if len(inside) > 0 {
-		return inside, unread
+	for _, p := range outside {
+		if len(holders) > 0 && !slices.ContainsFunc(holders, func(o holder) bool { return o.name == string(p.Kind) }) {
+			kept = append(kept, p)
+		} else {
+			found = append(found, p)
+		}
 	}
-	owners := h.Owners(ctx, "443")
-	return slices.DeleteFunc(outside, func(p Proxy) bool { return len(owners) > 0 && !slices.Contains(owners, string(p.Kind)) }), unread
+	if len(inside) > 0 {
+		found = inside
+	}
+	return found, kept, unread
 }
 
 // String names the proxy for people.
@@ -114,20 +135,33 @@ func (p Proxy) String() string {
 	return string(p.Kind)
 }
 
-// owners names the programs that listen on a port, as far as this can be found out.
-func (h Host) owners(ctx context.Context, port string) []string {
+// holder is a program that listens on a port.
+type holder struct{ name, address string }
+
+// String names the holder for people.
+func (o holder) String() string { return o.name + " on " + o.address }
+
+// holders lists who listens on a port and will not give it up, as far as this can be found out.
+func (h Host) holders(ctx context.Context, port string) []holder {
 	out, err := h.Run(ctx, Command{Argv: []string{"ss", "-H", "-ltnp", "sport = :" + port}})
 	if err != nil {
 		return nil
 	}
-	var names []string
-	for _, part := range strings.Split(out, `("`)[1:] {
-		name, _, _ := strings.Cut(part, `"`)
-		if !slices.Contains(names, name) {
-			names = append(names, name)
+	var list []holder
+	for line := range strings.Lines(out) {
+		fields := strings.Fields(line)
+		if len(fields) < 4 {
+			continue
+		}
+		for _, part := range strings.Split(line, `("`)[1:] {
+			name, _, _ := strings.Cut(part, `"`)
+			o := holder{name, fields[3]}
+			if !slices.Contains(h.Leaving, name) && !slices.Contains(list, o) {
+				list = append(list, o)
+			}
 		}
 	}
-	return names
+	return list
 }
 
 // container is the part of docker inspect that counts here.

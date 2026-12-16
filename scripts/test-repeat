@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the test functions that differ from a base several times each, to catch unstable new tests; CI only via
+# `just test-repeat`. Usage: scripts/test-repeat <base> [count]
+set -eu
+count=${2:-5}
+
+# Prints "<package><tab><name>|<name>..." per package, at most 40 functions in all.
+list=$(go run github.com/castrowithcee/qatlas-kit/cmd/changedtests "$1")
+[ -n "$list" ] || { echo "test-repeat: no changed test functions"; exit 0; }
+
+printf '%s\n' "$list" | while IFS="$(printf '\t')" read -r pkg names; do
+	echo "test-repeat: $count runs of $pkg: $names"
+	go test -count="$count" -timeout 5m -run "^($names)\$" "$pkg" </dev/null
+done
