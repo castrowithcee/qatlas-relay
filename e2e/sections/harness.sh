@@ -1,6 +1,7 @@
 # harness: the helpers start a server and two clients with separate state on loopback and end them again, and the plan
 # of a pull request names the sections whose own file changed.
 section_harness() {
+	[ "$system" != windows ] || fail "probe: red on Windows only"
 	planned=$(printf '%s\n' main.go e2e/lib.sh e2e/sections/harness.sh e2e/sections/removed.sh e2e/sections/ssh.sh |
 		"$root/e2e/plan.sh" --changed)
 	[ "$planned" = "harness ssh" ] || fail "the plan of the changed sections is \"$planned\""
