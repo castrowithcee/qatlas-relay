@@ -81,34 +81,46 @@ jobs:
           RESULT: ${{ needs.test.result }}
         run: test "$RESULT" = success
 
-  # Targeted scenario sections for pull requests that change a path of e2e/paths.txt. Without a match the job
-  # is skipped, which counts as green; it is not part of the required check.
+  # Targeted scenario sections: Linux runs those of the changed paths in e2e/paths.txt, macOS and Windows those whose
+  # own file changed. Without a match "scenarios" is skipped, which counts as green; it is not part of the required
+  # check.
   plan:
     name: plan
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
-      sections: ${{ steps.plan.outputs.sections }}
+      parts: ${{ steps.plan.outputs.parts }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       - name: Sections of the changed paths
         id: plan
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          sections=$(git diff --name-only "$BASE" HEAD | e2e/plan.sh)
-          echo "sections=$sections" >>"$GITHUB_OUTPUT"
-          echo "sections: ${sections:-none}"
+          # HEAD merges the pull request into its base, so the first parent leaves exactly its own changes.
+          files=$(git diff --name-only HEAD^1 HEAD)
+          sections=$(printf '%s\n' "$files" | e2e/plan.sh)
+          changed=$(printf '%s\n' "$files" | e2e/plan.sh --changed)
+          parts=$(jq -cn --arg sections "$sections" --arg changed "$changed" \
+            '[{os: "ubuntu-latest", sections: $sections}, {os: ("macos-latest", "windows-latest"), sections: $changed}]
+              | map(select(.sections != ""))')
+          echo "parts=$parts" >>"$GITHUB_OUTPUT"
+          echo "parts: $parts"
 
-  scenarios:
-    name: scenarios
+  scenario:
+    name: scenario (${{ matrix.os }})
     needs: plan
-    if: ${{ needs.plan.outputs.sections != '' }}
-    runs-on: ubuntu-latest
+    if: ${{ needs.plan.outputs.parts != '[]' }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.parts) }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -118,13 +130,30 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Install just
-        run: sudo apt-get update -q -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y -q just
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -q -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- && sudo apt-get install -y -q just ;;
+            macOS) brew install just ;;
+            Windows) choco install just -y --no-progress ;;
+          esac
       - name: Install Caddy
+        if: runner.os == 'Linux'
         run: sudo apt-get install -y -q caddy
       - name: Dependencies
         run: go mod download
       - name: Scenario
         env:
-          SECTIONS: ${{ needs.plan.outputs.sections }}
+          SECTIONS: ${{ matrix.sections }}
           TEST_TIME_SCALE: "4"
         run: just test-e2e $SECTIONS
+
+  scenarios:
+    name: scenarios
+    if: ${{ always() && needs.scenario.result != 'skipped' }}
+    needs: scenario
+    runs-on: ubuntu-latest
+    steps:
+      - name: All parts green
+        env:
+          RESULT: ${{ needs.scenario.result }}
+        run: test "$RESULT" = success
