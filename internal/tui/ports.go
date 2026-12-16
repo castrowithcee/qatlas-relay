@@ -75,11 +75,11 @@ type portsPage struct {
 	err    error
 	list   *kit.List
 
-	form    *kit.Form
+	form    *formWindow
 	offered []client.Right // what the form offers; empty where it asks for the names
 	busy    bool           // a change is on its way
 
-	ask    *kit.Dialog
+	ask    *dialogWindow
 	marked ports.Port
 }
 
@@ -229,10 +229,10 @@ func (m *model) openPortForm() {
 		fields = []kit.FormField{{ID: fieldRight, Kind: kit.FieldChoice, Label: textRightService, Hint: textPortRightHint, Choices: choices,
 			Value: kit.FormValue{Choice: choices[0].ID}}}
 	}
-	form, err := kit.NewForm(kit.FormSpec{Title: textPortNew, Keys: formKeys(),
+	form, err := m.newForm(winPort, kit.FormSpec{Title: textPortNew, Keys: formKeys(),
 		Fields:  append(fields, kit.FormField{ID: fieldPort, Kind: kit.FieldText, Label: textPort, Hint: textPortHint}),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textPortAdd, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -283,11 +283,11 @@ func (p *portsPage) request() (r control.PortRequest, ok bool) {
 }
 
 func (m *model) askPortClose(o ports.Port) {
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winPortClose, kit.DialogSpec{
 		Title: textPortClose, Question: m.text.Lookup(textPortCloseAsk, o.Address()), Consequence: m.text.Lookup(textPortCloseEffect),
 		Answers: []kit.Answer{{Action: actEnter, Label: textPortClose}, {Action: actBack, Label: textCancel}},
 		Default: actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

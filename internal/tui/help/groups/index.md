@@ -1,22 +1,20 @@
 ---
-title: Groups and the operator
-order: 4
-keywords: [group, circle, customers, family, visible, operator]
+title: Groups
+order: 5
+keywords: [group, circle, customers, family, visible]
 screens: [server-groups]
 ---
+A group sorts members, such as customers or family.
+
 # Who sees whom
 
-A member sees the operator and whoever a right connects them with, and nobody else. You see all members here.
+A member sees the operator and whoever a right connects them with, and nobody else. In a visible group the persons see each other as well. You see all members here.
 
-Say who the operator is on the page of the members: mark one of the machines of the person and press {member.operator}. Every member then sees this person and can give them a right, and the person sees every member and every group on their own machines. The same key takes that back.
-
-# Groups
-
-A group sorts members, such as customers or family. Whether the persons in it see each other is up to you, and they do not unless you say so. If they do, each of them learns the names of the others and of the group, but nothing about their machines.
+# What you can do
 
 - Make a group with {new}.
-- Change the name, the persons and what they see of each other with {enter}.
-- Remove the marked group with {delete}.
+- Change the marked group with {enter}.
+- Remove it with {delete}.
 - Read the list again with {reload}.
 
 # Groups and rights

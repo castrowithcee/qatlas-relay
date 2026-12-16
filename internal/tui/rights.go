@@ -82,20 +82,20 @@ type rightsPage struct {
 	err      error
 	list     *kit.List
 
-	form     *kit.Form
+	form     *formWindow
 	offered  recipients
-	groupAsk *kit.Dialog // asks whether each person in group gets a right to service
+	groupAsk *dialogWindow // asks whether each person in group gets a right to service
 	group    client.Group
 	service  string
 	busy     bool // a right is being given
 
-	revoke *kit.Dialog // asks whether to take marked back
-	check  *kit.Dialog // shows the security code of the other side of marked
+	revoke *dialogWindow // asks whether to take marked back
+	check  *dialogWindow // shows the security code of the other side of marked
 	marked client.Right
 
 	users usersPart
 
-	contact *kit.Dialog
+	contact *dialogWindow
 }
 
 // modal returns the part of the page that is open over it.
@@ -256,12 +256,12 @@ func (m *model) giveProblem(err error) kit.FormProblem {
 }
 
 func (m *model) askRevoke(r client.Right) {
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winRightRevoke, kit.DialogSpec{
 		Title: textRightRevokeTitle, Question: m.text.Lookup(textRightRevokeAsk, nameOf(r.Person), r.Service),
 		Consequence: m.text.Lookup(textRightRevokeEffect),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textRightRevoke}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -303,7 +303,7 @@ func (m *model) showCode(r client.Right) {
 		spec.Notice, spec.Question, spec.Consequence = true, m.text.Lookup(textRightCodeDone, nameOf(r.Person)), ""
 		spec.Answers = []kit.Answer{{Action: actBack, Label: textClose}}
 	}
-	dialog, err := kit.NewDialog(spec, m.answerKeys(), m.text)
+	dialog, err := m.newDialog(winRightCode, spec)
 	if err != nil {
 		m.fail(err)
 		return
@@ -338,11 +338,11 @@ func (m *model) showContact(note string) {
 	if note != "" {
 		details = append(details, kit.DialogLine{Text: note, Style: kit.StyleWarn})
 	}
-	dialog, err := kit.NewDialog(kit.DialogSpec{
+	dialog, err := m.newDialog(winContact, kit.DialogSpec{
 		Title: textContactTitle, Notice: true, Question: m.text.Lookup(textContactLead), Consequence: m.text.Lookup(textContactEffect),
 		Details: details, Answers: []kit.Answer{{Action: actCopy, Label: textContactCopy}, {Action: actBack, Label: textClose}},
 		Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

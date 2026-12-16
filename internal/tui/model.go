@@ -220,11 +220,22 @@ func (m *model) takeTerminalColors() {
 
 // modal returns the part that is open over the screen and takes all input, with the function its answers go to.
 func (m *model) modal() (part kit.Modal, input kit.InputFocus, answer func(kit.ActionID, bool) tea.Cmd) {
-	switch {
-	case m.help != nil:
+	if m.help != nil {
 		return m.help, m.help.Input(), m.helpDone
-	case m.over != overlays{}:
+	}
+	return m.belowHelp()
+}
+
+func (m *model) belowHelp() (kit.Modal, kit.InputFocus, func(kit.ActionID, bool) tea.Cmd) {
+	if m.over != (overlays{}) {
 		return m.over.modal(m)
+	}
+	return m.window()
+}
+
+// window returns the question or the form that is open over the page.
+func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.ActionID, bool) tea.Cmd) {
+	switch {
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
 	case m.shares.form != nil:
@@ -275,9 +286,12 @@ func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
 }
 
 func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
-	if part, _, answer := m.modal(); part != nil {
+	if part, input, answer := m.modal(); part != nil {
 		if msg.String() == "ctrl+c" {
 			return m.quitNow()
+		}
+		if action, ok := m.answerKeys().Match(msg, input); ok && m.everywhere(action) {
+			return nil
 		}
 		return answer(part.Update(msg))
 	}
@@ -308,6 +322,7 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 	switch {
 	case part != nil && res.WheelSteps != 0:
 		part.Wheel(res.WheelSteps)
+	case part != nil && res.Item == "" && m.everywhere(res.Action):
 	case part != nil:
 		return answer(part.Click(res))
 	case res.Zone == kit.ZoneForm:

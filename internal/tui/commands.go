@@ -100,6 +100,7 @@ func (m *model) acts(d deed) func(kit.Context) (bool, string) {
 // commandLine is the command line as a kit.Modal. It keeps the command that was chosen.
 type commandLine struct {
 	*kit.CommandLine
+	windowID
 	chosen kit.Command
 }
 
@@ -124,7 +125,7 @@ func (m *model) openCommands() {
 	}
 	area, _ := areaOf(m.shown[m.index()])
 	line.SetContext(kit.Context{Area: area, Tab: m.page, Focus: m.input()})
-	m.over.line = &commandLine{CommandLine: line}
+	m.over.line = &commandLine{CommandLine: line, windowID: winCommands}
 }
 
 func (m *model) answerCommand(_ kit.ActionID, done bool) tea.Cmd {

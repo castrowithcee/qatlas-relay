@@ -58,7 +58,7 @@ type groupsPage struct {
 	groups []server.Group
 	list   *kit.List
 
-	form *kit.Form
+	form *formWindow
 	old  server.Group // what form changes; without a name form makes a new group
 	busy bool         // the group is being saved
 }
@@ -102,7 +102,7 @@ func (m *model) groupsAction(action kit.ActionID) {
 	case action == actEnter && ok:
 		m.openGroupForm(marked)
 	case action == actDelete && ok:
-		m.askServer(kit.DialogSpec{Title: textGroupRemoveTitle, Question: m.text.Lookup(textGroupRemoveAsk, marked.Name),
+		m.askServer(winGroupRemove, kit.DialogSpec{Title: textGroupRemoveTitle, Question: m.text.Lookup(textGroupRemoveAsk, marked.Name),
 			Consequence: m.text.Lookup(textGroupRemoveEffect)}, textGroupRemove,
 			func(src inviter, mode state.Mode) error {
 				return src.RemoveGroup(context.Background(), mode, marked.Name)
@@ -143,8 +143,8 @@ func (m *model) openGroupForm(old server.Group) {
 	if len(people.Choices) > 0 {
 		fields = append(fields, people)
 	}
-	form, err := kit.NewForm(kit.FormSpec{Title: title, Fields: fields, Keys: formKeys(),
-		Buttons: []kit.FormButton{{Action: actSave, Label: textGroupSave, Primary: true}, {Action: actBack, Label: textCancel}}}, m.keys, m.text)
+	form, err := m.newForm(winGroup, kit.FormSpec{Title: title, Fields: fields, Keys: formKeys(),
+		Buttons: []kit.FormButton{{Action: actSave, Label: textGroupSave, Primary: true}, {Action: actBack, Label: textCancel}}})
 	if err != nil {
 		m.fail(err)
 		return
@@ -239,17 +239,17 @@ func (m *model) askOperator() {
 		if p.Operator {
 			question, effect, answer, person = textOperatorEndAsk, textOperatorEndEffect, textOperatorEnd, ""
 		}
-		m.askServer(kit.DialogSpec{Title: textOperatorTitle, Question: m.text.Lookup(question, p.Person), Consequence: m.text.Lookup(effect)}, answer,
+		m.askServer(winOperator, kit.DialogSpec{Title: textOperatorTitle, Question: m.text.Lookup(question, p.Person), Consequence: m.text.Lookup(effect)}, answer,
 			func(src inviter, mode state.Mode) error { return src.SetOperator(context.Background(), mode, person) })
 		return
 	}
 }
 
 // askServer opens a question whose answer yes, worded by label, does something at the server.
-func (m *model) askServer(spec kit.DialogSpec, label kit.TextID, do func(src inviter, mode state.Mode) error) {
+func (m *model) askServer(id windowID, spec kit.DialogSpec, label kit.TextID, do func(src inviter, mode state.Mode) error) {
 	spec.Answers = []kit.Answer{{Action: actEnter, Label: label}, {Action: actBack, Label: textCancel}}
 	spec.Default, spec.CloseOutside, spec.Keys = actEnter, actBack, dialogKeys()
-	ask, err := kit.NewDialog(spec, m.answerKeys(), m.text)
+	ask, err := m.newDialog(id, spec)
 	if err != nil {
 		m.fail(err)
 		return

@@ -29,18 +29,44 @@ func (m *model) openHelp() {
 		m.fail(err)
 		return
 	}
-	h.OpenScreen(string(m.page))
+	h.OpenScreen(m.screen()...)
 	m.help = h
 }
 
-// helpDone closes the help on the action that ends it. Its last line leads to the action overview.
+// memberRights is the state of the page of the members that shows the rights between them.
+const memberRights = string(pageMembers) + "/rights"
+
+// screen are the IDs of what is open below the help, the most specific first.
+func (m *model) screen() []string {
+	var ids []string
+	if part, _, _ := m.belowHelp(); part != nil {
+		if w, ok := part.(window); ok {
+			ids = append(ids, w.window().String())
+		}
+	}
+	if m.showsMemberRights() {
+		ids = append(ids, memberRights)
+	}
+	return append(ids, string(m.page))
+}
+
+// screenIDs are the IDs of everything the interface can show.
+func screenIDs() []string {
+	ids := append(pageIDs(pages), memberRights)
+	for id := range windowCount {
+		ids = append(ids, id.String())
+	}
+	return ids
+}
+
+// helpDone closes the help on the action that ends it. Its last line leads to the action overview of what lies below.
 func (m *model) helpDone(action kit.ActionID, ok bool) tea.Cmd {
 	if ok && (action == actBack || action == actHelp) {
 		m.help = nil
 	}
 	if action == actActions {
 		m.help = nil
-		return m.runChosen(action)
+		m.openActions()
 	}
 	return nil
 }

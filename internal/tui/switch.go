@@ -16,7 +16,7 @@ import (
 type modeSwitch struct {
 	// run switches and answers with a switchedMsg; nil offers no switch.
 	run  func(state.Mode) tea.Cmd
-	ask  *kit.Dialog
+	ask  *dialogWindow
 	mode state.Mode // the one the question is about
 	busy bool
 }
@@ -91,11 +91,11 @@ func (m *model) askSwitch() {
 	if mode == state.ModeUser {
 		title, question, effect = textToUserTitle, textToUserAsk, textToUserEffect
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winMode, kit.DialogSpec{
 		Title: title, Question: m.text.Lookup(question), Consequence: m.text.Lookup(effect),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textSwitch}, {Action: actBack, Label: textCancel}},
 		Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

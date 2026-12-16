@@ -55,21 +55,21 @@ type (
 // then the question about the plan.
 type serverSetup struct {
 	src     setupSource
-	domain  *kit.Dialog
-	choice  *kit.Dialog
-	ask     *kit.Dialog
+	domain  *dialogWindow
+	choice  *dialogWindow
+	ask     *dialogWindow
 	request setup.Request
 	plan    setup.Plan
 	// working is set while the plan is made, applying while the machine changes; quit waits for the end of that.
 	working, applying, quit bool
-	move                    *kit.Form // asks for an export or an import
-	moving                  bool      // that is under way
+	move                    *formWindow // asks for an export or an import
+	moving                  bool        // that is under way
 	// note is what came of the last attempt.
 	note string
 }
 
 // dialog is the open question, or nil.
-func (s *serverSetup) dialog() *kit.Dialog {
+func (s *serverSetup) dialog() *dialogWindow {
 	if s.domain != nil {
 		return s.domain
 	}
@@ -131,12 +131,12 @@ func dialogKeys() kit.DialogKeys {
 }
 
 func (m *model) askDomain(value string) {
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winSetupDomain, kit.DialogSpec{
 		Title: textSetupTitle, Question: m.text.Lookup(textSetupDomain),
 		Input:   &kit.DialogInput{Value: value},
 		Answers: []kit.Answer{{Action: actEnter, Label: textSetupNext}, {Action: actBack, Label: textCancel}},
 		Default: actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -154,7 +154,7 @@ func (m *model) askWay(first bool) {
 	}
 	spec.Answers = append(spec.Answers, kit.Answer{Action: actCaddy, Label: textKeyCaddy}, kit.Answer{Action: actTraefik, Label: textKeyTraefik},
 		kit.Answer{Action: actDirect, Label: textKeyDirect}, kit.Answer{Action: actBack, Label: textCancel})
-	ask, err := kit.NewDialog(spec, m.answerKeys(), m.text)
+	ask, err := m.newDialog(winSetupWay, spec)
 	if err != nil {
 		m.fail(err)
 		return
@@ -211,14 +211,14 @@ func (m *model) askSetup(plan setup.Plan) {
 	if b := plan.Import; b != nil {
 		consequence = m.text.Lookup(textMoveGoesOn, b.Relay, b.Created.Local().Format("2006-01-02 15:04")) + " " + consequence
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winSetupPlan, kit.DialogSpec{
 		Title:       textSetupTitle,
 		Question:    m.text.Lookup(textSetupAsk, plan.Config.Domain),
 		Consequence: consequence,
 		Details:     m.setupDetails(plan),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textKeyServer}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

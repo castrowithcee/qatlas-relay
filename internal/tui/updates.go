@@ -51,7 +51,7 @@ type updates struct {
 	list    *kit.List
 
 	target     selfupdate.Target
-	ask        *kit.Dialog
+	ask        *dialogWindow
 	installing bool
 	cancel     context.CancelFunc
 	quit       bool // quit once the installation has ended
@@ -240,7 +240,7 @@ func (m *model) askUpdate(target selfupdate.Target) {
 	if q.OtherProcesses > 0 {
 		details = append(details, kit.DialogLine{Text: m.text.Lookup(textUpdatesAskOthers, q.OtherProcesses)})
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winUpdate, kit.DialogSpec{
 		Title:       textUpdatesAskTitle,
 		Question:    m.text.Lookup(textUpdatesAsk, target.Version),
 		Consequence: m.text.Lookup(textUpdatesAskReplaces, u.src.Installed()),
@@ -248,7 +248,7 @@ func (m *model) askUpdate(target selfupdate.Target) {
 		Answers:     []kit.Answer{{Action: actEnter, Label: textUpdatesInstall}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack,
 		Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown},
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

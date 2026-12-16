@@ -8,7 +8,7 @@ import (
 
 // overlays are what leads on from every page: the action overview, the command line and the menu. One is open at a time.
 type overlays struct {
-	actions *kit.ActionOverview
+	actions *actionList
 	line    *commandLine
 	menu    *menu
 }
@@ -26,8 +26,23 @@ func (o *overlays) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.ActionID
 	return nil, kit.InputNavigation, nil
 }
 
-// openActions lists what acts on the open page now and what acts everywhere.
+// actionList is the action overview with what runs a chosen action.
+type actionList struct {
+	*kit.ActionOverview
+	windowID
+	act func(kit.ActionID) tea.Cmd
+}
+
+// openActions lists what acts now in the open window, or else on the open page and everywhere.
 func (m *model) openActions() {
+	if m.over.actions != nil {
+		return
+	}
+	m.over = overlays{}
+	if w, _, _ := m.window(); w != nil {
+		m.listActions(windowActions(w), []kit.ActionID{actHelp}, m.answerKeys(), func(a kit.ActionID) tea.Cmd { return m.actIn(w, a) })
+		return
+	}
 	var rows []kit.ActionOverviewRow
 	listed := map[kit.ActionID]bool{}
 	for _, h := range m.pageHints() {
@@ -42,25 +57,30 @@ func (m *model) openActions() {
 			everywhere = append(everywhere, id)
 		}
 	}
+	m.listActions(rows, everywhere, m.pageKeys(), m.runChosen)
+}
+
+func (m *model) listActions(rows []kit.ActionOverviewRow, everywhere []kit.ActionID, keys *kit.Keymap, act func(kit.ActionID) tea.Cmd) {
 	overview, err := kit.NewActionOverview(kit.ActionOverviewSpec{Screen: rows, Everywhere: everywhere, CloseOutside: true,
 		Keys: kit.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
-			Enter: actEnter, Search: actSearch, Back: actBack, Overview: actActions}}, m.pageKeys(), m.text)
+			Enter: actEnter, Search: actSearch, Back: actBack, Overview: actActions}}, keys, m.text)
 	if err != nil {
 		m.fail(err)
 		return
 	}
-	m.over.actions = overview
+	m.over.actions = &actionList{overview, winActions, act}
 }
 
 func (m *model) answerActions(action kit.ActionID, ok bool) tea.Cmd {
 	if !ok || action == "" {
 		return nil
 	}
+	act := m.over.actions.act
 	m.over.actions = nil
 	if action == actBack || action == actActions {
 		return nil
 	}
-	return m.runChosen(action)
+	return act(action)
 }
 
 // runChosen runs an action that was chosen from a list, unless a question came up behind the list.
@@ -74,6 +94,7 @@ func (m *model) runChosen(action kit.ActionID) tea.Cmd {
 // menu is the overview of all pages as a kit.Modal. It keeps the place that was chosen.
 type menu struct {
 	*kit.PathNav
+	windowID
 	chosen kit.PathChoice
 }
 
@@ -101,7 +122,7 @@ func (m *model) openMenu() {
 		return
 	}
 	if nav.OpenOverview(m.frameSpec()) {
-		m.over.menu = &menu{PathNav: nav}
+		m.over.menu = &menu{PathNav: nav, windowID: winMenu}
 	}
 }
 

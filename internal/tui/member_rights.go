@@ -49,12 +49,12 @@ func (m *model) askEndRight() {
 		return
 	}
 	r := m.members.rights[i]
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winMemberRightEnd, kit.DialogSpec{
 		Title: textRightRevokeTitle, Question: m.text.Lookup(textMemberRightAsk, r.Person, r.Service, r.Owner),
 		Consequence: m.text.Lookup(textMemberRightEffect, r.Owner),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textRightRevoke}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

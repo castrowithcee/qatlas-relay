@@ -34,7 +34,7 @@ func (ownClient) Remove(ctx context.Context) error {
 // userClient is the state of setting up and removing the client of the signed-in user.
 type userClient struct {
 	src  userClientSource
-	ask  *kit.Dialog
+	ask  *dialogWindow
 	busy bool
 }
 
@@ -87,11 +87,11 @@ func (m *model) askUserClientEnd() {
 	if _, end := m.offersUserClient(); !end {
 		return
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winClientStop, kit.DialogSpec{
 		Title: textClientEndTitle, Question: m.text.Lookup(textClientEndAsk), Consequence: m.text.Lookup(textClientEndEffect),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textClientEnd}, {Action: actBack, Label: textCancel}},
 		Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
