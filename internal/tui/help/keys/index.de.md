@@ -1,10 +1,10 @@
 ---
-title: Hilfe
+title: Die Hilfe nutzen
 keywords: [Tasten, Hilfe, Suche]
 ---
-# Hilfe
-
-Öffne diese Hilfe mit {help} und schließe sie mit {back} oder {help}. Mit {search} durchsuchst du alle Seiten, mit {help.outline} siehst du ihre Übersicht.
+Öffne die Hilfe mit {help} oder, wo du tippst, mit {help.f9}. Sie zeigt die Seite zu dem, was auf dem Bildschirm steht: zur Seite, zum Dialog oder zum Formular. Schließe sie mit {back} oder {help.f9}, und alles steht da wie zuvor.
 
 - Blättere mit {up} und {down} oder dem Mausrad.
-- Wechsle das Thema mit {left} und {right}.
+- Blättere mit {left} und {right} zu den anderen Seiten.
+- Durchsuche alle Seiten mit {search}.
+- Sieh ihre Übersicht mit {help.outline}.

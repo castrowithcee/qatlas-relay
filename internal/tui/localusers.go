@@ -25,8 +25,8 @@ type usersMsg struct {
 
 // usersPart is what the page of the rights shows about the local users of the marked right.
 type usersPart struct {
-	form *kit.Form
-	join *kit.Dialog // the commands that users need before they can connect
+	form *formWindow
+	join *dialogWindow // the commands that users need before they can connect
 	busy bool
 }
 
@@ -45,11 +45,11 @@ func (m *model) openUsers(r client.Right) {
 	for _, u := range r.LocalUsers {
 		names = append(names, u.Name)
 	}
-	form, err := kit.NewForm(kit.FormSpec{Title: textUsersTitle, Keys: formKeys(),
+	form, err := m.newForm(winRightUsers, kit.FormSpec{Title: textUsersTitle, Keys: formKeys(),
 		Fields: []kit.FormField{{ID: fieldUsers, Kind: kit.FieldText, Label: textUsers, Hint: textUsersHint,
 			Value: kit.FormValue{Text: strings.Join(names, ", ")}}},
 		Buttons: []kit.FormButton{{Action: actSave, Label: textUsersSave, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -103,9 +103,9 @@ func (m *model) usersSet(msg usersMsg) {
 		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textUsersSet, len(msg.users), m.rights.marked.Service)}
 		return
 	}
-	dialog, err := kit.NewDialog(kit.DialogSpec{Title: textUsersTitle, Notice: true, Question: m.text.Lookup(textUsersJoin),
+	dialog, err := m.newDialog(winRightUsersJoin, kit.DialogSpec{Title: textUsersTitle, Notice: true, Question: m.text.Lookup(textUsersJoin),
 		Consequence: m.text.Lookup(textUsersJoinEffect), Details: commands,
-		Answers: []kit.Answer{{Action: actBack, Label: textClose}}, Keys: dialogKeys()}, m.answerKeys(), m.text)
+		Answers: []kit.Answer{{Action: actBack, Label: textClose}}, Keys: dialogKeys()})
 	if err != nil {
 		m.fail(err)
 		return

@@ -72,8 +72,8 @@ func (m *model) openMoveForm() {
 		fields[0].Choices = append([]kit.Choice{{ID: whatExport, Label: textMoveExport}}, what.Choices...)
 		fields = append(fields, kit.FormField{ID: fieldAgain, Kind: kit.FieldMasked, Label: textMoveAgain, Hint: textMoveAgainHint})
 	}
-	form, err := kit.NewForm(kit.FormSpec{Title: textMoveTitle, Fields: fields, Keys: formKeys(),
-		Buttons: []kit.FormButton{{Action: actSave, Label: textSetupNext, Primary: true}, {Action: actBack, Label: textCancel}}}, m.keys, m.text)
+	form, err := m.newForm(winMove, kit.FormSpec{Title: textMoveTitle, Fields: fields, Keys: formKeys(),
+		Buttons: []kit.FormButton{{Action: actSave, Label: textSetupNext, Primary: true}, {Action: actBack, Label: textCancel}}})
 	if err != nil {
 		m.fail(err)
 		return

@@ -51,11 +51,11 @@ type (
 // joining is the state of a join and of the question about a new machine.
 type joining struct {
 	src  joiner
-	form *kit.Form
+	form *formWindow
 	busy bool
 	note string // what came of the last attempt
 
-	ask     *kit.Dialog
+	ask     *dialogWindow
 	machine client.Machine // the one the question is about
 }
 
@@ -117,7 +117,7 @@ func (m *model) openJoinForm() {
 		return
 	}
 	name, _ := client.MachineName("")
-	form, err := kit.NewForm(kit.FormSpec{
+	form, err := m.newForm(winJoin, kit.FormSpec{
 		Title: textJoinTitle, Lead: textJoinLead,
 		Fields: []kit.FormField{
 			// Whoever sees the invitation could use it first, so it is not shown.
@@ -126,7 +126,7 @@ func (m *model) openJoinForm() {
 		},
 		Keys:    formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textKeyJoin, Primary: true}, {Action: actBack, Label: textCancel}},
-	}, m.keys, m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return
@@ -206,14 +206,14 @@ func (m *model) askMachine() {
 	if !ok {
 		return
 	}
-	ask, err := kit.NewDialog(kit.DialogSpec{
+	ask, err := m.newDialog(winMachine, kit.DialogSpec{
 		Title: textCheckTitle, Question: m.text.Lookup(textCheckAsk, machine.Name),
 		Consequence: m.text.Lookup(textCheckEffect),
 		Details:     []kit.DialogLine{{Prefix: "  ", Text: machine.Code}},
 		Answers: []kit.Answer{{Action: actConfirm, Label: textCheckConfirm}, {Action: actReject, Label: textCheckReject},
 			{Action: actBack, Label: textCheckLater}},
 		Danger: actReject, Keys: dialogKeys(),
-	}, m.answerKeys(), m.text)
+	})
 	if err != nil {
 		m.fail(err)
 		return

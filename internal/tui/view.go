@@ -113,8 +113,19 @@ func (m *model) refresh() {
 	}
 	view, targets := frame.Render(m.styles, spec)
 	targets = append(targets, inside...)
-	if part, input, _ := m.modal(); part != nil {
-		view, targets = m.drawOver(part, input, spec, view)
+	// Each part stands over the one below it, and only the top one takes clicks.
+	type open struct {
+		part  kit.Modal
+		input kit.InputFocus
+	}
+	var window, below, top open
+	window.part, window.input, _ = m.window()
+	below.part, below.input, _ = m.belowHelp()
+	top.part, top.input, _ = m.modal()
+	for _, o := range slices.Compact([]open{window, below, top}) {
+		if o.part != nil {
+			view, targets = m.drawOver(o.part, o.input, spec, view)
+		}
 	}
 	m.view, _ = m.icons.Place(m.styles, m.styles.Paint(view, m.width, m.height), m.width, m.height)
 	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
