@@ -16,7 +16,8 @@ section_local_users() {
 	admin "$system_qrelay" join "$token" --name office --mode system || fail "the client of the system did not join"
 	wait_for 30 "the client of the system to connect" admin "$system_qrelay" contact
 	contact=$(admin "$system_qrelay" --output json contact | json_field contact)
-	out=$(node_run client-b "$qrelay" --output json right give echo "$contact") || fail "client-b gave no right"
+	# Under Windows client-b manages the client of the system as well.
+	out=$(node_run client-b "$qrelay" --output json right give echo "$contact" --mode user) || fail "client-b gave no right"
 	right=$(printf '%s' "$out" | json_field id)
 	wait_for 30 "the right to arrive" local_user_reaches admin
 
