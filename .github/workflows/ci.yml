@@ -28,6 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          # Both parents of the merge commit, the first is the base of the pull request.
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
@@ -49,6 +51,14 @@ jobs:
           TEST_TIMEOUT: "15m"
           TEST_TIME_SCALE: "4"
         run: just test
+      - name: Repeat new and changed tests
+        if: github.event_name == 'pull_request'
+        env:
+          TEST_SLOTS: "1"
+          TEST_JOBS: "4"
+          TEST_TIMEOUT: "15m"
+          TEST_TIME_SCALE: "4"
+        run: just test-repeat HEAD^1
       - name: Race detector
         if: runner.os == 'Linux'
         env:
