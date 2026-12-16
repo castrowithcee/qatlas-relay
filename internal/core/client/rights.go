@@ -293,7 +293,7 @@ func (c *Client) put(ctx context.Context, conn *connection, b *book, g protocol.
 	return &core.Error{Code: output.CodeRuntime, Message: "the server could not keep the right: " + failed.Code.String(), NextStep: "Try again later."}
 }
 
-// await waits a little until the server has shown the right and who has it.
+// await waits a little until the server has shown the right and who has it, which comes in several messages.
 func (n *connection) await(ctx context.Context, c *Client, g protocol.Grant) {
 	limit := time.NewTimer(introduction)
 	defer limit.Stop()
@@ -301,9 +301,10 @@ func (n *connection) await(ctx context.Context, c *Client, g protocol.Grant) {
 		c.mu.Lock()
 		_, grant := n.view.grants[g.ID]
 		_, person := n.view.members[g.Member]
+		_, machine := n.view.machines[g.Machine]
 		told := n.told
 		c.mu.Unlock()
-		if grant && person {
+		if grant && person && (machine || g.Machine == (protocol.MachineID{})) {
 			return
 		}
 		select {
