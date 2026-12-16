@@ -111,7 +111,7 @@ func updatesModel(t *testing.T, src *fakeUpdater) *model {
 	t.Helper()
 	m := newTestModel(t, state.RoleClient)
 	m.updates.src = src
-	settle(m, show(m, "client-updates"))
+	settle(m, show(m, pageClientUpdates))
 	return m
 }
 
@@ -134,7 +134,7 @@ func TestUpdatesAreReadOnceThePageOpens(t *testing.T) {
 	m := updatesModel(t, src)
 	wantScreen(t, m, "Installed: v0.1.0", "A newer version is available: v0.2.0", "v0.3.0-rc.1")
 	settle(m, show(m, pageStatus))
-	settle(m, show(m, "client-updates"))
+	settle(m, show(m, pageClientUpdates))
 	if src.lists != 1 {
 		t.Fatalf("the releases were read %d times", src.lists)
 	}
@@ -242,19 +242,19 @@ func TestSwitchAutomaticUpdates(t *testing.T) {
 	src := newFakeUpdater()
 	m := updatesModel(t, src)
 	wantScreen(t, m, "Automatic updates: on")
-	press(m, "u")
+	press(m, "a")
 	wantScreen(t, m, "Automatic updates: off")
-	settle(m, clickText(t, m, "u automatic"))
+	settle(m, clickText(t, m, "a automatic"))
 	wantScreen(t, m, "Automatic updates: on")
 
 	src.switchErr = &core.Error{Message: "only an administrator", NextStep: "Use sudo."}
-	press(m, "u")
+	press(m, "a")
 	wantScreen(t, m, "Automatic updates: on", "only an administrator. Use sudo.")
 
 	// The key acts on the page that shows the switch alone.
 	src.switchErr = nil
 	show(m, pageStatus)
-	press(m, "u")
+	press(m, "a")
 	if src.off {
 		t.Fatal("switched on another page")
 	}
@@ -307,7 +307,7 @@ func TestNeededUpdateStandsOnEveryPage(t *testing.T) {
 		"UPDATE NEEDED SOON:": {Phase: client.Connected, NeededRelease: "9.0.0"},
 	} {
 		m := withConnection(t, uiprefs.LanguageEnglish, s)
-		for _, page := range []kit.TabID{pageStatus, pageRights, "client-updates"} {
+		for _, page := range []kit.TabID{pageStatus, pageRights, pageClientUpdates} {
 			show(m, page)
 			wantScreen(t, m, want, "Needed: release 9.0.0")
 		}

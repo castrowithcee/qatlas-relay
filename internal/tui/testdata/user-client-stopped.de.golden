@@ -3,7 +3,7 @@ Qatlas Relay                                                              v0.1.0
 > (Status)  Freigaben   Rechte   Ports   Updates                                
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Der Client antwortet nicht. Starte ihn mit g.                                 
+  Der Client antwortet nicht. Starte ihn mit s.                                 
                                                                                 
   Client für dich: angehalten                                                   
   Er startet nicht von selbst.                                                  
@@ -21,4 +21,4 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-g Bei der Anmeldung starten  m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden  
+s Bei der Anmeldung starten  m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden  

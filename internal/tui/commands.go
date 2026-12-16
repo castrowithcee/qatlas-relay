@@ -16,23 +16,23 @@ type deed struct {
 	name    string
 	action  kit.ActionID
 	explain kit.TextID
-	pages   []kit.TabID // empty for an action of every page
-	idle    kit.TextID  // why it does not act on one of them
+	idle    kit.TextID // why it does not act on one of its pages; empty for an action that always acts
 }
 
 var deeds = []deed{
-	{"join relay", actJoin, textExplainJoin, []kit.TabID{startPage, pageStatus, pageOperation}, textIdleJoin},
-	{"leave relay", actLeave, textExplainLeave, []kit.TabID{pageStatus}, textIdleLeave},
-	{"check machine", actCheck, textExplainCheck, []kit.TabID{pageStatus}, textIdleCheck},
-	{"switch client", actClient, textExplainClient, []kit.TabID{pageStatus}, textIdleClient},
-	{"switch mode", actSwitch, textExplainSwitch, []kit.TabID{pageStatus}, textIdleSwitch},
-	{"set up server", actServer, textExplainServer, []kit.TabID{startPage, pageStatus, pageOperation}, textIdleServer},
-	{"move server", actMove, textExplainMove, []kit.TabID{startPage, pageStatus, pageOperation}, textIdleServer},
-	{"switch operator", actOperator, textExplainOperator, []kit.TabID{pageMembers}, textIdleOperator},
-	{"switch updates", actAuto, textExplainAuto, []kit.TabID{"client-updates", "server-updates"}, textIdleAuto},
-	{"update", actUpdate, kit.TextExplainUpdate, nil, ""},
-	{"help", actHelp, kit.TextExplainHelp, nil, ""},
-	{"quit", actQuit, kit.TextExplainQuit, nil, ""},
+	{"join relay", actJoin, textExplainJoin, textIdleJoin},
+	{"leave relay", actLeave, textExplainLeave, textIdleLeave},
+	{"check machine", actCheck, textExplainCheck, textIdleCheck},
+	{"start client", actStart, textExplainStart, textIdleStart},
+	{"stop client", actStop, textExplainStop, textIdleStop},
+	{"switch mode", actSwitch, textExplainSwitch, textIdleSwitch},
+	{"set up server", actServer, textExplainServer, textIdleServer},
+	{"move server", actMove, textExplainMove, textIdleServer},
+	{"switch operator", actOperator, textExplainOperator, textIdleOperator},
+	{"switch updates", actAuto, textExplainAuto, textIdleAuto},
+	{"update", actUpdate, kit.TextExplainUpdate, ""},
+	{"help", actHelp, kit.TextExplainHelp, ""},
+	{"quit", actQuit, kit.TextExplainQuit, ""},
 }
 
 // commands are a go for every area and page and a do for every deed.
@@ -76,16 +76,17 @@ func (m *model) opens(p page) func(kit.Context) (bool, string) {
 
 // acts reports whether the key of d acts on the open page, and otherwise why not.
 func (m *model) acts(d deed) func(kit.Context) (bool, string) {
+	on := actionPages()[d.action]
 	return func(kit.Context) (bool, string) {
-		if len(d.pages) == 0 || slices.ContainsFunc(m.pageHints(), func(h kit.Hint) bool { return h.Action == d.action }) {
+		if len(on) == 0 || slices.ContainsFunc(m.pageHints(), func(h kit.Hint) bool { return h.Action == d.action }) {
 			return true, ""
 		}
-		if slices.Contains(d.pages, m.page) {
+		if slices.Contains(on, string(m.page)) {
 			return false, m.text.Lookup(d.idle)
 		}
 		var names []string
 		for _, p := range m.shown {
-			if slices.Contains(d.pages, p.id) {
+			if slices.Contains(on, string(p.id)) {
 				names = append(names, m.pageName(p))
 			}
 		}

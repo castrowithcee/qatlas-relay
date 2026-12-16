@@ -2,7 +2,7 @@ Qa╔═ Aktionen ════════════════════�
   ║ / suchen…                                                                ║  
 > ║                                                                          ║  
 ──║ Dieser Bildschirm                                                        ║──
-  ║ > s     Server einrichten  Richtet diesen Rechner als Server eines       ║  
+  ║ > u     Server einrichten  Richtet diesen Rechner als Server eines       ║  
   ║ >                          Relays ein oder ändert, wie er erreichbar     ║  
   ║ >                          ist.                                          ║  
   ║   M     Server umziehen    Exportiert den Server in eine Datei oder      ║  

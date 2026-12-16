@@ -387,7 +387,7 @@ func (m *model) showCommands(note string) {
 		Answers: []kit.Answer{{Action: actCopy, Label: textInviteCopyShell}, {Action: actCopyWindows, Label: textInviteCopyPowerShell},
 			{Action: actBack, Label: textClose}},
 		Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -421,7 +421,7 @@ func (m *model) askWithdrawal(i server.Invitation) {
 		Consequence: m.text.Lookup(textInviteWithdrawEffect),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textInviteWithdraw}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

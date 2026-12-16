@@ -81,13 +81,6 @@ func TestCommandsRunWhatTheirKeysRun(t *testing.T) {
 	if !settle(m, command(m, "do quit")) {
 		t.Fatal("quit did nothing")
 	}
-	for _, d := range deeds {
-		for _, id := range d.pages {
-			if !slices.ContainsFunc(pages, func(p page) bool { return p.id == id }) {
-				t.Errorf("%s names the page %s", d.name, id)
-			}
-		}
-	}
 }
 
 func TestOverviewListsWhatActsNow(t *testing.T) {

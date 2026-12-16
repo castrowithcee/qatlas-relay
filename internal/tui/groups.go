@@ -249,7 +249,7 @@ func (m *model) askOperator() {
 func (m *model) askServer(spec kit.DialogSpec, label kit.TextID, do func(src inviter, mode state.Mode) error) {
 	spec.Answers = []kit.Answer{{Action: actEnter, Label: label}, {Action: actBack, Label: textCancel}}
 	spec.Default, spec.CloseOutside, spec.Keys = actEnter, actBack, dialogKeys()
-	ask, err := kit.NewDialog(spec, m.keys, m.text)
+	ask, err := kit.NewDialog(spec, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

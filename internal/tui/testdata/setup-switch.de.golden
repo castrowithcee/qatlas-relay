@@ -14,11 +14,11 @@ Qatlas Relay                                                              v0.1.0
   eine E║ [ Reverse Proxy nutzen ]  [ Caddy installieren ]             ║        
         ║ [ Traefik installieren ]  [ Port 443 für das Relay ]         ║        
         ║ [ Abbrechen ]                                                ║        
-        ║ p Reverse…  a Caddy i…  x Traefik…  b Port 44…  esc Abbrech… ║        
+        ║ p Reverse…  a Caddy i…  t Traefik…  P Port 44…  esc Abbrech… ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-s Server einrichten  M Server umziehen  m Menü  k Aktionen  ? Hilfe  q Beenden  
+u Server einrichten  M Server umziehen  m Menü  k Aktionen  ? Hilfe  q Beenden  

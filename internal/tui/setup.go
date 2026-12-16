@@ -136,7 +136,7 @@ func (m *model) askDomain(value string) {
 		Input:   &kit.DialogInput{Value: value},
 		Answers: []kit.Answer{{Action: actEnter, Label: textSetupNext}, {Action: actBack, Label: textCancel}},
 		Default: actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -154,7 +154,7 @@ func (m *model) askWay(first bool) {
 	}
 	spec.Answers = append(spec.Answers, kit.Answer{Action: actCaddy, Label: textKeyCaddy}, kit.Answer{Action: actTraefik, Label: textKeyTraefik},
 		kit.Answer{Action: actDirect, Label: textKeyDirect}, kit.Answer{Action: actBack, Label: textCancel})
-	ask, err := kit.NewDialog(spec, m.keys, m.text)
+	ask, err := kit.NewDialog(spec, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -218,7 +218,7 @@ func (m *model) askSetup(plan setup.Plan) {
 		Details:     m.setupDetails(plan),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textKeyServer}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

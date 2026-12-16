@@ -62,10 +62,11 @@ func (m *model) drawOver(part kit.Modal, input kit.InputFocus, spec kit.FrameSpe
 		return view, targets
 	}
 	spec.Footer, spec.Input, spec.Message = part.Hints(), input, nil
-	room := m.frame.Workspace(spec)
+	frame := kit.NewFrame(m.answerKeys(), m.text)
+	room := frame.Workspace(spec)
 	text, inside := part.View(m.styles, room.Width, room.Height)
 	spec.Workspace = text
-	view, targets := m.frame.Render(m.styles, spec)
+	view, targets := frame.Render(m.styles, spec)
 	// The tabs stay visible but lead nowhere while the part is open; the footer keys stand below the workspace.
 	var footer []kit.Target
 	for _, t := range targets {

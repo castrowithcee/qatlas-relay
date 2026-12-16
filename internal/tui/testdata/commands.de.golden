@@ -9,11 +9,11 @@ Qatlas R╔═ Befehle ═══════════════════
   Du dar║   go client updates  Öffnet Client › Updates                 ║        
         ║   go settings        Öffnet Einstellungen                    ║        
         ║   do join relay      Macht diesen Rechner mit einer Einla… j ║        
-        ║   do leave relay     Nimmt diesen Rechner oder alle deine… h ║        
-        ║   do check machine   Vergleicht den Code eines neuen Rech… v ║        
-        ║   do switch client   Startet deinen Client jetzt und bei … g ║        
-        ║   do switch mode     Lässt den Client ohne Anmeldung lauf… z ║        
-        ║ 1-12 von 19                                                  ║        
+        ║   do leave relay     Nimmt diesen Rechner oder alle deine… L ║        
+        ║   do check machine   Vergleicht den Code eines neuen Rech… N ║        
+        ║   do start client    Startet deinen Client jetzt und bei … s ║        
+        ║   do stop client     Hält deinen Client an, der dann auch… S ║        
+        ║ 1-12 von 20                                                  ║        
         ║                                                              ║        
         ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
         ╚══════════════════════════════════════════════════════════════╝        

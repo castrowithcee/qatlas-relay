@@ -17,20 +17,20 @@ func TestLeaveTheRelay(t *testing.T) {
 	src := &fakeJoiner{err: errors.New("no answer")}
 	m := withConnection(t, uiprefs.LanguageEnglish, waitingStatus())
 	m.join.src = src
-	press(m, "h")
+	press(m, "L")
 	typed(m, tea.KeyEnter)
 	if m.leave.ask != nil || len(src.left) != 0 {
 		t.Fatal("enter left the relay")
 	}
-	press(m, "h")
+	press(m, "L")
 	settle(m, press(m, "y"))
 	wantScreen(t, m, "no answer")
 	src.err = nil
-	press(m, "h")
+	press(m, "L")
 	settle(m, press(m, "d"))
 	wantScreen(t, m, "its client is removed")
 	src.idle = errors.New("started by hand")
-	press(m, "h")
+	press(m, "L")
 	settle(m, press(m, "y"))
 	wantScreen(t, m, "still runs, without a relay")
 	if !slices.Equal(src.left, []bool{false, true, false}) {
@@ -43,7 +43,7 @@ func TestWhoCanLeave(t *testing.T) {
 		src := &fakeJoiner{}
 		m := withConnection(t, uiprefs.LanguageEnglish, client.Status{Phase: phase})
 		m.join.src = src
-		if press(m, "h"); (m.leave.ask != nil) != want {
+		if press(m, "L"); (m.leave.ask != nil) != want {
 			t.Errorf("%s: the question opens: %v", phase, !want)
 		}
 		if !want {
@@ -79,7 +79,7 @@ func TestRemoveAMember(t *testing.T) {
 func TestGoldenLeave(t *testing.T) {
 	for code, pref := range map[string]string{"en": uiprefs.LanguageEnglish, "de": uiprefs.LanguageGerman} {
 		m := withConnection(t, pref, waitingStatus())
-		press(m, "h")
+		press(m, "L")
 		checkGolden(t, "leave."+code, m)
 		m = membersModel(t, ada(), pageMembers)
 		m.prefs.Language = pref

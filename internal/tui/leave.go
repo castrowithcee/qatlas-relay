@@ -69,7 +69,7 @@ func (m *model) askLeave() {
 		Title: textLeaveTitle, Question: m.text.Lookup(textLeaveAsk), Consequence: m.text.Lookup(textLeaveEffect),
 		Answers: append(answers, kit.Answer{Action: actBack, Label: textCancel}),
 		Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -130,7 +130,7 @@ func (m *model) askMemberRemoval() {
 			Answers: []kit.Answer{{Action: actConfirm, Label: textRemoveMachine}, {Action: actDelete, Label: textRemovePerson},
 				{Action: actBack, Label: textCancel}},
 			Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-		}, m.keys, m.text)
+		}, m.answerKeys(), m.text)
 		if err != nil {
 			m.fail(err)
 			return

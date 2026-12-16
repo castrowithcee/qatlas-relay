@@ -11,7 +11,7 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
   Der neue Rechner phone will deine Rechte nutzen. Sein Code soll sein:         
   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                                                 
   Vergleiche ihn mit dem, den der neue Rechner zeigt, und entscheide dann mit   
-  v.                                                                            
+  N.                                                                            
                                                                                 
   Systemdienst: läuft                                                           
   Du darfst diesen Client verwalten.                                            
@@ -21,4 +21,4 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
                                                                                 
                                                                                 
                                                                                 
-v Neuen Rechner prüfen  h Relay verlassen  k Aktionen  ? Hilfe  q Beenden       
+N Neuen Rechner prüfen  L Relay verlassen  k Aktionen  ? Hilfe  q Beenden       

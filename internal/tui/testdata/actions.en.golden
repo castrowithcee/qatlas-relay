@@ -2,7 +2,7 @@ Qa╔═ Actions ═════════════════════
   ║ / search…                                                                ║  
 > ║                                                                          ║  
 ──║ This screen                                                              ║──
-  ║ > s     set up server  Sets up this machine as the server of a relay, or ║  
+  ║ > u     set up server  Sets up this machine as the server of a relay, or ║  
   ║ >                      changes how it is reached.                        ║  
   ║   M     move server    Exports the server to a file, or takes it over    ║  
   ║                        from one.                                         ║  

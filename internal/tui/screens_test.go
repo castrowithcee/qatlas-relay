@@ -50,7 +50,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	of := func(t tea.Model) *model { return t.(*model) }
 	return tuitest.Start(t, m, env, tuitest.Options{
 		Mouse: func(t tea.Model) *kit.MouseMap { return of(t).mouse },
-		Keys:  func(t tea.Model) *kit.Keymap { return of(t).keys },
+		Keys:  func(t tea.Model) *kit.Keymap { return of(t).pageKeys() },
 		Hints: func(t tea.Model) []kit.Hint {
 			if part, _, _ := of(t).modal(); part != nil {
 				return part.Hints()

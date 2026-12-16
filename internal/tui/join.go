@@ -210,10 +210,10 @@ func (m *model) askMachine() {
 		Title: textCheckTitle, Question: m.text.Lookup(textCheckAsk, machine.Name),
 		Consequence: m.text.Lookup(textCheckEffect),
 		Details:     []kit.DialogLine{{Prefix: "  ", Text: machine.Code}},
-		Answers: []kit.Answer{{Action: actConfirm, Label: textCheckConfirm}, {Action: actDelete, Label: textCheckReject},
+		Answers: []kit.Answer{{Action: actConfirm, Label: textCheckConfirm}, {Action: actReject, Label: textCheckReject},
 			{Action: actBack, Label: textCheckLater}},
-		Danger: actDelete, Keys: dialogKeys(),
-	}, m.keys, m.text)
+		Danger: actReject, Keys: dialogKeys(),
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
@@ -222,7 +222,7 @@ func (m *model) askMachine() {
 }
 
 func (m *model) answerMachine(answer kit.ActionID, ok bool) tea.Cmd {
-	ops := map[kit.ActionID]control.Operation{actConfirm: control.OpConfirm, actDelete: control.OpReject}
+	ops := map[kit.ActionID]control.Operation{actConfirm: control.OpConfirm, actReject: control.OpReject}
 	if op := ops[answer]; !ok || op == "" && answer != actBack {
 		return nil
 	}

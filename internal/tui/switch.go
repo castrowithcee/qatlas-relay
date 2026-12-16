@@ -95,7 +95,7 @@ func (m *model) askSwitch() {
 		Title: title, Question: m.text.Lookup(question), Consequence: m.text.Lookup(effect),
 		Answers: []kit.Answer{{Action: actConfirm, Label: textSwitch}, {Action: actBack, Label: textCancel}},
 		Default: actBack, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

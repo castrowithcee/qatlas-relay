@@ -287,7 +287,7 @@ func (m *model) askPortClose(o ports.Port) {
 		Title: textPortClose, Question: m.text.Lookup(textPortCloseAsk, o.Address()), Consequence: m.text.Lookup(textPortCloseEffect),
 		Answers: []kit.Answer{{Action: actEnter, Label: textPortClose}, {Action: actBack, Label: textCancel}},
 		Default: actEnter, CloseOutside: actBack, Keys: dialogKeys(),
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return

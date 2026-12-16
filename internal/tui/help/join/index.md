@@ -12,7 +12,7 @@ This machine makes a key of its own, which never leaves it. It belongs to one re
 
 # When the client runs
 
-The client runs for you, without administrator rights: it starts when you sign in and ends when you sign out. Other users of this machine have clients of their own. Start or stop it with {set.client}; its key and its membership stay.
+The client runs for you, without administrator rights: it starts when you sign in and ends when you sign out. Other users of this machine have clients of their own. Start it with {start} and stop it with {stop}; its key and its membership stay.
 
 A client that runs as a service of the system also works while nobody is signed in. Switch between both with {set.mode}. This needs administrator rights; the machine stays the same one in its relay.
 
@@ -22,7 +22,7 @@ If you have other machines in the relay, the new one waits until you confirm it 
 
 - The new machine shows its code on this page.
 - Your other machines show the request on the same page. Open it with {machine.check}.
-- Compare both codes. If they are the same, confirm with {machine.confirm}. If not, or if you expect no machine, reject it with {delete}.
+- Compare both codes. If they are the same, confirm with {machine.confirm}. If not, or if you expect no machine, reject it with {reject}.
 
 # Leaving
 

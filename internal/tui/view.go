@@ -91,7 +91,8 @@ func (m *model) refresh() {
 		return
 	}
 	spec := m.frameSpec()
-	room := m.frame.Workspace(spec)
+	frame := kit.NewFrame(m.pageKeys(), m.text)
+	room := frame.Workspace(spec)
 	var inside []kit.Target
 	switch {
 	case showsUpdates(m.page):
@@ -110,7 +111,7 @@ func (m *model) refresh() {
 		p := m.shown[m.index()]
 		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.restartNote()+m.setupText()+m.joinText(), room.Width)
 	}
-	view, targets := m.frame.Render(m.styles, spec)
+	view, targets := frame.Render(m.styles, spec)
 	targets = append(targets, inside...)
 	if part, input, _ := m.modal(); part != nil {
 		view, targets = m.drawOver(part, input, spec, view)

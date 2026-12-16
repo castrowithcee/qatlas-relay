@@ -3,7 +3,7 @@ Qatlas Relay                                                              v0.1.0
 > (Status)  Shared services   Rights   Ports   Updates                          
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  The client does not answer. Start it with g.                                  
+  The client does not answer. Start it with s.                                  
                                                                                 
   Client for you: stopped                                                       
   It does not start by itself.                                                  
@@ -21,4 +21,4 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-g start at sign-in  m menu  : commands  k actions  ? help  q quit               
+s start at sign-in  m menu  : commands  k actions  ? help  q quit               

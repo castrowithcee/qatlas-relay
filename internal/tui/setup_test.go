@@ -81,7 +81,7 @@ func TestGoldenServerIsSetUpOnlyAfterTheQuestion(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		press(m, "s")
+		press(m, "u")
 		for _, r := range "relay.example" {
 			press(m, string(r))
 		}
@@ -127,7 +127,7 @@ func TestGoldenAProxyIsInstalledWhereNoneRuns(t *testing.T) {
 		if err := m.rebuildText(); err != nil {
 			t.Fatal(err)
 		}
-		press(m, "s")
+		press(m, "u")
 		for _, r := range "relay.example" {
 			press(m, string(r))
 		}
@@ -136,7 +136,7 @@ func TestGoldenAProxyIsInstalledWhereNoneRuns(t *testing.T) {
 		if enter(m) != nil || m.setup.choice == nil {
 			t.Fatal("enter chooses a proxy")
 		}
-		settle(m, press(m, "x"))
+		settle(m, press(m, "t"))
 		if len(src.applied) != 0 {
 			t.Fatalf("applied %v before the question", src.applied)
 		}
@@ -163,7 +163,7 @@ func TestGoldenAServerSwitchesItsWay(t *testing.T) {
 		m.startSetup()
 		settle(m, enter(m)) // the domain stays
 		checkGolden(t, "setup-switch."+lang.code, m)
-		settle(m, press(m, "b"))
+		settle(m, press(m, "P"))
 		checkGolden(t, "setup-direct."+lang.code, m)
 		config.Direct, config.Route = true, nil
 		infos := m.infos
@@ -182,7 +182,7 @@ func TestSetupTellsWhatToDo(t *testing.T) {
 	m := newTestModel(t)
 	refusal := &core.Error{Message: "needs rights", NextStep: "Use sudo."}
 	m.setup.src = &fakeSetup{check: refusal}
-	press(m, "s")
+	press(m, "u")
 	if m.setup.dialog() != nil || !strings.Contains(m.view, "needs rights") || !strings.Contains(m.view, "Use sudo.") {
 		t.Fatalf("the refusal is missing:\n%s", ansi.Strip(m.view))
 	}

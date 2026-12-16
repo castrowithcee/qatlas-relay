@@ -67,7 +67,7 @@ type updates struct {
 // outdated reports whether another program than the running one is installed, so only a new start helps.
 func (u *updates) outdated() bool { return u.done || u.replaced }
 
-func showsUpdates(id kit.TabID) bool { return id == "client-updates" || id == "server-updates" }
+func showsUpdates(id kit.TabID) bool { return id == pageClientUpdates || id == pageServerUpdates }
 
 // loadUpdates asks for the releases when an updates page opens for the first time.
 func (m *model) loadUpdates() tea.Cmd {
@@ -248,7 +248,7 @@ func (m *model) askUpdate(target selfupdate.Target) {
 		Answers:     []kit.Answer{{Action: actEnter, Label: textUpdatesInstall}, {Action: actBack, Label: textCancel}},
 		Default:     actEnter, CloseOutside: actBack,
 		Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown},
-	}, m.keys, m.text)
+	}, m.answerKeys(), m.text)
 	if err != nil {
 		m.fail(err)
 		return
