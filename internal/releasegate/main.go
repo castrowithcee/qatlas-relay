@@ -63,7 +63,7 @@ func runVerify(base string) error {
 	}
 	// A dry run signs with a throwaway key of its own.
 	if os.Getenv("DRY_RUN") != "true" {
-		if err := signable(len(release.TrustedKeys()), os.Getenv("HAS_SIGNING_KEY") == "true"); err != nil {
+		if err := signable(len(release.TrustedKeys())); err != nil {
 			return err
 		}
 	}

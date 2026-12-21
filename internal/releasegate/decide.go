@@ -52,7 +52,6 @@ const (
 	reasonCheckFailed  = "final-check-failed"
 	reasonNoGreen      = "no-green-commit"
 	reasonNoKey        = "no-release-key"
-	reasonNoSecret     = "no-signing-secret"
 )
 
 // refusal says why a tag must not be set: reason is one of the constants above.
@@ -78,14 +77,12 @@ type lookups struct {
 	statuses  func(commit string) ([]commitStatus, error)
 }
 
-// signable refuses a release that could not be signed. It runs before the tag is set, because a tag cannot be taken
-// back when the signing job fails afterwards.
-func signable(trustedKeys int, hasSecret bool) error {
+// signable refuses a release that no program could verify. It runs before the tag is set, because a tag cannot be
+// taken back when the release fails afterwards. Whether the signing key is set is checked by the tag job, the only
+// job before signing that runs in the environment holding it.
+func signable(trustedKeys int) error {
 	if trustedKeys == 0 {
 		return refuse(reasonNoKey, "no public key is trusted yet: add it to internal/release and .github/release-allowed-signers")
-	}
-	if !hasSecret {
-		return refuse(reasonNoSecret, "the repository secret RELEASE_SIGNING_KEY is not set")
 	}
 	return nil
 }

@@ -57,7 +57,6 @@ jobs:
           VERSION: ${{ inputs.version }}
           COMMIT: ${{ inputs.commit }}
           DRY_RUN: ${{ inputs.dry_run }}
-          HAS_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY != '' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: go run ./internal/releasegate verify
       # The step names of a job can be read where the text of the annotation cannot, so the failing step
@@ -92,9 +91,6 @@ jobs:
       - name: "Refused: no public release key is trusted yet"
         if: failure() && steps.verify.outputs.reason == 'no-release-key'
         run: exit 1
-      - name: "Refused: the secret RELEASE_SIGNING_KEY is not set"
-        if: failure() && steps.verify.outputs.reason == 'no-signing-secret'
-        run: exit 1
       - name: "Refused: the tag, the commits or the checks could not be read"
         if: failure() && steps.verify.outputs.reason == 'unreadable'
         run: exit 1
@@ -105,9 +101,17 @@ jobs:
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The signing key is a secret of this environment, so only a job in it can tell whether the key is set.
+    environment: release
     permissions:
       contents: write
     steps:
+      # The value never reaches the step, only whether it is empty. A tag cannot be taken back, so a release that
+      # could not be signed stops here.
+      - name: "Refused if the environment release has no secret RELEASE_SIGNING_KEY"
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY != '' }}
+        run: '[ "$HAS_SIGNING_KEY" = true ] || { echo "::error::the environment release has no secret RELEASE_SIGNING_KEY"; exit 1; }'
       # Creating the ref fails if the tag appeared since the verification, so a tag is never moved.
       - name: Create the tag on the verified commit
         env:
