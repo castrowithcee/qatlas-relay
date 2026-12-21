@@ -176,11 +176,29 @@ func TestVerifyRefusesWhenStateCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestSignableNeedsKeyAndSecret(t *testing.T) {
-	wantRefusal(t, signable(0, true), reasonNoKey, "no public key")
-	wantRefusal(t, signable(1, false), reasonNoSecret, "RELEASE_SIGNING_KEY")
-	if err := signable(1, true); err != nil {
+func TestSignableNeedsKey(t *testing.T) {
+	wantRefusal(t, signable(0), reasonNoKey, "no public key")
+	if err := signable(1); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The signing key is an environment secret: only a job in the environment sees it, and it must be checked before the
+// tag is created.
+func TestTagJobChecksSigningKeyInEnvironment(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "release.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, job, ok := strings.Cut(string(data), "\n  tag:\n")
+	if !ok {
+		t.Fatal("release.yml has no job tag")
+	}
+	job, _, _ = strings.Cut(job, "\n\n  ")
+	check := strings.Index(job, "HAS_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY != '' }}")
+	create := strings.Index(job, "git/refs")
+	if !strings.Contains(job, "\n    environment: release\n") || check < 0 || create < 0 || check > create {
+		t.Errorf("job tag must run in the environment release and check RELEASE_SIGNING_KEY before creating the tag:\n%s", job)
 	}
 }
 
@@ -191,7 +209,7 @@ func TestWorkflowNamesEveryReason(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, reason := range []string{reasonVersion, reasonRef, reasonTagExists, reasonUnreadable, reasonBadCommit, reasonNotOnMain,
-		reasonNoCheck, reasonCheckRunning, reasonCheckFailed, reasonNoGreen, reasonNoKey, reasonNoSecret} {
+		reasonNoCheck, reasonCheckRunning, reasonCheckFailed, reasonNoGreen, reasonNoKey} {
 		if !strings.Contains(string(data), "steps.verify.outputs.reason == '"+reason+"'") {
 			t.Errorf("release.yml has no step for reason %q", reason)
 		}
