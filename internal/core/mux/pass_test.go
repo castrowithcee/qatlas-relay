@@ -27,7 +27,7 @@ func newWay(t *testing.T, window int) *way {
 	w.targetSession, w.toTarget = pair(t, Config{}, Config{Window: window})
 	w.caller, w.callerAtServer = open(t, w.callerSession, w.fromCaller, protocol.KindTCP)
 	w.atServerTo, w.target = open(t, w.toTarget, w.targetSession, protocol.KindTCP)
-	go func() { Pass(w.callerAtServer, w.atServerTo, &w.count); close(w.passed) }()
+	go func() { Pass(w.callerAtServer, w.atServerTo, &w.count, nil); close(w.passed) }()
 	return w
 }
 

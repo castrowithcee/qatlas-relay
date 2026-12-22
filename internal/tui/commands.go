@@ -30,6 +30,8 @@ var deeds = []deed{
 	{"set up server", actServer, textExplainServer, textIdleServer},
 	{"move server", actMove, textExplainMove, textIdleServer},
 	{"switch operator", actOperator, textExplainOperator, textIdleOperator},
+	{"limit member", actLimit, textExplainLimit, textIdleLimit},
+	{"limit all members", actLimitAll, textExplainLimitAll, textIdleLimitAll},
 	{"switch updates", actAuto, textExplainAuto, textIdleAuto},
 	{"update", actUpdate, kit.TextExplainUpdate, ""},
 	{"help", actHelp, kit.TextExplainHelp, ""},

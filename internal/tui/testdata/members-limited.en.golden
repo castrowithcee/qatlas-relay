@@ -1,0 +1,24 @@
+Qatlas Relay                                                              v0.1.0
+  [▤ Server]  ✲ Settings                                                        
+  (Members)  Invitations   Groups   Connections   Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  The members of this relay and their machines. People compare the codes to be  
+  sure whom they deal with. See who may reach what with enter.                  
+                                                                                
+    PERSON  MACHINE  STATE      LIMIT          CODE                             
+    ────────────────────────────────────────────────────────────────────────    
+  > Ada     laptop   connected  2.0 MiB/s, 3×  AAAAA-BBBBB-CCCCC-DDDDD-EEEEE    
+    Ada     phone    waiting    2.0 MiB/s, 3×  FFFFF-GGGGG-HHHHH-IIIII-JJJJJ    
+    Bob     tower    away                      KKKKK-LLLLL-MMMMM-NNNNN-OOOOO    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n invite  enter Rights  d remove  o operator  l limit  k actions  ? help  q quit

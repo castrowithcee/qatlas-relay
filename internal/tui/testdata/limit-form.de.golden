@@ -1,0 +1,24 @@
+Qatlas R╔═ Grenze eines Mitglieds ═════════════════════════════════════╗  v0.1.0
+  [▤ Ser║                ╭───────────────────────────────────────────╮ ║        
+  (Mitgl║   Person       │ Ada                                       │ ║ates    
+────────║                ╰───────────────────────────────────────────╯ ║────────
+        ║                ╔═══════════════════════════════════════════╗ ║        
+  Die Mi║ > Tempo        ║ Vorgabe (2.0 MiB/s)                     ▾ ║ ║en      
+  sicher║                ╚═══════════════════════════════════════════╝ ║ mit    
+  enter.║                Auf allen Rechnern zusammen, in beide         ║        
+        ║                Richtungen.                                   ║        
+    PERS║                ╭───────────────────────────────────────────╮ ║        
+    ────║   Je Sekunde   │ leer                                      │ ║────    
+  > Ada ║                ╰───────────────────────────────────────────╯ ║EEEE    
+    Ada ║                ╭───────────────────────────────────────────╮ ║JJJJ    
+    Bob ║   Verbindungen │ ein Wert                                ▾ │ ║OOOO    
+        ║                ╰───────────────────────────────────────────╯ ║        
+        ║                ╭───────────────────────────────────────────╮ ║        
+        ║   Höchstens    │ 3                                         │ ║        
+        ║                ╰───────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
+        ║                                                              ║        
+        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+n Einladen  enter Rechte  d Entfernen  k Aktionen  ? Hilfe  q Beenden           

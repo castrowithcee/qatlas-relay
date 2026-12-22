@@ -25,13 +25,15 @@ func (s *Server) passStreams(p *peer) {
 				stream.Reset(code)
 				return
 			}
-			// A check is no connection to show, and its deadline keeps it from holding up an update.
+			defer f.release()
+			// A check is no connection to show, but it counts for the limits, or data could get around them on its stream.
+			// Its deadline keeps it from holding up an update.
 			if stream.Kind() == protocol.KindCheck {
 				defer time.AfterFunc(protocol.CheckTimeout, func() { stream.Reset(protocol.CodeTimeout) }).Stop()
 			} else {
 				defer s.track(f)()
 			}
-			mux.Pass(stream, onward, &f.count)
+			mux.Pass(stream, onward, &f.count, f.pace)
 		})
 	}
 }
@@ -65,11 +67,16 @@ func (s *Server) onward(p *peer, stream *mux.Stream) (*mux.Stream, *flow, protoc
 	if err != nil {
 		return nil, nil, protocol.CodeInternal
 	}
+	pace, release, code := s.admit(context.Background(), p.member)
+	if code != 0 {
+		return nil, nil, code
+	}
 	onward, err := target.session.Open(stream.Kind(), body)
 	if err != nil {
+		release()
 		return nil, nil, protocol.CodeOffline // the connection ends, or the server does
 	}
-	return onward, &flow{from: p.party, to: target.party, service: request.Service}, 0
+	return onward, &flow{from: p.party, to: target.party, service: request.Service, pace: pace, release: release}, 0
 }
 
 // mayReach reports whether a right lets the machine caller reach a service that the machine target shares now.

@@ -3,6 +3,7 @@ package client_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -187,5 +188,21 @@ func TestCheckEndsWithoutAnAnswer(t *testing.T) {
 	cancel()
 	if _, err := bob.Check(ctx, echo); !errors.Is(err, context.Canceled) {
 		t.Errorf("got %v", err)
+	}
+}
+
+// A check counts for the limit of connections, or its stream would be a way around it.
+func TestCheckCountsForTheLimit(t *testing.T) {
+	_, s := inviting(t)
+	ada, bob, _ := sharing(t, s)
+	testwait.Until(t, wait, "the trial connections to go", func() bool { return len(s.Live().Connections) == 0 })
+	limit(t, s, "", "", "1")
+	held := bob.mustReach(ada, "echo")
+	defer held.Close()
+	wantEcho(t, held, "hello")
+	_, err := bob.Check(t.Context(), echo)
+	wantCode(t, err, output.CodeUnreachable)
+	if !strings.Contains(err.Error(), "limit of connections") {
+		t.Fatalf("got %v", err)
 	}
 }

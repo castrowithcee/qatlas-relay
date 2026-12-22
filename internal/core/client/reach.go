@@ -63,6 +63,9 @@ func unreached(err error) error {
 	case cut.Code == protocol.CodeOffline:
 		return &core.Error{Code: output.CodeUnreachable, Message: "the machine with the service is not connected to the relay",
 			NextStep: "Try again when it is."}
+	case cut.Code == protocol.CodeTooManyStreams:
+		return &core.Error{Code: output.CodeUnreachable, Message: "the limit of connections at the same time is reached, yours at the relay or that of a machine",
+			NextStep: "End one of them, or ask the operator of the relay."}
 	}
 	return &core.Error{Code: output.CodeUnreachable, Message: "the service cannot be reached: " + cut.Code.String(), NextStep: "Try again later."}
 }

@@ -56,6 +56,8 @@ const (
 	actConfirm  kit.ActionID = "machine.confirm"
 	actOperator kit.ActionID = "member.operator"
 	actMove     kit.ActionID = "server.move"
+	actLimit    kit.ActionID = "member.limit"
+	actLimitAll kit.ActionID = "member.limit.all"
 	// actCopyWindows copies the command for PowerShell, actCopy the one for the other systems.
 	actCopyWindows kit.ActionID = "copy.windows"
 )
@@ -77,6 +79,7 @@ func actionPages() map[kit.ActionID][]string {
 		actTest:  {string(pageShares), string(pageRights), string(pagePorts)},
 		actStart: {string(pageStatus)}, actStop: {string(pageStatus)}, actSwitch: {string(pageStatus)}, actLeave: {string(pageStatus)},
 		actCheck: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
+		actLimit: {string(pageMembers)}, actLimitAll: {string(pageMembers)},
 
 		actConfirm: {dialogPage}, actReject: {dialogPage}, actProxy: {dialogPage}, actCaddy: {dialogPage}, actTraefik: {dialogPage},
 		actDirect: {dialogPage}, actCopyWindows: {dialogPage},
@@ -149,6 +152,8 @@ func keyTable() []kit.Action {
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, textExplainConfirm, "y"),
 		act(actMove, kit.LevelLetter, textMoveTitle, textExplainMove, "M"),
 		act(actOperator, kit.LevelLetter, textOperatorTitle, textExplainOperator, "o"),
+		act(actLimit, kit.LevelLetter, textLimitSet, textExplainLimit, "l"),
+		act(actLimitAll, kit.LevelLetter, textLimitSetAll, textExplainLimitAll, "L"),
 		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, textExplainCopyWindows, "w"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, textExplainOutline, "o"),
 	)

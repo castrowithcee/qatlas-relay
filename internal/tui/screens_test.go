@@ -166,6 +166,7 @@ func openWindows() []openWindow {
 		{winInviteWithdraw, server, pageInvites, []string{"n", "E", "v", "e", "f2", "esc", "d"}},
 		{winMemberRemove, server, pageMembers, []string{"d"}}, {winMemberRightEnd, server, pageMembers, []string{"enter", "d"}},
 		{winOperator, server, pageMembers, []string{"o"}},
+		{winLimit, server, pageMembers, []string{"l"}}, {winLimitAll, server, pageMembers, []string{"L"}},
 		{winGroup, server, pageGroups, []string{"n"}}, {winGroupRemove, server, pageGroups, []string{"d"}},
 	}
 }

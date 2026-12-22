@@ -14,10 +14,10 @@ Qatlas Relay                                                              v0.1.0
   ║ • Invite a person, or another machine of one, with n.                    ║  
   ║ • Remove the marked machine or its person with d.                        ║  
   ║ • Say with o whether the person of the marked machine is the operator.   ║  
+  ║ • Limit the speed and the connections of the marked person with l, or of ║  
+  ║   everybody with L.                                                      ║  
   ║ • Open the rights of all members with enter.                             ║  
-  ║ • Read the list again with R.                                            ║  
-  ║                                                                          ║  
-  ║ lines 1-17 of 21                                                         ║  
+  ║ lines 1-17 of 23                                                         ║  
   ║                                                                          ║  
   ║ o overview  / search  ←/→ topic  ↑/↓ scroll  esc/? close                 ║  
   ╚══════════════════════════════════════════════════════════════════════════╝  
