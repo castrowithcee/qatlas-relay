@@ -61,8 +61,8 @@ type sharesPage struct {
 	old  string // the name of the share the form changes; empty for a new one
 	busy bool   // a change is on its way
 
-	ask    *dialogWindow
-	remove shares.Share
+	ask   *dialogWindow // a question about the share in asked: whether to remove it or to share it at all
+	asked shares.Share
 }
 
 // managedClient is the client the person manages here: the first that answers them.
@@ -123,7 +123,10 @@ func (m *model) handleShares(msg tea.Msg) {
 		}
 	case shareChangedMsg:
 		p.busy, p.read = false, false
+		refused, _ := errors.AsType[*core.Error](msg.err)
 		switch {
+		case refused != nil && refused.Reason == string(shares.Powerful):
+			m.askPowerful(msg.share)
 		case msg.err == nil:
 			p.form = nil
 			p.items = append(p.items, msg.share) // marks it; the list that follows replaces the items
@@ -234,16 +237,29 @@ func (m *model) changeShare(op control.Operation, s shares.Share) tea.Cmd {
 	return func() tea.Msg { return shareChangedMsg{s, src.Change(context.Background(), mode, op, s)} }
 }
 
+// shareProblems are the refusals that the form words itself, with the field each is about. The client's answer names
+// its reason as well as the check here.
+var shareProblems = map[shares.Reason]struct {
+	field kit.FieldID
+	cause kit.TextID
+}{
+	shares.BadName:     {fieldName, textShareBadName},
+	shares.BadTarget:   {fieldTarget, textShareBadTarget},
+	shares.Elsewhere:   {fieldTarget, textShareElsewhere},
+	shares.NotAbsolute: {fieldTarget, textShareNotAbsolute},
+	shares.NoSockets:   {fieldTarget, textShareNoSockets},
+	shares.Missing:     {fieldTarget, textShareMissing},
+	shares.NotSocket:   {fieldTarget, textShareNotSocket},
+	shares.Denied:      {fieldTarget, textShareDenied},
+	shares.Unanswered:  {fieldTarget, textShareUnanswered},
+	shares.OtherOwner:  {fieldTarget, textShareOtherOwner},
+}
+
 // shareProblem words a refusal and names the field it is about, whose hint then says what to enter.
 func (m *model) shareProblem(err error) kit.FormProblem {
-	if i, ok := errors.AsType[*shares.Invalid](err); ok {
-		switch i.Reason {
-		case shares.BadName:
-			return kit.FormProblem{Field: fieldName, Cause: m.text.Lookup(textShareBadName)}
-		case shares.BadTarget:
-			return kit.FormProblem{Field: fieldTarget, Cause: m.text.Lookup(textShareBadTarget)}
-		case shares.Elsewhere:
-			return kit.FormProblem{Field: fieldTarget, Cause: m.text.Lookup(textShareElsewhere)}
+	if e, ok := errors.AsType[*core.Error](err); ok {
+		if p, ok := shareProblems[shares.Reason(e.Reason)]; ok {
+			return kit.FormProblem{Field: p.field, Cause: m.text.Lookup(p.cause)}
 		}
 	}
 	return problemOf(err)
@@ -258,30 +274,58 @@ func problemOf(err error) kit.FormProblem {
 }
 
 func (m *model) askRemoval(s shares.Share) {
-	ask, err := m.newDialog(winShareRemove, kit.DialogSpec{
+	m.askShare(winShareRemove, s, kit.DialogSpec{
 		Title:       textShareRemoveTitle,
 		Question:    m.text.Lookup(textShareRemoveAsk, s.Name),
 		Consequence: m.text.Lookup(textShareRemoveEffect),
 		Answers:     []kit.Answer{{Action: actEnter, Label: textShareRemove}, {Action: actBack, Label: textCancel}},
-		Default:     actEnter, CloseOutside: actBack,
-		Keys: kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown},
+		Default:     actEnter,
+		Keys:        kit.DialogKeys{Enter: actEnter, Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown},
 	})
+}
+
+// askPowerful asks over the form before a socket is shared that gives practically root.
+func (m *model) askPowerful(s shares.Share) {
+	m.askShare(winShareConfirm, s, kit.DialogSpec{
+		Title:       textSharePowerfulTitle,
+		Question:    m.text.Lookup(textSharePowerfulAsk, s.Target),
+		Consequence: m.text.Lookup(textSharePowerfulEffect),
+		Answers:     []kit.Answer{{Action: actConfirm, Label: textSharePowerful}, {Action: actBack, Label: textCancel}},
+		Default:     actBack,
+		Keys:        dialogKeys(),
+	})
+}
+
+func (m *model) askShare(id windowID, s shares.Share, spec kit.DialogSpec) {
+	spec.CloseOutside = actBack
+	ask, err := m.newDialog(id, spec)
 	if err != nil {
 		m.fail(err)
 		return
 	}
-	m.shares.ask, m.shares.remove = ask, s
+	m.shares.ask, m.shares.asked = ask, s
 }
 
-func (m *model) answerRemoval(answer kit.ActionID, ok bool) tea.Cmd {
-	if !ok || answer != actEnter && answer != actBack {
+func (m *model) answerShare(answer kit.ActionID, ok bool) tea.Cmd {
+	if !ok || answer != actEnter && answer != actConfirm && answer != actBack {
 		return nil
 	}
-	m.shares.ask = nil
-	if answer == actBack {
+	p := &m.shares
+	id := p.ask.window()
+	p.ask = nil
+	switch {
+	case answer == actBack:
 		return nil
+	case id == winShareRemove:
+		return m.changeShare(control.OpRemoveShare, p.asked)
 	}
-	return m.changeShare(control.OpRemoveShare, m.shares.remove)
+	s := p.asked
+	s.Confirmed = true
+	op := control.OpAddShare
+	if p.old != "" {
+		op = control.OpChangeShare
+	}
+	return m.changeShare(op, s)
 }
 
 // sharesHints are the keys of the page for the footer.

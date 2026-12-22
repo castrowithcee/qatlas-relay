@@ -88,7 +88,7 @@ func newTarget(t *testing.T) *target {
 
 func (x *target) share(name, address string) {
 	x.t.Helper()
-	if _, err := Add(x.t.Context(), x.host.Store, Share{name, address}); err != nil {
+	if _, err := Add(x.t.Context(), x.host.Store, Share{Name: name, Target: address}); err != nil {
 		x.t.Fatal(err)
 	}
 }
@@ -231,7 +231,7 @@ func TestUnreachableServices(t *testing.T) {
 	x.wantRefused("stopped", protocol.CodeUnreachable)
 
 	// An address this machine had when the service was shared and has lost since.
-	if _, err := x.host.Store.SQL().Exec("INSERT INTO shares VALUES ('moved', '192.0.2.1:22')"); err != nil {
+	if _, err := x.host.Store.SQL().Exec("INSERT INTO shares (name, target) VALUES ('moved', '192.0.2.1:22')"); err != nil {
 		t.Fatal(err)
 	}
 	x.wantRefused("moved", protocol.CodeUnreachable)

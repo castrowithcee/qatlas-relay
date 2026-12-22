@@ -187,7 +187,7 @@ func redeem(ctx context.Context, relay Relay, key protocol.PrivateKey, secret pr
 func login(ctx context.Context, relay Relay, key protocol.PrivateKey, release string) (joined Joined, member protocol.MemberID, err error) {
 	joined = Joined{Address: relay.Address, Code: key.Public().Machine().SecurityCode()}
 	err = visit(ctx, relay, key, release, protocol.IntentLogin, func(session *mux.Session) error {
-		g, err := greet(session, key.Public())
+		g, err := greet(session, key.Public(), 1) // only the machines matter here
 		joined.Unconfirmed = !g.person.confirmed()
 		if !joined.Unconfirmed {
 			member = g.person.id

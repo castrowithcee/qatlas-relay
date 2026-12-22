@@ -23,6 +23,7 @@ var (
 type peer struct {
 	id      protocol.MachineID
 	member  protocol.MemberID
+	version protocol.Version
 	session *mux.Session
 	party   Party     // as the names were when it connected
 	since   time.Time // when it connected
