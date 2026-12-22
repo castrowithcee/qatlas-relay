@@ -108,8 +108,8 @@ enforcing || die "SELinux of the machine does not enforce"
 # Caddy comes from EPEL. It needs semanage before its installation to label /usr/bin/caddy as httpd_exec_t. Its package
 # also lets the web servers connect anywhere, which a RHEL system does not do by default, so that is taken back.
 vm 'set -e
-sudo dnf install -y -q diffutils findutils firewalld gzip hostname iproute nginx policycoreutils \
-	policycoreutils-python-utils procps-ng tar util-linux epel-release
+sudo dnf install -y -q diffutils findutils firewalld gzip hostname iproute nginx openssl \
+	policycoreutils policycoreutils-python-utils procps-ng tar util-linux /usr/bin/script epel-release
 sudo dnf install -y -q caddy
 sudo setsebool -P httpd_can_network_connect off
 sudo systemctl enable --quiet --now firewalld
