@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -83,11 +84,14 @@ type Host struct {
 	// Releases is where Traefik publishes its program, and HTTP fetches it.
 	Releases string
 	HTTP     *http.Client
+	// Arch is the architecture of the machine as Go names it.
+	Arch string
 }
 
 // ThisHost is the machine qrelay runs on.
 func ThisHost() Host {
-	return Host{Run: run, Processes: processes, Cgroup: cgroupOf, Releases: traefikReleases, HTTP: &http.Client{Timeout: 15 * time.Minute}}
+	return Host{Run: run, Processes: processes, Cgroup: cgroupOf, Releases: traefikReleases, HTTP: &http.Client{Timeout: 15 * time.Minute},
+		Arch: runtime.GOARCH}
 }
 
 func (h Host) path(p string) string { return filepath.Join(h.Root, p) }
