@@ -17,6 +17,7 @@ type way struct {
 	toTarget, targetSession    *Session
 	passed                     chan struct{}
 	callerAtServer, atServerTo *Stream
+	count                      Count
 }
 
 func newWay(t *testing.T, window int) *way {
@@ -26,7 +27,7 @@ func newWay(t *testing.T, window int) *way {
 	w.targetSession, w.toTarget = pair(t, Config{}, Config{Window: window})
 	w.caller, w.callerAtServer = open(t, w.callerSession, w.fromCaller, protocol.KindTCP)
 	w.atServerTo, w.target = open(t, w.toTarget, w.targetSession, protocol.KindTCP)
-	go func() { Pass(w.callerAtServer, w.atServerTo); close(w.passed) }()
+	go func() { Pass(w.callerAtServer, w.atServerTo, &w.count); close(w.passed) }()
 	return w
 }
 
@@ -42,6 +43,9 @@ func TestPassCarriesBothDirections(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.wantPassed(t)
+	if sent, received := w.count.Sent.Load(), w.count.Received.Load(); sent != 3*DefaultWindow || received != 3*DefaultWindow {
+		t.Fatalf("counted %d and %d", sent, received)
+	}
 }
 
 func TestPassKeepsAHalfOpenStream(t *testing.T) {
@@ -62,6 +66,9 @@ func TestPassKeepsAHalfOpenStream(t *testing.T) {
 		t.Fatalf("got %q, err %v", got, err)
 	}
 	w.wantPassed(t)
+	if sent, received := w.count.Sent.Load(), w.count.Received.Load(); sent != 0 || received != 4 {
+		t.Fatalf("counted %d and %d", sent, received)
+	}
 }
 
 func TestPassTellsTheOtherSideOfACut(t *testing.T) {

@@ -1,0 +1,24 @@
+Qatlas Relay                                                                                  v0.1.0
+  [▤ Server]  ✲ Einstellungen                                                                       
+   Mitglieder   Einladungen   Gruppen  (Verbindungen)  Betriebsart   Updates                        
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Wer mit dem Server verbunden ist und welche Verbindungen über ihn laufen. Was sie übertragen,     
+  sieht er nie.                                                                                     
+                                                                                                    
+  Verbundene Rechner                                                                                
+    PERSON  RECHNER  SEIT                                                                           
+    ──────────────────────                                                                          
+  > Ada     laptop   01-02                                                                          
+    Bob     tower    01-02                                                                          
+                                                                                                    
+  Laufende Verbindungen                                                                             
+    VON         ZU         DIENST  GESENDET         EMPFANGEN           SEIT                        
+    ─────────────────────────────────────────────────────────────────────────                       
+    Ada/laptop  Bob/tower  ssh     2.0 KiB, 12 B/s  3.0 MiB, 4.0 KiB/s  01-02                       
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+R Neu laden  m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden                    ←/→ Seite wechseln

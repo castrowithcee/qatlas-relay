@@ -65,6 +65,7 @@ func TestInviteAndJoin(t *testing.T) {
 		return code == 0
 	})
 	says("no members yet", "member", "list")
+	wantNobodyConnected(t)
 	says("No invitation is open", "invite", "list")
 
 	_, out, _ := run(t, "invite", "add", "Bob")

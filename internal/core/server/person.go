@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/link"
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
@@ -23,6 +24,8 @@ type peer struct {
 	id      protocol.MachineID
 	member  protocol.MemberID
 	session *mux.Session
+	party   Party     // as the names were when it connected
+	since   time.Time // when it connected
 	control *link.Control
 	welcome protocol.Welcome   // without the person of the operator
 	changed chan struct{}      // holds an entry while the client may not know the latest

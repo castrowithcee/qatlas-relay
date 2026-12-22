@@ -1,0 +1,24 @@
+Qatlas Relay                                                                                  v0.1.0
+  [▤ Server]  ✲ Settings                                                                            
+   Members   Invitations   Groups  (Connections)  Operation   Updates                               
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+  Who is connected to the server and which connections run through it. It never sees what they      
+  carry.                                                                                            
+                                                                                                    
+  Connected machines                                                                                
+    PERSON  MACHINE  SINCE                                                                          
+    ──────────────────────                                                                          
+  > Ada     laptop   01-02                                                                          
+    Bob     tower    01-02                                                                          
+                                                                                                    
+  Running connections                                                                               
+    FROM        TO         SERVICE  SENT             RECEIVED            SINCE                      
+    ──────────────────────────────────────────────────────────────────────────                      
+    Ada/laptop  Bob/tower  ssh      2.0 KiB, 12 B/s  3.0 MiB, 4.0 KiB/s  01-02                      
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+R reload  m menu  : commands  k actions  ? help  q quit                              ←/→ change page

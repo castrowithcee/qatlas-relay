@@ -1,9 +1,11 @@
 ---
 title: Verbindungen
-keywords: [Verbindungen, Mitglieder, Inhalt]
+keywords: [Verbindungen, Rechner, Dienste, Datenmenge, Inhalt]
 ---
-Diese Seite wird zeigen, wer gerade mit wem verbunden ist. Noch zeigt sie nichts.
+Diese Seite zeigt, was gerade über den Server läuft, und aktualisiert sich selbst.
 
-Der Inhalt einer Verbindung wird hier nie stehen: Die Rechner verschlüsseln ihn untereinander, und der Server gibt ihn nur weiter.
+**Verbundene Rechner** nennt, wessen Rechner verbunden ist und seit wann.
 
-Welche Rechner gerade mit dem Relay verbunden sind, siehst du auf der Seite der Mitglieder.
+**Laufende Verbindungen** nennt jede Verbindung zu einem Dienst: von wem zu wem, welcher Dienst, wie viel in jede Richtung ging, mit der aktuellen Rate, und seit wann. „Gesendet“ geht zum Dienst, „empfangen“ kommt von ihm. Ein Klick in eine Liste lässt dich darin blättern.
+
+Der Inhalt einer Verbindung steht hier nie: Die Rechner verschlüsseln ihn untereinander, und der Server gibt ihn nur weiter. Er zählt die verschlüsselten Bytes und speichert nichts davon.
