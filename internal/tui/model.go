@@ -238,10 +238,10 @@ func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.
 	switch {
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
+	case m.shares.ask != nil:
+		return m.shares.ask, m.shares.ask.Input(), m.answerShare
 	case m.shares.form != nil:
 		return m.shares.form, m.shares.form.Input(), m.answerForm
-	case m.shares.ask != nil:
-		return m.shares.ask, m.shares.ask.Input(), m.answerRemoval
 	case m.join.form != nil:
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:

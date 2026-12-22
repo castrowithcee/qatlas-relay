@@ -9,6 +9,7 @@ shares: harness
 relay: shares
 ssh: relay
 ports: relay
+shares-release: ports
 leave: shares
 join: harness
 move: connect
