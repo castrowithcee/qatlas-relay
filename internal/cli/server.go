@@ -48,6 +48,12 @@ its configuration before it loads it; if it refuses, everything is as before.
 The relay listens only on this machine, at an address the proxy reaches. The
 command ends with a test connection through the proxy.
 
+On RHEL 9 and 10 and related systems with SELinux enforcing, a proxy may not
+connect to the relay. qrelay then turns httpd_can_network_connect on and turns it
+off again when the server is removed or takes port 443, but only if it turned it
+on itself. Where firewalld closes port 80 or 443 there, the command tells how to
+open it; qrelay never changes the firewall.
+
 Where no reverse proxy runs, --install brings one on Debian and Ubuntu: Caddy from
 the package source of its vendor, which the system keeps up to date, or the newest
 Traefik 3 from the releases of its vendor, which you update yourself. It gets the

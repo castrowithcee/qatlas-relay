@@ -30,6 +30,8 @@ type Config struct {
 	Route *proxy.Record `json:"route,omitempty"`
 	// Parked is the way through the proxy that lost port 443, kept to switch back.
 	Parked *Parked `json:"parked,omitempty"`
+	// ConnectAllowed says that the setup turned on the SELinux switch that lets the proxy reach the relay.
+	ConnectAllowed bool `json:"selinux_connect,omitempty"`
 }
 
 // Parked is a stopped proxy whose route to the relay is still in place, with the part of the configuration for it.
@@ -41,6 +43,8 @@ type Parked struct {
 	// Entry is the address on which the proxy takes HTTPS connections.
 	Entry string       `json:"entry"`
 	Route proxy.Record `json:"route"`
+	// Confined says that SELinux held the proxy as a web server, which it needs the switch for.
+	Confined bool `json:"confined,omitempty"`
 }
 
 // configFormat is the version of the file. A newer one is not read.

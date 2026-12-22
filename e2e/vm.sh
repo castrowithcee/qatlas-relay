@@ -112,7 +112,9 @@ sudo dnf install -y -q diffutils findutils firewalld gzip hostname iproute nginx
 	policycoreutils-python-utils procps-ng tar util-linux epel-release
 sudo dnf install -y -q caddy
 sudo setsebool -P httpd_can_network_connect off
-sudo systemctl enable --quiet --now firewalld' </dev/null || die "cannot install the packages"
+sudo systemctl enable --quiet --now firewalld
+sudo firewall-cmd --quiet --permanent --add-service=http --add-service=https
+sudo firewall-cmd --quiet --reload' </dev/null || die "cannot install the packages"
 
 # The toolchain, the modules and the source go in, so the sections need no network.
 (cd "$root" && go mod download)

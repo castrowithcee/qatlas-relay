@@ -52,6 +52,8 @@ type Plan struct {
 	// there is.
 	Import   *server.Backup
 	Replaces bool
+	// Allows turns the SELinux switch on that lets the proxy reach the relay, and Revokes turns it off again.
+	Allows, Revokes bool
 
 	old   server.Config
 	route proxy.Route
@@ -135,6 +137,7 @@ func (m machine) prepare(ctx context.Context, r Request) (Plan, error) {
 	if err := m.choose(ctx, r, &p); err != nil {
 		return Plan{}, err
 	}
+	m.planSELinux(ctx, &p)
 	return p, nil
 }
 
@@ -256,7 +259,9 @@ func (m machine) carryOut(ctx context.Context, p Plan, done *proxy.Steps) (Resul
 	if out.Warning, err = m.checkWay(ctx, p, key); err != nil {
 		return Result{}, err
 	}
-	out.Warning = strings.TrimSpace(out.Warning + " " + m.dropRoutes(ctx, p.old, p.Config))
+	for _, more := range []string{m.dropRoutes(ctx, p.old, p.Config), m.firewallHint(ctx, p)} {
+		out.Warning = strings.TrimSpace(out.Warning + " " + more)
+	}
 	return out, nil
 }
 
@@ -408,11 +413,14 @@ func (m machine) removeAll(ctx context.Context) (string, error) {
 	if config.Direct && config.Parked != nil {
 		return m.removeDirect(ctx, config)
 	}
-	if left := routes(config); len(left) > 0 {
+	if left := routes(config); len(left) > 0 || config.ConnectAllowed {
 		for _, r := range left {
 			if err := m.proxies.Remove(ctx, r); err != nil {
 				return "", err
 			}
+		}
+		if err := m.takeBack(ctx, &config); err != nil {
+			return "", err
 		}
 		// A later attempt must not look for the routes again.
 		config.Route, config.Parked = nil, nil
@@ -444,6 +452,9 @@ func (m machine) removeDirect(ctx context.Context, config server.Config) (string
 			NextStep: "Fix the cause, then repeat the command. It also takes the route to the relay out of the proxy."}
 	}
 	if err := m.proxies.Remove(ctx, config.Parked.Route); err != nil {
+		return "", err
+	}
+	if err := m.takeBack(ctx, &config); err != nil {
 		return "", err
 	}
 	return dir, server.RemoveConfig(state.ModeSystem)
