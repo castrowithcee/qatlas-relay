@@ -69,7 +69,7 @@ func actionPages() map[kit.ActionID][]string {
 	role := []string{string(startPage), string(pageStatus), string(pageOperation)}
 	updates := []string{string(pageClientUpdates), string(pageServerUpdates)}
 	return map[kit.ActionID][]string{
-		actNew: lists, actDelete: append(slices.Clone(lists), dialogPage), actReload: append(slices.Clone(lists), updates...),
+		actNew: lists, actDelete: append(slices.Clone(lists), dialogPage), actReload: append(append(slices.Clone(lists), updates...), string(pageConnections)),
 		actEdit: {string(pageRights)}, actCopy: {string(pageRights), dialogPage},
 
 		actJoin: role, actServer: role, actMove: role,

@@ -31,7 +31,8 @@ their machines without seeing any content. Only Linux is supported.
 "qrelay service remove server" removes it with its route. To move it to another
 machine, use "qrelay server export" here and "qrelay server import" there.`,
 	}
-	cmd.AddCommand(newServerSetupCommand(program), newServerExportCommand(program), newServerImportCommand(program))
+	cmd.AddCommand(newServerSetupCommand(program), newServerExportCommand(program), newServerImportCommand(program),
+		newServerConnectionsCommand(program))
 	return cmd
 }
 

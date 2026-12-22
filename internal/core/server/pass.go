@@ -19,47 +19,48 @@ func (s *Server) passStreams(p *peer) {
 			return
 		}
 		open.Go(func() {
-			onward, code := s.onward(p, stream)
+			onward, f, code := s.onward(p, stream)
 			if code != 0 {
 				stream.Reset(code)
 				return
 			}
-			mux.Pass(stream, onward)
+			defer s.track(f)()
+			mux.Pass(stream, onward, &f.count)
 		})
 	}
 }
 
-// onward opens the way from the server to the service that stream of p asks for, or returns the code of the refusal.
-// Only whoever has a right learns whether the machine is there.
-func (s *Server) onward(p *peer, stream *mux.Stream) (*mux.Stream, protocol.Code) {
+// onward opens the way from the server to the service that stream of p asks for and says who it connects, or returns
+// the code of the refusal. Only whoever has a right learns whether the machine is there.
+func (s *Server) onward(p *peer, stream *mux.Stream) (*mux.Stream, *flow, protocol.Code) {
 	m, err := protocol.Decode(stream.Body())
 	request, ok := m.(*protocol.OpenService)
 	if err != nil || !ok {
-		return nil, protocol.CodeProtocol
+		return nil, nil, protocol.CodeProtocol
 	}
 	allowed, err := mayReach(context.Background(), s.store, p.id, request.Target, request.Service)
 	switch {
 	case err != nil:
-		return nil, protocol.CodeInternal
+		return nil, nil, protocol.CodeInternal
 	case !allowed:
-		return nil, protocol.CodeRefused
+		return nil, nil, protocol.CodeRefused
 	}
 	s.mu.Lock()
 	target := s.peers[request.Target]
 	s.mu.Unlock()
 	if target == nil {
-		return nil, protocol.CodeOffline
+		return nil, nil, protocol.CodeOffline
 	}
 	request.From = p.id
 	body, err := protocol.Encode(request)
 	if err != nil {
-		return nil, protocol.CodeInternal
+		return nil, nil, protocol.CodeInternal
 	}
 	onward, err := target.session.Open(stream.Kind(), body)
 	if err != nil {
-		return nil, protocol.CodeOffline // the connection ends, or the server does
+		return nil, nil, protocol.CodeOffline // the connection ends, or the server does
 	}
-	return onward, 0
+	return onward, &flow{from: p.party, to: target.party, service: request.Service}, 0
 }
 
 // mayReach reports whether a right lets the machine caller reach a service that the machine target shares now.
