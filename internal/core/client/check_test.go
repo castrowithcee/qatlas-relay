@@ -51,8 +51,9 @@ func gone(t *testing.T, ada, bob *party) client.Destination {
 		t.Fatal(err)
 	}
 	d := client.Destination{Service: "gone", Person: "Ada", Machine: "tower"}
-	testwait.Until(t, wait, "the right to reach bob", func() bool {
-		_, err := bob.Find(t.Context(), "", d)
+	// The right and the name of the service travel apart from each other.
+	testwait.Until(t, wait, "Bob to be able to check the service", func() bool {
+		_, err := bob.Check(t.Context(), d)
 		return err == nil
 	})
 	return d

@@ -107,6 +107,20 @@ func (p *party) waitRights(what string, ok func(client.Rights) bool) client.Righ
 	return p.rights()
 }
 
+// waitName waits until p has stored the name of the person of other, which happens in the background after a right.
+func (p *party) waitName(other *party, name string) {
+	p.t.Helper()
+	member := other.key.Public().Member()
+	testwait.Until(p.t, wait, "the name "+name+" to be stored", func() bool {
+		var n int
+		if err := p.store.SQL().QueryRowContext(p.t.Context(), "SELECT count(*) FROM contact_names WHERE contact = ? AND name = ?",
+			member[:], name).Scan(&n); err != nil {
+			p.t.Fatal(err)
+		}
+		return n > 0
+	})
+}
+
 func received(n int) func(client.Rights) bool {
 	return func(r client.Rights) bool { return len(r.Received) == n }
 }
@@ -336,6 +350,7 @@ func TestWhomARightGoesTo(t *testing.T) {
 
 	// Another person under a known name stands out, and the name alone does not choose them.
 	ada.give(client.GiveRequest{Person: contact})
+	ada.waitName(bob, "Bob")
 	if _, err := r.store.SQL().Exec("UPDATE members SET name = 'Robert' WHERE name = 'Bob'"); err != nil {
 		t.Fatal(err)
 	}
