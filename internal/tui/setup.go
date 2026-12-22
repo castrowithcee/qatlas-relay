@@ -182,6 +182,9 @@ func (m *model) setupDetails(plan setup.Plan) []kit.DialogLine {
 		if !i.Updated() {
 			say(textSetupNoUpdates)
 		}
+		if i.Allows {
+			say(textSetupPackageAllows, proxy.ConnectCommand(true))
+		}
 	}
 	for _, c := range plan.Route.Changes {
 		effect, text := c.Effect()
