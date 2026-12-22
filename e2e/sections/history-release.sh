@@ -4,19 +4,19 @@ section_history_release() {
 	release_find
 	built=$qrelay built_standin=$standin
 	# The server and client-a start with the release, client-b with this build.
-	history_as "$released" "$released_standin"
+	mix_as "$released" "$released_standin"
 	relay_setup
 	a=$(relay_join client-a)
-	history_as "$built" "$built_standin"
+	mix_as "$built" "$built_standin"
 	b=$(relay_join client-b)
-	history_as "$released" "$released_standin"
+	mix_as "$released" "$released_standin"
 	relay_admit client-a "$a"
 	relay_admit client-b "$b"
 	relay_server
 	relay_client client-a
 	wait_for 30 "the released client to connect" client_is client-a connected
 
-	history_as "$built" "$built_standin"
+	mix_as "$built" "$built_standin"
 	node_stop server
 	relay_server
 	status=$(node_run server "$qrelay" --output json status) || fail "the updated server has no status"
@@ -42,9 +42,6 @@ section_history_release() {
 	node_stop echo
 	relay_stop
 }
-
-# history_as makes the helpers use a program and its stand-in. A state is only prepared by the release that runs on it.
-history_as() { qrelay=$1 standin=$2; }
 
 history_released_up() {
 	history_status=$(node_run client-a "$released" --output json status) || return 1

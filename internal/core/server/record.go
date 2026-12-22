@@ -19,8 +19,7 @@ const (
 
 // historian records the ended connections. They wait in memory, so no connection waits for the database.
 type historian struct {
-	write sync.Mutex // held by whoever changes the history or its setting
-	now   func() time.Time
+	write sync.Mutex    // held by whoever changes the history or its setting
 	wake  chan struct{} // holds an entry while something waits
 
 	// Guarded by Server.mu.
@@ -32,7 +31,7 @@ type historian struct {
 }
 
 func newHistorian() historian {
-	return historian{now: time.Now, wake: make(chan struct{}, 1), days: DefaultHistoryDays}
+	return historian{wake: make(chan struct{}, 1), days: DefaultHistoryDays}
 }
 
 // HistoryState says whether the history is on and what is wrong with it.
@@ -64,7 +63,7 @@ func (s *Server) announcedHistory() uint32 {
 
 // expiry is the time of the oldest end that an entry may have, in seconds since 1970.
 func (s *Server) expiry(days int) int64 {
-	return s.history.now().Add(-time.Duration(days) * 24 * time.Hour).Unix()
+	return s.Now().Add(-time.Duration(days) * 24 * time.Hour).Unix()
 }
 
 // applyHistory takes over a setting. The connections that run when the history comes on count from then, and those
@@ -79,7 +78,7 @@ func (s *Server) applyHistory(on bool, days int) {
 		case !on:
 			f.recorded = mark{}
 		case !was:
-			f.recorded = mark{at: s.history.now(), sent: f.count.Sent.Load(), received: f.count.Received.Load()}
+			f.recorded = mark{at: s.Now(), sent: f.count.Sent.Load(), received: f.count.Received.Load()}
 		}
 	}
 }
@@ -87,7 +86,7 @@ func (s *Server) applyHistory(on bool, days int) {
 // begun notes where the record of a new connection starts. s.mu is held.
 func (s *Server) begun(f *flow) {
 	if s.history.on {
-		f.recorded = mark{at: s.history.now()}
+		f.recorded = mark{at: s.Now()}
 	}
 }
 
@@ -98,7 +97,7 @@ func (s *Server) ended(f *flow) {
 		return
 	}
 	s.history.pending = append(s.history.pending, PastConnection{From: f.from, To: f.to, Service: f.service,
-		Started: from.at, Ended: s.history.now(),
+		Started: from.at, Ended: s.Now(),
 		SentBytes: f.count.Sent.Load() - from.sent, ReceivedBytes: f.count.Received.Load() - from.received})
 	s.boundPending()
 	select {

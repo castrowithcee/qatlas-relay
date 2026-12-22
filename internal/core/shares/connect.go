@@ -4,8 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io"
 	"net"
+	"os"
 	"sync"
 	"time"
 
@@ -52,7 +54,7 @@ func (h *Host) handle(ctx context.Context, st *mux.Stream) {
 		st.Reset(protocol.CodeProtocol)
 		return
 	}
-	var service *net.TCPConn
+	var service Local
 	local := h.Local
 	if h.Proof != nil {
 		local.Proof = h.Proof()
@@ -69,7 +71,7 @@ func (h *Host) handle(ctx context.Context, st *mux.Stream) {
 
 // connect reaches the service for peer, or returns the code of the refusal. A missing right and a missing service
 // look the same from outside.
-func (h *Host) connect(ctx context.Context, peer e2e.Peer, name string) (*net.TCPConn, protocol.Code) {
+func (h *Host) connect(ctx context.Context, peer e2e.Peer, name string) (Local, protocol.Code) {
 	if h.Allow == nil {
 		return nil, protocol.CodeRefused
 	}
@@ -77,22 +79,38 @@ func (h *Host) connect(ctx context.Context, peer e2e.Peer, name string) (*net.TC
 	if err != nil {
 		return nil, protocol.CodeInternal
 	}
-	target, shared, err := find(ctx, h.Store, name)
+	found, shared, err := find(ctx, h.Store, name)
 	switch {
 	case err != nil:
 		return nil, protocol.CodeInternal
 	case !allowed || !shared:
 		return nil, protocol.CodeRefused
 	}
-	conn, err := dial(ctx, target)
+	conn, err := dial(ctx, found)
 	if err != nil {
+		// The other machine learns no more than that the service does not answer.
+		_, _ = fmt.Fprintf(os.Stderr, "qrelay: no connection to the shared service %s: %v\n", name, err)
 		return nil, protocol.CodeUnreachable
 	}
 	return conn, 0
 }
 
-// dial connects to a target. It checks the address again, because this machine may have lost it to another one.
-func dial(ctx context.Context, target string) (*net.TCPConn, error) {
+// Local is a connection of this machine that Join passes data with.
+type Local interface {
+	io.ReadWriteCloser
+	CloseWrite() error
+}
+
+// dial connects to what is shared, and checks it again, because this machine may hold something else there by now.
+func dial(ctx context.Context, s stored) (Local, error) {
+	if isPath(s.target) {
+		return dialSocket(ctx, s)
+	}
+	return dialTCP(ctx, s.target)
+}
+
+// dialTCP connects to a TCP target. It checks the address again, because this machine may have lost it to another one.
+func dialTCP(ctx context.Context, target string) (Local, error) {
 	target, err := cleanTarget(target)
 	if err != nil {
 		return nil, err
@@ -115,11 +133,14 @@ func dial(ctx context.Context, target string) (*net.TCPConn, error) {
 	return nil, err
 }
 
-// Join passes data both ways until both directions ended. A stream that was cut resets the connection, so the
-// program behind it never takes cut data for complete, and the other way round.
-func Join(conn *e2e.Conn, service *net.TCPConn) {
+// Join passes data both ways until both directions ended. A stream that was cut resets a TCP connection, so the
+// program behind it never takes cut data for complete, and the other way round. A Unix socket knows no reset; there
+// both sides are closed at once, without the end of the data being told first.
+func Join(conn *e2e.Conn, service Local) {
 	abort := func() {
-		_ = service.SetLinger(0)
+		if tcp, ok := service.(*net.TCPConn); ok {
+			_ = tcp.SetLinger(0)
+		}
 		_ = service.Close()
 		_ = conn.Close()
 	}
@@ -141,11 +162,19 @@ func Join(conn *e2e.Conn, service *net.TCPConn) {
 	_ = service.Close()
 }
 
-// find returns the target shared as name.
-func find(ctx context.Context, store *state.Store, name string) (target string, ok bool, err error) {
-	err = store.SQL().QueryRowContext(ctx, "SELECT target FROM shares WHERE name = ?", name).Scan(&target)
+// stored is what the database holds about a share besides its name.
+type stored struct {
+	target    string
+	owner     sql.NullInt64
+	confirmed bool
+}
+
+// find returns what is shared as name.
+func find(ctx context.Context, store *state.Store, name string) (s stored, ok bool, err error) {
+	err = store.SQL().QueryRowContext(ctx, "SELECT target, owner, confirmed FROM shares WHERE name = ?", name).
+		Scan(&s.target, &s.owner, &s.confirmed)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", false, nil
+		return stored{}, false, nil
 	}
-	return target, err == nil, err
+	return s, err == nil, err
 }

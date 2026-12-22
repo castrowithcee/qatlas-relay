@@ -11,7 +11,7 @@ import (
 // subject is something a client is told about. A later message about the same one replaces the earlier.
 type subject struct {
 	kind subjectKind
-	id   [32]byte // of a member, a machine or, with zeros behind it, a grant or a group; empty for the relay
+	id   [32]byte // of a member, a machine or, with zeros behind it, a grant, a group or an access request; empty for the relay
 }
 
 type subjectKind int
@@ -21,6 +21,7 @@ const (
 	aMachine
 	aGrant
 	aGroup
+	anAccess
 	theRelay // never goes
 )
 
@@ -39,6 +40,8 @@ func (s subject) gone() protocol.Message {
 		return &protocol.MachineGone{Machine: s.id}
 	case aGroup:
 		return &protocol.GroupGone{Group: protocol.GroupID(s.id[:16])}
+	case anAccess:
+		return &protocol.AccessGone{Access: protocol.AccessID(s.id[:16])}
 	}
 	return &protocol.GrantGone{Grant: protocol.GrantID(s.id[:16])}
 }
@@ -73,7 +76,7 @@ func (s *Server) tell(ctx context.Context, p *peer) error {
 		}
 		p.told[n.subject] = b
 	}
-	for _, kind := range []subjectKind{aGrant, aGroup, aMachine, aMember} {
+	for _, kind := range []subjectKind{aGrant, anAccess, aGroup, aMachine, aMember} {
 		for about := range p.told {
 			if about.kind != kind || current[about] {
 				continue
@@ -88,9 +91,9 @@ func (s *Server) tell(ctx context.Context, p *peer) error {
 }
 
 // newsFor returns all that the client of p may know: about the relay, its own person, the persons and machines that a
-// right connects it with, the persons and groups it sees without one, and the rights. A person comes before their
-// machines and groups and all of them before the rights. A client that waits for the confirmation of its person learns
-// only about the relay.
+// right connects it with, the persons and groups it sees without one, the rights and the access requests. A person comes
+// before their machines and groups and all of them before the rights and requests. A client that waits for the
+// confirmation of its person learns only about the relay.
 func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
 	db := s.store.SQL()
 	own, err := loadPerson(ctx, db, p.id)
@@ -114,8 +117,12 @@ func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
 	if err != nil {
 		return nil, err
 	}
+	asking, requests, err := s.accessFor(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	known := map[protocol.PublicKey]bool{}
-	for _, o := range slices.Concat([]person{own}, partners, seen) {
+	for _, o := range slices.Concat([]person{own}, partners, seen, asking) {
 		if !known[o.root] {
 			known[o.root] = true
 			out = append(out, s.personNews(o)...)
@@ -126,7 +133,7 @@ func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
 		return nil, err
 	}
 	grants, err := grantNews(ctx, db, p, append(partners, own))
-	return slices.Concat(out, groups, grants), err
+	return slices.Concat(out, groups, grants, requests), err
 }
 
 // loadPartners returns the persons that a right connects p with. Whoever gave a right sees the machines it is good for,

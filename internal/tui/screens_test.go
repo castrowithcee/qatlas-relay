@@ -12,9 +12,11 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tuitest"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/service"
+	"github.com/castrowithcee/qatlas-relay/internal/core/shares"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
@@ -136,6 +138,10 @@ func (w openWindow) start(t testing.TB, env tuitest.Env) *tuitest.Program {
 		p.Model().(*model).live.history.src = someHistory(false)
 	}
 	p.Press(w.keys...)
+	if w.id == winShareConfirm { // the client's refusal asks, and a form cannot be saved on the smallest screen
+		p.Send(shareChangedMsg{shares.Share{Name: "docker", Target: "/var/run/docker.sock"},
+			&core.Error{Reason: string(shares.Powerful)}})
+	}
 	part, _, _ := p.Model().(*model).modal()
 	if o, ok := part.(window); !ok || o.window() != w.id {
 		t.Fatalf("the keys %v open %T instead of %s", w.keys, part, w.id)
@@ -153,6 +159,7 @@ func openWindows() []openWindow {
 		{winMode, client, pageStatus, []string{"w"}}, {winLeave, client, pageStatus, []string{"L"}},
 		{winUpdate, client, pageClientUpdates, []string{"enter"}},
 		{winShare, client, pageShares, []string{"n"}}, {winShareRemove, client, pageShares, []string{"d"}},
+		{winShareConfirm, client, pageShares, []string{"n"}},
 		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "right", "f2"}},
 		{winRightRevoke, client, pageRights, []string{"d"}}, {winRightCode, client, pageRights, []string{"enter"}}, {winContact, client, pageRights, []string{"c"}},
 		{winRightUsers, client, pageRights, []string{"down", "e"}}, {winRightUsersJoin, client, pageRights, []string{"down", "e", "b", "o", "b", "f2"}},
@@ -161,6 +168,7 @@ func openWindows() []openWindow {
 		{winInviteWithdraw, server, pageInvites, []string{"n", "E", "v", "e", "f2", "esc", "d"}},
 		{winMemberRemove, server, pageMembers, []string{"d"}}, {winMemberRightEnd, server, pageMembers, []string{"enter", "d"}},
 		{winOperator, server, pageMembers, []string{"o"}},
+		{winLimit, server, pageMembers, []string{"l"}}, {winLimitAll, server, pageMembers, []string{"L"}},
 		{winGroup, server, pageGroups, []string{"n"}}, {winGroupRemove, server, pageGroups, []string{"d"}},
 		{winHistoryOn, server, pageConnections, []string{"h", "w"}}, {winHistoryDelete, server, pageConnections, []string{"h", "d"}},
 		{winHistoryKeep, server, pageConnections, []string{"h", "K"}}, {winHistoryFilter, server, pageConnections, []string{"h", "f"}},

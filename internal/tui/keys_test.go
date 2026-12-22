@@ -47,6 +47,8 @@ func TestOwnKeysActOnTheirPagesOnly(t *testing.T) {
 	add(actJoin, "j", role...)
 	add(actMove, "M", role...)
 	add(actOperator, "o", string(pageMembers))
+	add(actLimit, "l", string(pageMembers))
+	add(actLimitAll, "L", string(pageMembers))
 	add(actAuto, "a", string(pageClientUpdates), string(pageServerUpdates))
 	add(actHistory, "h", string(pageConnections))
 	add(actHistorySwitch, "w", string(pageConnections))

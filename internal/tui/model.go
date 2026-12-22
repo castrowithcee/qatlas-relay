@@ -190,7 +190,7 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		return m.handleUpdates(msg)
 	case sharesMsg, shareChangedMsg:
 		m.handleShares(msg)
-	case membersMsg, invitedMsg, withdrawnMsg, groupSavedMsg:
+	case membersMsg, invitedMsg, withdrawnMsg, groupSavedMsg, limitSavedMsg:
 		m.handleMembers(msg)
 	case rightsMsg, usersMsg, givenMsg, groupGivenMsg, rightChangedMsg:
 		m.handleRights(msg)
@@ -243,10 +243,10 @@ func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.
 	switch {
 	case m.updates.ask != nil:
 		return m.updates.ask, m.updates.ask.Input(), m.answerUpdate
+	case m.shares.ask != nil:
+		return m.shares.ask, m.shares.ask.Input(), m.answerShare
 	case m.shares.form != nil:
 		return m.shares.form, m.shares.form.Input(), m.answerForm
-	case m.shares.ask != nil:
-		return m.shares.ask, m.shares.ask.Input(), m.answerRemoval
 	case m.join.form != nil:
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:
@@ -412,8 +412,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.showContact("")
 	case actMove:
 		m.openMoveForm()
-	case actOperator:
-		m.askOperator()
+	case actOperator, actLimit, actLimitAll:
+		m.personAction(action)
 	case actBack:
 		m.members.showRights = false
 		m.live.history.close()

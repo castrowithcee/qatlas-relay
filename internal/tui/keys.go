@@ -56,6 +56,8 @@ const (
 	actConfirm  kit.ActionID = "machine.confirm"
 	actOperator kit.ActionID = "member.operator"
 	actMove     kit.ActionID = "server.move"
+	actLimit    kit.ActionID = "member.limit"
+	actLimitAll kit.ActionID = "member.limit.all"
 	actHistory  kit.ActionID = "history.show"
 	// The actions of the view of the past connections.
 	actHistorySwitch kit.ActionID = "history.switch"
@@ -80,6 +82,7 @@ func actionPages() map[kit.ActionID][]string {
 		actJoin: role, actServer: role, actMove: role,
 		actStart: {string(pageStatus)}, actStop: {string(pageStatus)}, actSwitch: {string(pageStatus)}, actLeave: {string(pageStatus)},
 		actCheck: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
+		actLimit: {string(pageMembers)}, actLimitAll: {string(pageMembers)},
 
 		actHistory: {string(pageConnections)}, actHistorySwitch: {string(pageConnections)},
 		actHistoryKeep: {string(pageConnections)}, actFilter: {string(pageConnections)},
@@ -153,6 +156,8 @@ func keyTable() []kit.Action {
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, textExplainConfirm, "y"),
 		act(actMove, kit.LevelLetter, textMoveTitle, textExplainMove, "M"),
 		act(actOperator, kit.LevelLetter, textOperatorTitle, textExplainOperator, "o"),
+		act(actLimit, kit.LevelLetter, textLimitSet, textExplainLimit, "l"),
+		act(actLimitAll, kit.LevelLetter, textLimitSetAll, textExplainLimitAll, "L"),
 		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, textExplainCopyWindows, "w"),
 		act(actHistory, kit.LevelLetter, textHistoryShow, textExplainHistory, "h"),
 		act(actHistorySwitch, kit.LevelLetter, textHistoryTurnOn, textExplainHistorySwitch, "w"),

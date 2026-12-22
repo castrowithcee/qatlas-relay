@@ -134,7 +134,9 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 		control.OpWithdraw: taking(func(ctx context.Context, id int64) (any, error) {
 			return nil, s.Withdraw(ctx, id)
 		}),
-		control.OpRemove: taking(s.Remove),
+		control.OpRemove:    taking(s.Remove),
+		control.OpLimits:    func(ctx context.Context, _ json.RawMessage) (any, error) { return s.DefaultLimits(ctx) },
+		control.OpSetLimits: taking(s.SetLimits),
 		control.OpOperator: taking(func(ctx context.Context, person string) (any, error) {
 			return nil, s.SetOperator(ctx, person)
 		}),
@@ -219,7 +221,7 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 			return nil, decide(c, ctx, what)
 		})
 	}
-	return control.Handlers{
+	handlers := control.Handlers{
 		control.OpStatus: func(ctx context.Context, _ json.RawMessage) (any, error) {
 			format, err := store.Format(ctx)
 			return control.Status{Format: format, Connection: m.status()}, err
@@ -243,6 +245,8 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		control.OpCompared:    asking(m, (*client.Client).Compared),
 		control.OpConnect:     asking(m, (*client.Client).Connect),
 	}
+	addAccessHandlers(handlers, m)
+	return handlers
 }
 
 // asking makes a handler of a request to the client of a relay.

@@ -244,8 +244,13 @@ const selectFellows = `SELECT group_members.grp FROM group_members JOIN groups O
 // loadSeen returns the persons that member sees without any right, without their machines: the operator, who sees
 // everybody, and the persons in a group that lets them see each other.
 func loadSeen(ctx context.Context, db querier, member protocol.MemberID) ([]person, error) {
-	rows, err := db.QueryContext(ctx, `SELECT root, name FROM members WHERE (SELECT operator_member FROM server) IN (id, ?1)
+	return loadNames(ctx, db, `SELECT root, name FROM members WHERE (SELECT operator_member FROM server) IN (id, ?1)
 		OR id IN (SELECT member FROM group_members WHERE grp IN (`+selectFellows+`))`, member[:])
+}
+
+// loadNames returns the persons of a query for root and name, without their machines.
+func loadNames(ctx context.Context, db querier, query string, args ...any) ([]person, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

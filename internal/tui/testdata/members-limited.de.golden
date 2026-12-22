@@ -1,0 +1,24 @@
+Qatlas Relay                                                              v0.1.0
+  [▤ Server]  ✲ Einstellungen                                                   
+  (Mitglieder)  Einladungen   Gruppen   Verbindungen   Betriebsart   Updates    
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen      
+  sicher, mit wem sie es zu tun haben. Wer was erreichen darf, siehst du mit    
+  enter.                                                                        
+                                                                                
+    PERSON  RECHNER  ZUSTAND    GRENZE         CODE                             
+    ────────────────────────────────────────────────────────────────────────    
+  > Ada     laptop   verbunden  2.0 MiB/s, 3×  AAAAA-BBBBB-CCCCC-DDDDD-EEEEE    
+    Ada     phone    wartet     2.0 MiB/s, 3×  FFFFF-GGGGG-HHHHH-IIIII-JJJJJ    
+    Bob     tower    nicht da                  KKKKK-LLLLL-MMMMM-NNNNN-OOOOO    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+n Einladen  enter Rechte  d Entfernen  k Aktionen  ? Hilfe  q Beenden           

@@ -1,5 +1,6 @@
 # ports: any program reaches a service of another machine over a local port of the client for the signed-in user, also
-# after a restart of the client. Under Linux and macOS another user of the machine is turned away.
+# after a restart of the client. Under Linux and macOS another user of the machine is turned away, and the service can
+# be a Unix socket. Under Windows sharing a socket is refused.
 section_ports() {
 	relay_start
 	service_addr=127.0.0.1:$(free_ports 1)
@@ -34,12 +35,14 @@ section_ports() {
 	wait_for 30 "the port to lead nowhere" ports_silent
 	node_run client-a "$qrelay" port close "${address##*:}" || fail "the port was not closed"
 	if port_open "$address"; then fail "a closed port is open"; fi
+	if [ "$system" = windows ]; then ports_refuses_socket; else ports_socket; fi
 	node_stop echo
 	relay_stop
 }
 
 # ports_live holds a connection to echo open: the server tells who takes part and how much passed, and nothing of it
-# afterwards. The writer gives up on its own, so a failed run leaves nothing behind.
+# afterwards. A limit of one connection turns a second one away in the meantime. The writer gives up on its own, so a
+# failed run leaves nothing behind.
 ports_live() {
 	live=$work/live
 	mkdir -p "$live"
@@ -51,12 +54,20 @@ ports_live() {
 	} | node_run client-a "$qrelay" connect echo client-b client-b >"$live/out" &
 	live_pid=$!
 	wait_for 30 "the server to show the connection" ports_live_shown
+	ports_live_limited
 	before=$(ports_live_sent)
 	: >"$live/more"
 	wait_for 30 "the amount of the connection to grow" ports_live_grew "$before"
 	: >"$live/end"
 	wait "$live_pid" || fail "the held connection failed"
 	wait_for 30 "the ended connection to leave" ports_live_gone
+}
+
+ports_live_limited() {
+	node_run server "$qrelay" member limit client-a --connections 1 || fail "the limit was not set"
+	out=$(node_run client-a "$qrelay" connect echo client-b client-b </dev/null 2>&1) && fail "a second connection gets past the limit: $out"
+	case $out in *'limit of connections'*) ;; *) fail "the refusal does not name the limit: $out" ;; esac
+	node_run server "$qrelay" member limit client-a --connections default || fail "the limit was not lifted"
 }
 
 ports_live_await() {
@@ -89,6 +100,42 @@ ports_silent() { ! ports_answers; }
 
 # ports_listed prints the ports of client-a with the last refusal of each.
 ports_listed() { node_run client-a "$qrelay" --output json port list 2>&1 || true; }
+
+# ports_socket: client-b shares a Unix socket, client-a reaches it over a local port and with qrelay connect.
+ports_socket() {
+	# Short, because macOS takes about 104 characters for the path of a socket.
+	sock_dir=$(mktemp -d /tmp/qrelay-sock.XXXXXX)
+	node_start sock "$standin" echo "$sock_dir/s"
+	node_start powerful "$standin" echo "$sock_dir/docker.sock"
+	wait_for 30 "the socket" test -S "$sock_dir/s"
+	wait_for 30 "the powerful socket" test -S "$sock_dir/docker.sock"
+	expect_fail node_run client-b "$qrelay" share add sock "$sock_dir/none"
+	expect_fail node_run client-b "$qrelay" share add sock "$sock_dir"
+	expect_fail node_run client-b "$qrelay" share add powerful "$sock_dir/docker.sock"
+	node_run client-b "$qrelay" share add powerful "$sock_dir/docker.sock" --yes || fail "the confirmed socket was not shared"
+	node_run client-b "$qrelay" share add sock "$sock_dir/s" || fail "the socket was not shared"
+	out=$(node_run client-b "$qrelay" --output json share list) || fail "qrelay share list exited non-zero"
+	case $out in *"\"name\":\"sock\",\"target\":\"$sock_dir/s\""*) ;; *) fail "the list does not name the socket: $out" ;; esac
+
+	node_run client-b "$qrelay" right give sock "$contact" || fail "client-b gave no right to the socket"
+	wait_for 30 "the right to the socket to arrive" ports_open_sock
+	address=$(printf '%s' "$out" | json_field address)
+	ports_answers || fail "the socket does not answer over $address: $(ports_listed)"
+	out=$(printf hello | node_run client-a "$qrelay" connect sock client-b client-b) || fail "qrelay connect did not reach the socket"
+	[ "$out" = hello ] || fail "the socket answered: $out"
+	node_run client-a "$qrelay" port close "${address##*:}" || fail "the port to the socket was not closed"
+	node_stop sock
+	node_stop powerful
+	rm -rf "${sock_dir:?}"
+}
+
+# ports_open_sock opens a port to the shared socket and leaves the answer in out.
+ports_open_sock() { out=$(node_run client-a "$qrelay" --output json port open sock client-b client-b); }
+
+ports_refuses_socket() {
+	out=$(node_run client-b "$qrelay" share add sock /run/echo.sock 2>&1) && fail "a socket was shared"
+	case $out in *"cannot be shared under Windows"*) ;; *) fail "the refused socket said: $out" ;; esac
+}
 
 # talker_prepare puts the stand-in where every user of the machine can run it, in talker; talker_remove takes it away.
 talker_prepare() {

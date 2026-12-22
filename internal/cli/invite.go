@@ -173,7 +173,7 @@ These commands need the running server and the right to manage it, see
 "qrelay invite --help".`,
 	}
 	dial := serverFlag(cmd)
-	cmd.AddCommand(newMemberListCommand(program, dial), newMemberRemoveCommand(program, dial), newMemberRightsCommand(program, dial), newOperatorCommand(program, dial), newRevokeCommand(program, dial, state.RoleServer))
+	cmd.AddCommand(newMemberListCommand(program, dial), newMemberRemoveCommand(program, dial), newMemberRightsCommand(program, dial), newMemberLimitCommand(program, dial), newOperatorCommand(program, dial), newRevokeCommand(program, dial, state.RoleServer))
 	return cmd
 }
 
@@ -184,7 +184,8 @@ func newMemberListCommand(program *cobracli.Program, dial finder) *cobra.Command
 		Long: `Show the members with one line for each machine. The codes are the security codes
 of the person and of the machine, which people compare over another channel. A
 waiting machine was not confirmed by the person yet. The operator is the person
-that "qrelay member operator" named.`,
+that "qrelay member operator" named. Speed and connections are the limits that
+hold for the person, see "qrelay member limit".`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			relay, err := dial(c.Context())
 			if err != nil {
@@ -198,11 +199,14 @@ that "qrelay member operator" named.`,
 				_, err := fmt.Fprintln(c.OutOrStdout(), "The relay has no members yet. Invite one with: qrelay invite add PERSON")
 				return err
 			}
-			rows := output.Collection{Columns: []string{"person", "machine", "online", "waiting", "operator", "machine_code", "person_code"}}
+			table := program.Format() == output.FormatTable
+			rows := output.Collection{Columns: []string{"person", "machine", "online", "waiting", "operator", "speed", "connections", "machine_code", "person_code"}}
 			for _, p := range members {
 				for _, m := range p.Machines {
-					rows.Rows = append(rows.Rows, output.Row{"person": p.Person, "machine": m.Name, "online": m.Online,
-						"waiting": m.Waiting, "operator": p.Operator, "machine_code": m.Code, "person_code": p.Code})
+					row := output.Row{"person": p.Person, "machine": m.Name, "online": m.Online,
+						"waiting": m.Waiting, "operator": p.Operator, "machine_code": m.Code, "person_code": p.Code}
+					putLimits(row, p.Limits, table)
+					rows.Rows = append(rows.Rows, row)
 				}
 			}
 			return output.Encode(c.OutOrStdout(), program.Format(), rows)

@@ -56,6 +56,10 @@ func newExported(t *testing.T) *Server {
 	if _, err := s.Invite(t.Context(), Request{Person: "Eve"}); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.askAccess(t.Context(), &peer{id: bob.Public().Machine(), member: bob.Public().Member(), version: accessVersion},
+		&protocol.AccessAsk{Access: protocol.AccessID{1}, Asked: ada.Public().Member(), For: bob.Public().Member(), Service: "web"}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := store.SQL().Exec("INSERT INTO removed (id) VALUES (x'01')"); err != nil {
 		t.Fatal(err)
 	}

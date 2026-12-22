@@ -41,6 +41,18 @@ func testEndorsement(t testing.TB, root, signer PrivateKey, machine PublicKey) S
 		Machine: machine, Created: 1700000000}, signer))
 }
 
+func accessAsk(change func(*AccessAsk)) *AccessAsk {
+	m := &AccessAsk{Request: 8, Access: AccessID{7, 8, 9}, Asked: filled(11), For: filled(12), Service: "ssh", Reason: "Backups für Mai"}
+	change(m)
+	return m
+}
+
+func accessSeen(state AccessState, ended uint64) *AccessSeen {
+	return &AccessSeen{Access: AccessID{7, 8, 9}, Asker: AccessPerson{filled(13), "Anna"}, Asked: AccessPerson{filled(11), "Jörg"},
+		For: AccessPerson{filled(12), "Eve"}, Service: "ssh", Reason: "Backups für Mai", State: state,
+		Created: 1700000000, Expires: 1702592000, Ended: ended}
+}
+
 // samples holds one filled message of every type.
 func samples(t testing.TB) map[string]Message {
 	first, second := testKey(t, 1), testKey(t, 2)
@@ -83,7 +95,13 @@ func samples(t testing.TB) map[string]Message {
 		"leave":   &Leave{Request: 6, Machine: second.Public().Machine()},
 		"group-seen": &GroupSeen{Group: GroupID{4, 5, 6}, Name: "Family",
 			Members: []MemberID{first.Public().Member(), second.Public().Member()}},
-		"group-gone": &GroupGone{Group: GroupID{4, 5, 6}},
+		"group-gone":        &GroupGone{Group: GroupID{4, 5, 6}},
+		"access-ask":        accessAsk(func(*AccessAsk) {}),
+		"access-ask-short":  accessAsk(func(m *AccessAsk) { m.Reason = "" }),
+		"access-end":        &AccessEnd{Request: 9, Access: AccessID{7, 8, 9}, State: AccessDeclined},
+		"access-seen":       accessSeen(AccessOpen, 0),
+		"access-seen-ended": accessSeen(AccessFulfilled, 1700000060),
+		"access-gone":       &AccessGone{Access: AccessID{7, 8, 9}},
 	}
 }
 

@@ -6,8 +6,8 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 )
 
-// view is what the server told about persons, machines and rights on one connection. It holds only what signatures
-// prove; names are the word of the server.
+// view is what the server told about persons, machines, rights and requests on one connection. Machines and
+// rights are only what signatures prove; names and access requests are the word of the server.
 type view struct {
 	own      protocol.MachineID
 	member   protocol.MemberID
@@ -17,6 +17,7 @@ type view struct {
 	ended    map[protocol.GrantID]bool
 	groups   map[protocol.GroupID]seenGroup
 	operator protocol.MemberID // the person who runs the relay, if the server names one
+	access   map[protocol.AccessID]protocol.AccessSeen
 	// removed has the members and machines that were there and are not any more, on earlier connections too.
 	removed map[[32]byte]bool
 }
@@ -41,13 +42,15 @@ type seenGroup struct {
 
 func newView(own protocol.MachineID, member protocol.MemberID) view {
 	return view{own: own, member: member, members: map[protocol.MemberID]seenMember{}, machines: map[protocol.MachineID]seenMachine{},
-		grants: map[protocol.GrantID]protocol.Grant{}, ended: map[protocol.GrantID]bool{}, groups: map[protocol.GroupID]seenGroup{}, removed: map[[32]byte]bool{}}
+		grants: map[protocol.GrantID]protocol.Grant{}, ended: map[protocol.GrantID]bool{}, groups: map[protocol.GroupID]seenGroup{}, removed: map[[32]byte]bool{},
+		access: map[protocol.AccessID]protocol.AccessSeen{}}
 }
 
 func (v *view) clone() view {
 	c := *v
 	c.members, c.machines, c.groups = maps.Clone(v.members), maps.Clone(v.machines), maps.Clone(v.groups)
 	c.grants, c.ended, c.removed = maps.Clone(v.grants), maps.Clone(v.ended), maps.Clone(v.removed)
+	c.access = maps.Clone(v.access)
 	return c
 }
 
@@ -79,6 +82,10 @@ func (v *view) take(m protocol.Message) {
 	case *protocol.GrantGone:
 		v.ended[m.Grant] = true
 		delete(v.grants, m.Grant)
+	case *protocol.AccessSeen:
+		v.access[m.Access] = *m
+	case *protocol.AccessGone:
+		delete(v.access, m.Access)
 	default:
 		v.takeChoice(m)
 	}

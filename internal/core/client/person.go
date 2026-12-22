@@ -91,12 +91,13 @@ type greeting struct {
 }
 
 // greet opens the control stream of a login and reads the state the server starts with.
-func greet(session *mux.Session, own protocol.PublicKey) (greeting, error) {
+func greet(session *mux.Session, own protocol.PublicKey, version protocol.Version) (greeting, error) {
 	stream, err := session.Open(protocol.KindControl, nil)
 	if err != nil {
 		return greeting{}, err
 	}
 	g := greeting{control: link.NewControl(stream)}
+	g.control.Version = version
 	m, err := g.control.Read()
 	if err != nil {
 		return g, err
@@ -116,8 +117,10 @@ func greet(session *mux.Session, own protocol.PublicKey) (greeting, error) {
 		if _, ok := m.(*protocol.Synced); ok {
 			return g, nil
 		}
-		g.person.take(m)
-		g.view.take(m)
+		if g.control.Has(m) {
+			g.person.take(m)
+			g.view.take(m)
+		}
 	}
 }
 

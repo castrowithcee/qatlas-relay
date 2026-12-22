@@ -191,12 +191,14 @@ func (c *codec) flag(tag byte, v *bool) {
 }
 
 // text moves a string that people read. Control characters are refused, so no peer reaches a terminal with it.
-func (c *codec) text(tag byte, v *string, required bool) {
+func (c *codec) text(tag byte, v *string, required bool) { c.textUpTo(tag, v, required, MaxName) }
+
+func (c *codec) textUpTo(tag byte, v *string, required bool, hi int) {
 	lo := 0
 	if required {
 		lo = 1
 	}
-	got := string(c.raw(tag, []byte(*v), lo, MaxName))
+	got := string(c.raw(tag, []byte(*v), lo, hi))
 	if !printable(got) {
 		c.fail(tag, "not printable text")
 		return

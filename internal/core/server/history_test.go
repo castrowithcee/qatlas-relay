@@ -30,7 +30,7 @@ func newKeeping(t *testing.T) *keeping {
 		t.Fatal(err)
 	}
 	k := &keeping{Server: New(settings, store, "v0.1.0"), t: t, clock: time.Date(2030, 1, 1, 12, 0, 0, 0, time.UTC)}
-	k.history.now = func() time.Time { return k.clock }
+	k.Now = func() time.Time { return k.clock }
 	if err := k.loadHistory(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -115,8 +115,6 @@ func (k *keeping) stored() (n int) {
 	}
 	return n
 }
-
-const day = 24 * time.Hour
 
 // twoEntries is a history with a connection of Bob ten days before one of Eve.
 func twoEntries(t *testing.T) *keeping {

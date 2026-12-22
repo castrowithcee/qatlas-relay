@@ -28,6 +28,7 @@ const (
 	winUpdate
 	winShare
 	winShareRemove
+	winShareConfirm
 	winRightGive
 	winRightGroup
 	winRightRevoke
@@ -43,6 +44,8 @@ const (
 	winMemberRemove
 	winMemberRightEnd
 	winOperator
+	winLimit
+	winLimitAll
 	winGroup
 	winGroupRemove
 	winHistoryOn
@@ -59,12 +62,13 @@ var windowNames = [windowCount]string{
 	winSetupDomain: "dialog/setup.domain", winSetupWay: "dialog/setup.way", winSetupPlan: "dialog/setup.plan", winMove: "form/server.move",
 	winJoin: "form/relay.join", winMachine: "dialog/machine.check", winClientStop: "dialog/client.stop", winMode: "dialog/client.mode",
 	winLeave: "dialog/relay.leave", winUpdate: "dialog/update.install",
-	winShare: "form/share", winShareRemove: "dialog/share.remove",
+	winShare: "form/share", winShareRemove: "dialog/share.remove", winShareConfirm: "dialog/share.confirm",
 	winRightGive: "form/right.give", winRightGroup: "dialog/right.group", winRightRevoke: "dialog/right.revoke", winRightCode: "dialog/right.code",
 	winContact: "dialog/contact", winRightUsers: "form/right.users", winRightUsersJoin: "dialog/right.users.join",
 	winPort: "form/port", winPortClose: "dialog/port.close",
 	winInvite: "form/invitation", winInviteCommands: "dialog/invitation.commands", winInviteWithdraw: "dialog/invitation.withdraw",
 	winMemberRemove: "dialog/member.remove", winMemberRightEnd: "dialog/member.right.end", winOperator: "dialog/operator",
+	winLimit: "form/member.limit", winLimitAll: "form/limit.all",
 	winGroup: "form/group", winGroupRemove: "dialog/group.remove",
 	winHistoryOn: "dialog/history.on", winHistoryShorten: "dialog/history.shorten", winHistoryDelete: "dialog/history.delete",
 	winHistoryKeep: "form/history.keep", winHistoryFilter: "form/history.filter",
