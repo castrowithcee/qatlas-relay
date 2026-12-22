@@ -11,6 +11,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/ports"
@@ -27,6 +28,7 @@ type fakePorter struct {
 	asked       []control.PortRequest
 	closed      []int
 	manages     bool
+	check       core.Check
 }
 
 func (f *fakePorter) List(_ context.Context, _ state.Mode, manages bool) ([]ports.Port, []client.Right, error) {
@@ -57,6 +59,10 @@ func (f *fakePorter) Close(_ context.Context, _ state.Mode, number int) error {
 }
 
 func (f *fakePorter) Unavailable(state.Mode) error { return f.unavailable }
+
+func (f *fakePorter) Check(context.Context, state.Mode, int) (core.Check, error) {
+	return f.check, nil
+}
 
 func portsModel(t *testing.T, src *fakePorter, access service.Access) *model {
 	t.Helper()

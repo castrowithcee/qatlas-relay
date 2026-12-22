@@ -63,6 +63,15 @@ func (p *party) start() {
 	waitPhase(p.t, p.Client, client.Connected)
 }
 
+func (p *party) relay() client.Relay {
+	p.t.Helper()
+	r, _, err := client.LoadRelay(p.t.Context(), p.store)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return r
+}
+
 func (p *party) rights() client.Rights {
 	p.t.Helper()
 	r, err := p.Rights(p.t.Context())

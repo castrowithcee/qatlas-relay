@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -23,6 +24,7 @@ const pageShares kit.TabID = "client-shares"
 type sharer interface {
 	List(ctx context.Context, mode state.Mode) ([]shares.Share, error)
 	Change(ctx context.Context, mode state.Mode, op control.Operation, s shares.Share) error
+	Check(ctx context.Context, mode state.Mode, name string) (shares.Health, error)
 }
 
 // clientShares asks the client over its local channel.
@@ -35,6 +37,14 @@ func (clientShares) List(ctx context.Context, mode state.Mode) ([]shares.Share, 
 func (clientShares) Change(ctx context.Context, mode state.Mode, op control.Operation, s shares.Share) error {
 	_, err := control.ChangeShare(ctx, service.DialClient(mode), op, s)
 	return err
+}
+
+func (clientShares) Check(ctx context.Context, mode state.Mode, name string) (shares.Health, error) {
+	list, err := control.CheckShares(ctx, service.DialClient(mode), name)
+	if err != nil || len(list) != 1 {
+		return shares.Health{}, cmp.Or(err, errors.New("the client gave no result"))
+	}
+	return list[0], nil
 }
 
 type (
@@ -63,6 +73,8 @@ type sharesPage struct {
 
 	ask   *dialogWindow // a question about the share in asked: whether to remove it or to share it at all
 	asked shares.Share
+
+	checks serviceChecks
 }
 
 // managedClient is the client the person manages here: the first that answers them.
@@ -118,6 +130,13 @@ func (m *model) handleShares(msg tea.Msg) {
 	switch msg := msg.(type) {
 	case sharesMsg:
 		p.known, p.items, p.err = true, msg.items, msg.err
+		if msg.err == nil {
+			var keys []string
+			for _, s := range msg.items {
+				keys = append(keys, shareKey(s))
+			}
+			p.checks.keep(keys)
+		}
 		if err := m.rebuildShares(); err != nil {
 			m.fail(err)
 		}
@@ -341,7 +360,7 @@ func (m *model) sharesHints() []kit.Hint {
 	if len(m.shares.items) > 0 {
 		hints = append(hints, kit.Hint{Action: actEnter, Label: kit.TextKeyEdit}, kit.Hint{Action: actDelete, Label: textShareRemove})
 	}
-	return append(hints, reload)
+	return append(append(hints, m.checkHint()...), reload)
 }
 
 // sharesText is the sentence above the list, or instead of it.
@@ -354,7 +373,7 @@ func (m *model) sharesText() string {
 	if p.known && p.err != nil {
 		return text + "\n\n" + m.text.Lookup(textSharesFailed, p.err.Error())
 	}
-	return text
+	return text + m.checkText()
 }
 
 // noClientText is why the person manages no client here.

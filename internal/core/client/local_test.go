@@ -16,10 +16,16 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/output"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
+
+// checkAs checks as the user of this process.
+func (p *party) checkAs(d client.Destination) (core.Check, error) {
+	return p.CheckAs(p.t.Context(), strconv.Itoa(os.Getuid()), d)
+}
 
 // asLocalUser connects over a local socket as the user of this process, who does not manage the client of p.
 func (p *party) asLocalUser(d client.Destination) (string, error) {
@@ -116,4 +122,16 @@ func TestLocalUserNeedsAnAssignedRight(t *testing.T) {
 	}
 	bob.waitRights("the new right", received(2))
 	refused()
+}
+
+func TestLocalUserChecksWithAnAssignedRight(t *testing.T) {
+	_, s := inviting(t)
+	_, bob, right := sharing(t, s)
+	bob.waitRights("the right to echo", received(1))
+	_, err := bob.checkAs(echo)
+	wantCode(t, err, output.CodePermission)
+	bob.assign(right, strconv.Itoa(os.Getuid()))
+	if got, err := bob.checkAs(echo); err != nil || got != reachable {
+		t.Fatalf("got %+v, err %v", got, err)
+	}
 }

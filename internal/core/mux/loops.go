@@ -210,7 +210,7 @@ func (s *Session) handleOpen(f protocol.Frame) protocol.Code {
 	s.lastID = f.Stream
 	refuse := protocol.Code(0)
 	switch {
-	case f.Kind != protocol.KindControl && f.Kind != protocol.KindTCP:
+	case !s.knows(f.Kind):
 		refuse = protocol.CodeUnsupported
 	case s.draining:
 		refuse = protocol.CodeShutdown

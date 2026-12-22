@@ -38,13 +38,14 @@ Every person has a security code. If both of you compare it over another
 channel, such as a call, you can be sure whom you deal with. Until then the list
 says that the code is not compared; the right holds nevertheless.
 
-These commands need the running client and the right to manage it, see
-qrelay status.`,
+These commands need the running client and, except for check, the right to
+manage it, see qrelay status.`,
 	}
 	dial := clientFlag(cmd)
 	cmd.AddCommand(newRightListCommand(program, dial), newPeopleCommand(program, dial), newRightGiveCommand(program, dial), newGiveGroupCommand(program, dial),
 		newRevokeCommand(program, dial, state.RoleClient), newComparedCommand(program, dial),
-		newAssignCommand(program, dial), newUnassignCommand(program, dial))
+		newAssignCommand(program, dial), newUnassignCommand(program, dial),
+		newRightCheckCommand(program))
 	return cmd
 }
 

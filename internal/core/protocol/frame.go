@@ -3,6 +3,7 @@ package protocol
 import (
 	"encoding/binary"
 	"fmt"
+	"time"
 )
 
 // FrameType names what a frame does.
@@ -29,7 +30,15 @@ const (
 	KindControl StreamKind = 1
 	KindTCP     StreamKind = 2
 	KindUDP     StreamKind = 3
+	// KindCheck asks whether a service takes connections, without using it. It carries an OpenService like KindTCP.
+	KindCheck StreamKind = 4
 )
+
+// CheckVersion is the first version with KindCheck. On a link with an earlier one nobody sends it.
+const CheckVersion Version = 2
+
+// CheckTimeout bounds a check as a whole.
+const CheckTimeout = 25 * time.Second
 
 const (
 	// FrameHeader is the size of type and stream ID in front of every payload.

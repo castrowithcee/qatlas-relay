@@ -26,6 +26,9 @@ type fakeSharer struct {
 	changeErr error
 	lists     int
 	ops       []control.Operation
+	check     core.Check
+	reason    shares.Reason
+	checkErr  error
 }
 
 func (f *fakeSharer) List(context.Context, state.Mode) ([]shares.Share, error) {
@@ -45,6 +48,10 @@ func (f *fakeSharer) Change(_ context.Context, _ state.Mode, op control.Operatio
 		f.items = append(f.items, s)
 	}
 	return nil
+}
+
+func (f *fakeSharer) Check(_ context.Context, _ state.Mode, name string) (shares.Health, error) {
+	return shares.Health{Name: name, Check: f.check, Reason: f.reason}, f.checkErr
 }
 
 func sharesModel(t *testing.T, src *fakeSharer) *model {
