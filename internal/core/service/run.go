@@ -215,7 +215,7 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 			return nil, decide(c, ctx, what)
 		})
 	}
-	return control.Handlers{
+	handlers := control.Handlers{
 		control.OpStatus: func(ctx context.Context, _ json.RawMessage) (any, error) {
 			format, err := store.Format(ctx)
 			return control.Status{Format: format, Connection: m.status()}, err
@@ -239,6 +239,8 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		control.OpCompared:    asking(m, (*client.Client).Compared),
 		control.OpConnect:     asking(m, (*client.Client).Connect),
 	}
+	addAccessHandlers(handlers, m)
+	return handlers
 }
 
 // asking makes a handler of a request to the client of a relay.

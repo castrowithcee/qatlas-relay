@@ -35,12 +35,15 @@ section_shares_release() {
 	relay_stop
 }
 
-# release_find finds the program of the last published release, which release-fetch.sh downloaded, and names it in released.
+# release_find finds what release-fetch.sh got of the last published release: its program in released and its stand-in in
+# released_standin.
 release_find() {
 	[ -f "${RELEASED:-}/tag" ] || fail "RELEASED names no folder that e2e/release-fetch.sh filled"
-	released=$RELEASED/bin/qrelay$exe
+	released=$RELEASED
 	# Windows programs need a path they understand.
-	if [ "$system" = windows ]; then released=$(cygpath -m "$released"); fi
+	if [ "$system" = windows ]; then released=$(cygpath -m "$RELEASED"); fi
+	released_standin=$released/bin/standin$exe
+	released=$released/bin/qrelay$exe
 	tag=$(cat "$RELEASED/tag")
 	[ "$("$released" version | tr -d '\r')" = "qrelay $tag" ] || fail "$released is not the release $tag"
 }

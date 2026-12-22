@@ -82,7 +82,7 @@ func (s *Server) admit(ctx context.Context, member protocol.MemberID) (*meter, f
 	defer s.mu.Unlock()
 	m := s.meters[member]
 	if m == nil {
-		m = newMeter(s.now, s.after)
+		m = newMeter(s.Now, s.after)
 	}
 	if limits.Connections > 0 && int64(m.running) >= limits.Connections {
 		return nil, nil, protocol.CodeTooManyStreams

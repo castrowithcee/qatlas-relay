@@ -76,7 +76,7 @@ func TestBothSidesAgree(t *testing.T) {
 			t.Fatal(err)
 		}
 		if o.i.Peer.Key != server.Public() || o.r.Peer.Key != client.Public() || o.r.Peer.Intent != protocol.IntentLogin ||
-			o.r.Peer.Release != "0.1.0" || o.i.Version != 1 || o.r.Version != 1 {
+			o.r.Peer.Release != "0.1.0" || o.i.Version != protocol.Supported.Max || o.r.Version != protocol.Supported.Max {
 			t.Errorf("initiator %+v, responder %+v", o.i, o.r)
 		}
 		for _, way := range []struct{ from, to *Cipher }{{o.i.Send, o.r.Receive}, {o.r.Send, o.i.Receive}} {

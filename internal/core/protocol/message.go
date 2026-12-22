@@ -40,6 +40,10 @@ const (
 	TypeLeave          Type = 145
 	TypeGroupSeen      Type = 146
 	TypeGroupGone      Type = 147
+	TypeAccessAsk      Type = 148
+	TypeAccessEnd      Type = 149
+	TypeAccessSeen     Type = 150
+	TypeAccessGone     Type = 151
 )
 
 // Message is everything Encode accepts and Decode returns.
@@ -48,7 +52,7 @@ type Message interface {
 	Type() Type
 }
 
-// messages makes an empty message for every type. It is the complete list of version 1.
+// messages makes an empty message for every type. since names those that version 1 does not have.
 var messages = map[Type]func() Message{
 	TypeHello:          func() Message { return new(Hello) },
 	TypeHelloReply:     func() Message { return new(HelloReply) },
@@ -75,7 +79,17 @@ var messages = map[Type]func() Message{
 	TypeLeave:          func() Message { return new(Leave) },
 	TypeGroupSeen:      func() Message { return new(GroupSeen) },
 	TypeGroupGone:      func() Message { return new(GroupGone) },
+	TypeAccessAsk:      func() Message { return new(AccessAsk) },
+	TypeAccessEnd:      func() Message { return new(AccessEnd) },
+	TypeAccessSeen:     func() Message { return new(AccessSeen) },
+	TypeAccessGone:     func() Message { return new(AccessGone) },
 }
+
+// since has the first version of every message that came after version 1.
+var since = map[Type]Version{TypeAccessAsk: 2, TypeAccessEnd: 2, TypeAccessSeen: 2, TypeAccessGone: 2}
+
+// Since returns the first version that has messages of type t. On a connection with an earlier one nobody sends them.
+func Since(t Type) Version { return max(1, since[t]) }
 
 // UnknownTypeError reports a well framed message of a type this build does not know. On the control stream the
 // receiver answers a request with CodeUnsupported and ignores everything else; elsewhere it is an error.
