@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -23,6 +24,9 @@ type rocky struct {
 
 func newRocky(t *testing.T) *rocky {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the file of the package source has colons in its name, which Windows does not allow")
+	}
 	r := &rocky{world: newBareWorld(t)}
 	r.write("/etc/os-release", "NAME=\"Rocky Linux\"\nID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\nVERSION_ID=\"9.5\"\n")
 	base := r.Run
