@@ -22,6 +22,7 @@ const pageStatus kit.TabID = "client-status"
 // joiner makes this machine a client of a relay and decides about new machines; tests answer it without a client.
 type joiner interface {
 	Join(ctx context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error)
+	Waiting(ctx context.Context, mode state.Mode, joined service.Joined) ([]client.AccessRequest, error)
 	Decide(ctx context.Context, mode state.Mode, op control.Operation, code string) error
 	Leave(ctx context.Context, mode state.Mode, person bool) (service.Left, error)
 }
@@ -33,15 +34,22 @@ func (thisClient) Join(ctx context.Context, mode state.Mode, r control.JoinReque
 	return service.Join(ctx, mode, r)
 }
 
+func (thisClient) Waiting(ctx context.Context, mode state.Mode, joined service.Joined) ([]client.AccessRequest, error) {
+	return service.WaitingRequests(ctx, mode, joined)
+}
+
 func (thisClient) Decide(ctx context.Context, mode state.Mode, op control.Operation, code string) error {
 	return control.Decide(ctx, service.DialClient(mode), op, code)
 }
 
 type (
 	joinedMsg struct {
+		mode   state.Mode
 		joined service.Joined
 		err    error
 	}
+	// waitingMsg are the requests that wait after a join.
+	waitingMsg struct{ requests []client.AccessRequest }
 	decidedMsg struct {
 		op  control.Operation
 		err error
@@ -157,7 +165,7 @@ func (m *model) answerJoin(action kit.ActionID, _ bool) tea.Cmd {
 		src := j.src
 		return func() tea.Msg {
 			joined, err := src.Join(context.Background(), mode, r)
-			return joinedMsg{joined, err}
+			return joinedMsg{mode, joined, err}
 		}
 	}
 	return nil
@@ -179,12 +187,14 @@ func (m *model) handleJoin(msg tea.Msg) tea.Cmd {
 		j.form, j.note = nil, m.text.Lookup(textJoinDone, msg.joined.Address)
 		// The page of the client tells the rest, and everything about one that runs.
 		if msg.joined.Idle == nil {
-			break
+			return tea.Batch(m.readStatus(), m.lookForRequests(msg.mode, msg.joined))
 		}
 		j.note += "\n\n" + explained(msg.joined.Idle)
 		if msg.joined.Unconfirmed {
 			j.note += "\n\n" + m.text.Lookup(textUnconfirmed, msg.joined.Code)
 		}
+	case waitingMsg:
+		j.note += m.waitingNote(msg.requests)
 	case decidedMsg:
 		if msg.err != nil {
 			m.fail(msg.err)
@@ -197,6 +207,27 @@ func (m *model) handleJoin(msg tea.Msg) tea.Cmd {
 		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(id)}
 	}
 	return m.readStatus()
+}
+
+// lookForRequests asks for what waits after a join. A failure says nothing: the join worked, and the status shows them.
+func (m *model) lookForRequests(mode state.Mode, joined service.Joined) tea.Cmd {
+	src := m.join.src
+	return func() tea.Msg {
+		requests, _ := src.Waiting(context.Background(), mode, joined)
+		return waitingMsg{requests}
+	}
+}
+
+// waitingNote names the requests that wait and where they are answered.
+func (m *model) waitingNote(requests []client.AccessRequest) string {
+	if len(requests) == 0 {
+		return ""
+	}
+	note := "\n\n" + m.text.Lookup(textJoinRequests, len(requests))
+	for _, r := range requests {
+		note += "\n  " + m.text.Lookup(textInviteWantLine, foreign(r.Service, 40), partyName(r.For), foreign(r.Reason, 60))
+	}
+	return note
 }
 
 // askMachine asks whether a new machine belongs to the person. No answer is the default, because only the comparison

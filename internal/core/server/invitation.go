@@ -33,6 +33,8 @@ type Request struct {
 	Another bool `json:"another_machine"`
 	// Validity is how long the invitation is valid; 0 means DefaultValidity.
 	Validity time.Duration `json:"validity,omitempty"`
+	// Requests wait in the invitation of a new person and become access requests when that person joins.
+	Requests []InvitationRequest `json:"requests,omitempty"`
 }
 
 // Invitation is an open invitation, without its secret.
@@ -41,6 +43,8 @@ type Invitation struct {
 	Person  string    `json:"person"`
 	Another bool      `json:"another_machine"`
 	Expires time.Time `json:"expires"`
+	// Requests never show in the invitation itself, only the server has them.
+	Requests []InvitationRequest `json:"requests,omitempty"`
 }
 
 // Invited is a new invitation with the commands that install qrelay where it is missing and join. Nothing else ever
@@ -78,6 +82,9 @@ func (s *Server) Invite(ctx context.Context, r Request) (Invited, error) {
 		return Invited{}, &core.Error{Code: output.CodeInvalidRequest, Message: "an invitation cannot be valid that long or short",
 			NextStep: "Use a time between one minute and 30 days, such as 48h."}
 	}
+	if err := checkRequests(r); err != nil {
+		return Invited{}, err
+	}
 	address, err := s.address()
 	if err != nil {
 		return Invited{}, err
@@ -93,7 +100,8 @@ func (s *Server) Invite(ctx context.Context, r Request) (Invited, error) {
 	out := Invited{Invitation: Invitation{Person: r.Person, Another: r.Another,
 		Expires: time.Now().Add(r.Validity).Truncate(time.Second)}}
 	out.Shell, out.PowerShell = commands(text)
-	out.ID, err = saveInvitation(ctx, s.store, out.Invitation, invite.Secret)
+	out.Requests = r.Requests
+	err = saveInvitation(ctx, s.store, &out.Invitation, invite.Secret)
 	if err != nil {
 		return Invited{}, err
 	}
@@ -111,9 +119,10 @@ func commands(invitation string) (shell, powershell string) {
 	return shell, powershell
 }
 
-func saveInvitation(ctx context.Context, store *state.Store, i Invitation, secret protocol.InviteSecret) (id int64, err error) {
+// saveInvitation keeps i and sets its ID and the names in its requests.
+func saveInvitation(ctx context.Context, store *state.Store, i *Invitation, secret protocol.InviteSecret) error {
 	hash := sha256.Sum256(secret[:])
-	err = store.Write(ctx, func(tx state.Tx) error {
+	return store.Write(ctx, func(tx state.Tx) error {
 		if err := dropExpired(ctx, tx); err != nil {
 			return err
 		}
@@ -141,11 +150,13 @@ func saveInvitation(ctx context.Context, store *state.Store, i Invitation, secre
 		res, err := tx.ExecContext(ctx, "INSERT INTO invitations (hash, person, member, expires) VALUES (?, ?, ?, ?)",
 			hash[:], i.Person, member, i.Expires.Unix())
 		if err == nil {
-			id, err = res.LastInsertId()
+			i.ID, err = res.LastInsertId()
+		}
+		if err == nil {
+			i.Requests, err = saveRequests(ctx, tx, i.ID, i.Requests)
 		}
 		return err
 	})
-	return id, err
 }
 
 func dropExpired(ctx context.Context, tx state.Tx) error {
@@ -171,7 +182,10 @@ func (s *Server) Invitations(ctx context.Context) ([]Invitation, error) {
 		i.Expires = time.Unix(expires, 0)
 		out = append(out, i)
 	}
-	return out, rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, err
+	}
+	return out, loadRequests(ctx, s.store.SQL(), out)
 }
 
 // Withdraw makes an open invitation worthless.
@@ -228,13 +242,13 @@ func (s *Server) redeemFrom(ctx context.Context, session *mux.Session, key proto
 	if err != nil || !ok {
 		return nil, nil, errInvitation
 	}
-	member, waiting, err := redeem(ctx, s.store, key, request.Secret, request.MachineName)
+	member, waiting, err := redeem(ctx, s.store, key, request.Secret, request.MachineName, s.Now())
 	return &protocol.Joined{Request: request.Request, Member: member, Waiting: waiting}, control, err
 }
 
 // redeem uses up an invitation and lets in the machine with key. A machine of a person who has confirmed ones waits
-// until one of them confirms it.
-func redeem(ctx context.Context, store *state.Store, key protocol.PublicKey, secret protocol.InviteSecret, name string) (member protocol.MemberID, waiting bool, err error) {
+// until one of them confirms it. The requests in the invitation start at now.
+func redeem(ctx context.Context, store *state.Store, key protocol.PublicKey, secret protocol.InviteSecret, name string, now time.Time) (member protocol.MemberID, waiting bool, err error) {
 	id, hash := key.Machine(), sha256.Sum256(secret[:])
 	err = store.Write(ctx, func(tx state.Tx) error {
 		var known bool
@@ -247,7 +261,11 @@ func redeem(ctx context.Context, store *state.Store, key protocol.PublicKey, sec
 		}
 		var person string
 		var owner []byte
-		err := tx.QueryRowContext(ctx, "DELETE FROM invitations WHERE hash = ? AND expires > ? RETURNING person, member",
+		requests, err := takeRequests(ctx, tx, hash)
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRowContext(ctx, "DELETE FROM invitations WHERE hash = ? AND expires > ? RETURNING person, member",
 			hash[:], time.Now().Unix()).Scan(&person, &owner)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errInvitation
@@ -268,7 +286,10 @@ func redeem(ctx context.Context, store *state.Store, key protocol.PublicKey, sec
 			return err
 		}
 		member = key.Member()
-		return admit(ctx, tx, key, person, name)
+		if err := admit(ctx, tx, key, person, name); err != nil {
+			return err
+		}
+		return openRequests(ctx, tx, member, requests, now)
 	})
 	return member, waiting, err
 }

@@ -9,8 +9,8 @@ Qatlas Relay                                                              v0.1.0
     PERS║ It installs qrelay and joins. It works once, until 2030-01-  ║        
     ────║ 02 03:04, and is shown only now. Whoever runs it first gets  ║        
   > Ada ║ in.                                                          ║        
-    Bob ║ Linux, macOS and WSL:                                        ║        
-        ║   sh -c 'qrelay join qrelay1.example'                        ║        
+    Eve ║ Linux, macOS and WSL:                                        ║        
+    Bob ║   sh -c 'qrelay join qrelay1.example'                        ║        
         ║ Windows, in PowerShell:                                      ║        
         ║   irm x | iex; qrelay join qrelay1.example                   ║        
         ║                                                              ║        
