@@ -1,6 +1,6 @@
 # proxy: the server is set up behind the Caddy of the machine, a client logs in through it, a refusing Caddy stays as it
-# was, the server takes port 443 itself and gives it back, and the removal leaves no trace. The workflow installs Caddy.
-# Changes the system itself, so it runs only on a CI machine under Linux.
+# was, the server takes port 443 itself and gives it back, and the removal leaves no trace. The workflow or vm.sh
+# installs Caddy. Changes the system itself, so it runs only on a CI machine under Linux.
 section_proxy() {
 	if [ "$system" != linux ]; then
 		echo "e2e: skipped, the server role is supported only under Linux"

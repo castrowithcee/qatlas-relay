@@ -3,6 +3,7 @@
 # Rules cover connection, protocol, state, settings, transitions, service and self-update.
 ^(main\.go$|go\.mod$|internal/(cli|core)/|e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) basics
 ^(e2e/|scripts/test-run$|justfile$|\.github/workflows/(ci|final-check)\.yml$) harness
+^e2e/vm\.sh$ service proxy switch local-users update-service auto-update move
 ^(main\.go$|go\.mod$|internal/core/(client|control|handshake|link|mux|protocol|server|service|state)/|internal/cli/(cli|service|status)\.go$|e2e/(standin/|lib\.sh$|sections/(connect|harness))) connect
 ^(main\.go$|go\.mod$|internal/core/(client|control|link|mux|protocol|server|service|shares|state)/|internal/cli/(cli|service|share)\.go$|e2e/(standin/|lib\.sh$|sections/(harness|shares))) shares
 ^(main\.go$|go\.mod$|internal/core/(client|control|e2e|handshake|link|mux|protocol|server|service|shares|state)/|internal/cli/(cli|right|service|share)\.go$|e2e/(standin/|lib\.sh$|sections/(harness|relay|shares))) relay

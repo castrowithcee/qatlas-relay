@@ -30,6 +30,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         part: [unit, scenario]
+        # The scenario on Rocky Linux, in a virtual machine of e2e/vm.sh.
+        include:
+          - {os: ubuntu-latest, part: rocky-9, rhel: "9"}
+          - {os: ubuntu-latest, part: rocky-10, rhel: "10"}
     defaults:
       run:
         shell: bash
@@ -59,6 +63,17 @@ jobs:
       - name: Scenario
         if: matrix.part == 'scenario'
         run: just test-e2e
+      - name: Image of Rocky Linux
+        if: matrix.rhel
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/qrelay-vm
+          key: rocky-${{ matrix.rhel }}-${{ hashFiles('e2e/vm.sh') }}
+      - name: Scenario on Rocky Linux
+        if: matrix.rhel
+        env:
+          RHEL: ${{ matrix.rhel }}
+        run: e2e/vm.sh "$RHEL"
 
   final-check:
     name: final-check

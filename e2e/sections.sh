@@ -22,6 +22,10 @@ user-client:
 switch:
 '
 
+# The sections that also run on RHEL and related systems, in a virtual machine of vm.sh; the sections they need come
+# with them. It lists those of the server, its move and updates, and the client as a system service.
+scenario_rhel='service proxy switch local-users update-service auto-update move'
+
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done
 
 # sections_select prints the sections to run in register order: the named ones and everything they need, or all.
