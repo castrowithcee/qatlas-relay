@@ -33,6 +33,7 @@ type inviter interface {
 	Rights(ctx context.Context, mode state.Mode) ([]server.Right, error)
 	EndRight(ctx context.Context, mode state.Mode, id string) error
 	grouper
+	limiter
 }
 
 // serverMembers asks the server over its local channel.
@@ -60,6 +61,7 @@ type (
 		invitations []server.Invitation
 		rights      []server.Right
 		groups      []server.Group
+		everybody   server.Limits
 		err         error
 	}
 	invitedMsg struct {
@@ -93,7 +95,8 @@ type membersPage struct {
 	ask       *dialogWindow
 	confirmed map[kit.ActionID]func(src inviter, mode state.Mode) error // what each answer to ask does
 
-	group groupsPage
+	group  groupsPage
+	limits limitsPage
 }
 
 // modal returns the part of the pages that is open over them.
@@ -103,6 +106,8 @@ func (p *membersPage) modal(m *model) (kit.Modal, kit.InputFocus, func(kit.Actio
 		return p.form, p.form.Input(), m.answerInvite
 	case p.group.form != nil:
 		return p.group.form, p.group.form.Input(), m.answerGroup
+	case p.limits.form != nil:
+		return p.limits.form, p.limits.form.Input(), m.answerLimit
 	case p.made != nil:
 		return p.made, p.made.Input(), m.answerCommands
 	case p.ask != nil:
@@ -141,31 +146,18 @@ func (m *model) loadMembers() tea.Cmd {
 		if err == nil {
 			groups, err = src.Groups(context.Background(), mode)
 		}
-		return membersMsg{members, invitations, rights, groups, err}
+		var everybody server.Limits
+		if err == nil {
+			everybody, err = src.DefaultLimits(context.Background(), mode)
+		}
+		return membersMsg{members, invitations, rights, groups, everybody, err}
 	}
 }
 
 // rebuildMembers builds the lists again for the language in force and keeps the marked entries.
 func (m *model) rebuildMembers() error {
 	p := &m.members
-	var people, open []kit.ListItem
-	for _, person := range p.members {
-		name := person.Person
-		if person.Operator {
-			name = m.text.Lookup(textOperatorMark, name)
-		}
-		for _, machine := range person.Machines {
-			condition := textMemberOffline
-			switch {
-			case machine.Waiting:
-				condition = textMemberWaiting
-			case machine.Online:
-				condition = textMemberOnline
-			}
-			people = append(people, kit.ListItem{ID: kit.ItemID(machine.Code),
-				Cells: []string{name, machine.Name, m.text.Lookup(condition), machine.Code}})
-		}
-	}
+	var open []kit.ListItem
 	for _, i := range p.invitations {
 		kind := textInviteNew
 		if i.Another {
@@ -174,8 +166,8 @@ func (m *model) rebuildMembers() error {
 		open = append(open, kit.ListItem{ID: kit.ItemID(strconv.FormatInt(i.ID, 10)),
 			Cells: []string{i.Person, m.text.Lookup(kind), i.Expires.Local().Format("2006-01-02 15:04")}})
 	}
-	var err error
-	if p.people, err = m.newList(p.people, textMembersNone, people, textMemberPerson, textMemberMachine, textMemberState, textMemberCode); err != nil {
+	err := m.rebuildPeople()
+	if err != nil {
 		return err
 	}
 	if p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires); err != nil {
@@ -233,6 +225,7 @@ func (m *model) handleMembers(msg tea.Msg) {
 	switch msg := msg.(type) {
 	case membersMsg:
 		p.known, p.members, p.invitations, p.rights, p.group.groups, p.err = true, msg.members, msg.invitations, msg.rights, msg.groups, msg.err
+		p.limits.everybody = msg.everybody
 		if err := m.rebuildMembers(); err != nil {
 			m.fail(err)
 		}
@@ -247,6 +240,8 @@ func (m *model) handleMembers(msg tea.Msg) {
 		default:
 			m.fail(msg.err)
 		}
+	case limitSavedMsg:
+		m.limitSaved(msg.err)
 	case groupSavedMsg:
 		m.groupSaved(msg.err)
 	case withdrawnMsg:
@@ -456,7 +451,8 @@ func (m *model) membersHints() []kit.Hint {
 	}
 	hints := []kit.Hint{{Action: actNew, Label: textInvite}}
 	if m.page == pageMembers && len(m.members.members) > 0 {
-		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights}, kit.Hint{Action: actDelete, Label: textRemove}, kit.Hint{Action: actOperator, Label: textOperatorSet})
+		hints = append(hints, kit.Hint{Action: actEnter, Label: textPageClientRights}, kit.Hint{Action: actDelete, Label: textRemove}, kit.Hint{Action: actOperator, Label: textOperatorSet},
+			kit.Hint{Action: actLimit, Label: textLimitSet}, kit.Hint{Action: actLimitAll, Label: textLimitSetAll})
 	}
 	if m.page == pageInvites && len(m.members.invitations) > 0 {
 		hints = append(hints, kit.Hint{Action: actDelete, Label: textInviteWithdraw})

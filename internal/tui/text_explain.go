@@ -37,6 +37,8 @@ const (
 	textExplainConfirm     kit.TextID = "relay.explain.confirm"
 	textExplainMove        kit.TextID = "relay.explain.move"
 	textExplainOperator    kit.TextID = "relay.explain.operator"
+	textExplainLimit       kit.TextID = "relay.explain.limit"
+	textExplainLimitAll    kit.TextID = "relay.explain.limit.all"
 	textExplainCopyWindows kit.TextID = "relay.explain.copywindows"
 )
 
@@ -74,6 +76,8 @@ func englishExplain() map[kit.TextID]string {
 		textExplainCheck:       "Compares the code of a new machine, to confirm or reject it.",
 		textExplainConfirm:     "Answers the open question with yes.",
 		textExplainMove:        "Exports the server to a file, or takes it over from one.",
+		textExplainLimit:       "Limits how fast and how many connections the person of the marked machine may use.",
+		textExplainLimitAll:    "Limits how fast and how many connections each member may use.",
 		textExplainOperator:    "Names the person of the marked machine as the operator of the relay, or takes that back.",
 		textExplainCopyWindows: "Copies the command for PowerShell.",
 	}
@@ -113,6 +117,8 @@ func germanExplain() map[kit.TextID]string {
 		textExplainCheck:       "Vergleicht den Code eines neuen Rechners, um ihn zu bestätigen oder abzulehnen.",
 		textExplainConfirm:     "Beantwortet die offene Frage mit Ja.",
 		textExplainMove:        "Exportiert den Server in eine Datei oder übernimmt ihn aus einer.",
+		textExplainLimit:       "Begrenzt Tempo und Zahl der Verbindungen für die Person des markierten Rechners.",
+		textExplainLimitAll:    "Begrenzt Tempo und Zahl der Verbindungen für jedes Mitglied.",
 		textExplainOperator:    "Macht die Person des markierten Rechners zum Betreiber des Relays oder nimmt das zurück.",
 		textExplainCopyWindows: "Kopiert den Befehl für PowerShell.",
 	}

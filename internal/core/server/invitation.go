@@ -280,6 +280,8 @@ type Member struct {
 	// Operator is the person who runs the relay.
 	Operator bool            `json:"operator"`
 	Machines []MemberMachine `json:"machines"`
+	Limits   Limits          `json:"limits"`     // what holds for the person
+	Own      OwnLimits       `json:"own_limits"` // where that differs from what applies to everybody
 }
 
 // MemberMachine is a machine of a person.
@@ -304,6 +306,9 @@ func (s *Server) Members(ctx context.Context) ([]Member, error) {
 	out := []Member{}
 	for _, p := range persons {
 		member := Member{Person: p.name, Code: p.root.Member().SecurityCode(), Operator: p.root.Member() == operator}
+		if member.Own, member.Limits, err = s.limitsOf(ctx, p.root.Member()); err != nil {
+			return nil, err
+		}
 		for _, m := range p.machines {
 			id := m.key.Machine()
 			member.Machines = append(member.Machines, MemberMachine{Name: m.name, Code: id.SecurityCode(), Waiting: !m.confirmed, Online: s.online(id)})

@@ -18,6 +18,8 @@ const (
 	textIdleSwitch   kit.TextID = "relay.command.idle.switch"
 	textIdleServer   kit.TextID = "relay.command.idle.server"
 	textIdleOperator kit.TextID = "relay.command.idle.operator"
+	textIdleLimit    kit.TextID = "relay.command.idle.limit"
+	textIdleLimitAll kit.TextID = "relay.command.idle.limit.all"
 	textIdleAuto     kit.TextID = "relay.command.idle.auto"
 )
 
@@ -37,6 +39,8 @@ func englishCommands() map[kit.TextID]string {
 		textIdleSwitch:   "This needs a client that is set up to start by itself.",
 		textIdleServer:   "A setup of the server is under way.",
 		textIdleOperator: "This needs a marked member and a server that you may manage.",
+		textIdleLimit:    "This needs a marked member and a server that you may manage.",
+		textIdleLimitAll: "This needs a server that you may manage and a member of it.",
 		textIdleAuto:     "An update is under way, or qrelay has to be started again first.",
 	}
 }
@@ -57,6 +61,8 @@ func germanCommands() map[kit.TextID]string {
 		textIdleSwitch:   "Das braucht einen Client, der von selbst startet.",
 		textIdleServer:   "Eine Einrichtung des Servers läuft gerade.",
 		textIdleOperator: "Das braucht ein markiertes Mitglied und einen Server, den du verwalten darfst.",
+		textIdleLimit:    "Das braucht ein markiertes Mitglied und einen Server, den du verwalten darfst.",
+		textIdleLimitAll: "Das braucht einen Server, den du verwalten darfst, und ein Mitglied darin.",
 		textIdleAuto:     "Ein Update läuft gerade, oder qrelay muss zuerst neu gestartet werden.",
 	}
 }

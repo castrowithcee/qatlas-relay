@@ -81,5 +81,6 @@ func testGroups(t *testing.T, says func(string, ...string)) {
 	says("In the group The family: Ada.", "group", "take", "The family", "Bob")
 	says("The family is gone", "group", "remove", "The family")
 	says("no group has the name", "group", "remove", "The family")
+	testLimits(t, says)
 	testMove(t, says)
 }

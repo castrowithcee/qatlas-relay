@@ -34,7 +34,7 @@ type Server struct {
 	KeepFrom protocol.Version
 	// Local allows invitations to a server that has no domain and that only this machine reaches.
 	Local bool
-	// Now is the clock of the access requests and of the brake; only tests replace it, before Serve.
+	// Now is the clock of the access requests, of the brake and of the speed limits; only tests replace it, before Serve.
 	Now func() time.Time
 	// Gate counts the streams that run through the server, if it is not nil.
 	Gate mux.Gate
@@ -44,17 +44,23 @@ type Server struct {
 	release  string
 	brake    *brake
 
+	after func(time.Duration) <-chan time.Time // the timer of the speed limits
+	// limiting keeps reading limits and using them together with changing them. It is taken before mu.
+	limiting sync.Mutex
+
 	mu       sync.Mutex
 	peers    map[protocol.MachineID]*peer // the newest connection of each machine
 	open     map[*peer]bool               // every connection, those that a newer one replaced included
 	flows    map[*flow]bool               // the running connections to services
+	meters   map[protocol.MemberID]*meter // of the persons who have one
 	stopping bool                         // no connection joins served any more
 	served   sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	s := &Server{Now: time.Now, settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}}
+	s := &Server{Now: time.Now, settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{},
+		meters: map[protocol.MemberID]*meter{}, after: time.After}
 	s.brake.now = func() time.Time { return s.Now() }
 	return s
 }

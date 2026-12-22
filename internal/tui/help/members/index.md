@@ -13,6 +13,7 @@ A waiting machine joined with an invitation for another machine, and its person 
 - Invite a person, or another machine of one, with {new}.
 - Remove the marked machine or its person with {delete}.
 - Say with {member.operator} whether the person of the marked machine is the operator.
+- Limit the speed and the connections of the marked person with {member.limit}, or of everybody with {member.limit.all}.
 - Open the rights of all members with {enter}.
 - Read the list again with {reload}.
 
