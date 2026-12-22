@@ -56,6 +56,7 @@ type model struct {
 	join          joining
 	rights        rightsPage
 	ports         portsPage
+	live          livePage
 	own           userClient
 	mode          modeSwitch
 	leave         leaving
@@ -108,7 +109,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text = text
-	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts(), m.rebuildSettings())
+	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts(), m.rebuildLive(), m.rebuildSettings())
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -144,7 +145,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // loadPage asks for what the open page shows and does not know yet.
 func (m *model) loadPage() tea.Cmd {
-	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights(), m.loadPorts())
+	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights(), m.loadPorts(), m.loadLive())
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {
@@ -195,6 +196,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handleRights(msg)
 	case portsMsg, portOpenedMsg, portClosedMsg:
 		m.handlePorts(msg)
+	case liveMsg:
+		m.handleLive(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case exportedMsg, openedMsg:
@@ -281,6 +284,8 @@ func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
 		return m.rights.list, func(kit.ItemID) tea.Cmd { m.rightsAction(actEnter); return nil }
 	case m.portsActive():
 		return m.ports.list, func(kit.ItemID) tea.Cmd { return nil }
+	case m.liveActive():
+		return m.liveList(), func(kit.ItemID) tea.Cmd { return nil }
 	}
 	return nil, nil
 }
@@ -330,6 +335,9 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 	case list != nil && res.WheelSteps != 0:
 		list.Wheel(res.WheelSteps)
 	case list != nil && res.Item != "":
+		if m.liveActive() {
+			list = m.focusLive(kit.ItemID(res.Item))
+		}
 		if id, _ := list.Click(res); id != "" {
 			return open(id)
 		}
@@ -409,6 +417,10 @@ func (m *model) begin(action kit.ActionID) {
 	case actShowClient, actShowServer, actShowRestart:
 		m.open(m.statePage(action))
 	case actDown, actNext:
+		if m.liveActive() {
+			m.switchLive()
+			return
+		}
 		m.focusSettings(m.page == pageSettings)
 	}
 }
@@ -426,6 +438,10 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 		m.rightsAction(action)
 	case m.page == pagePorts:
 		m.portsAction(action)
+	case m.page == pageConnections:
+		if action == actReload {
+			m.live.read = false
+		}
 	default:
 		return m.updatesAction(action)
 	}

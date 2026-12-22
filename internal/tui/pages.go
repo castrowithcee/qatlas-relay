@@ -37,7 +37,7 @@ var pages = []page{
 	{pageMembers, state.RoleServer, textPageServerMembers, textServerMembers},
 	{pageInvites, state.RoleServer, textPageServerInvites, textServerInvites},
 	{pageGroups, state.RoleServer, textPageServerGroups, textServerGroups},
-	{"server-connections", state.RoleServer, textPageServerConnections, textServerConnections},
+	{pageConnections, state.RoleServer, textPageServerConnections, textServerConnections},
 	{pageOperation, state.RoleServer, textPageServerOperation, textServerOperation},
 	{pageServerUpdates, state.RoleServer, textPageUpdates, ""},
 
@@ -113,6 +113,7 @@ func pageIDs(ps []page) []string {
 func (m *model) open(id kit.TabID) {
 	if id != m.page {
 		m.shares.read, m.members.read, m.rights.read, m.ports.read = false, false, false, false
+		m.live.read, m.live.known = false, false
 		m.members.showRights = false
 		m.settings.focused = false
 	}
