@@ -28,6 +28,7 @@ const (
 	winUpdate
 	winShare
 	winShareRemove
+	winShareConfirm
 	winRightGive
 	winRightGroup
 	winRightRevoke
@@ -56,7 +57,7 @@ var windowNames = [windowCount]string{
 	winSetupDomain: "dialog/setup.domain", winSetupWay: "dialog/setup.way", winSetupPlan: "dialog/setup.plan", winMove: "form/server.move",
 	winJoin: "form/relay.join", winMachine: "dialog/machine.check", winClientStop: "dialog/client.stop", winMode: "dialog/client.mode",
 	winLeave: "dialog/relay.leave", winUpdate: "dialog/update.install",
-	winShare: "form/share", winShareRemove: "dialog/share.remove",
+	winShare: "form/share", winShareRemove: "dialog/share.remove", winShareConfirm: "dialog/share.confirm",
 	winRightGive: "form/right.give", winRightGroup: "dialog/right.group", winRightRevoke: "dialog/right.revoke", winRightCode: "dialog/right.code",
 	winContact: "dialog/contact", winRightUsers: "form/right.users", winRightUsersJoin: "dialog/right.users.join",
 	winPort: "form/port", winPortClose: "dialog/port.close",

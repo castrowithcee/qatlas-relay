@@ -1,9 +1,10 @@
-// Package shares holds the services of this machine that its owner shares: a name that others see and a local target
-// that stays on this machine.
+// Package shares holds the services of this machine that its owner shares: a name that others see and a local target,
+// a TCP address or a Unix socket, that stays on this machine.
 package shares
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net"
 	"net/netip"
@@ -22,8 +23,10 @@ import (
 // Share is a service of this machine.
 type Share struct {
 	Name string `json:"name"`
-	// Target is the TCP address of the service on this machine, as host:port.
+	// Target is the TCP address of the service on this machine, as host:port, or the absolute path of its Unix socket.
 	Target string `json:"target"`
+	// Confirmed says that the person wants to share a socket that gives practically root.
+	Confirmed bool `json:"confirmed,omitempty"`
 }
 
 // localhost stands for both loopback addresses. It is never looked up.
@@ -41,6 +44,16 @@ const (
 	BadTarget Reason = "bad-target"
 	Elsewhere Reason = "elsewhere" // the target is on another machine
 	TooMany   Reason = "too-many"
+
+	// The reasons about a Unix socket.
+	NotAbsolute Reason = "not-absolute"
+	NoSockets   Reason = "no-sockets" // this system cannot share sockets
+	Missing     Reason = "missing"
+	NotSocket   Reason = "not-socket"
+	Denied      Reason = "denied" // the client may not open it
+	Unanswered  Reason = "unanswered"
+	OtherOwner  Reason = "other-owner"
+	Powerful    Reason = "powerful" // it needs Share.Confirmed
 )
 
 // Invalid is the refusal of a share. It unwraps to its *core.Error.
@@ -53,7 +66,11 @@ func (e *Invalid) Error() string { return e.err.Message }
 func (e *Invalid) Unwrap() error { return &e.err }
 
 func invalid(reason Reason, next, format string, args ...any) error {
-	return &Invalid{reason, core.Error{Code: output.CodeInvalidRequest, Message: fmt.Sprintf(format, args...), NextStep: next}}
+	code := output.CodeInvalidRequest
+	if reason == Powerful {
+		code = output.CodeConfirmationRequired
+	}
+	return &Invalid{reason, core.Error{Code: code, Message: fmt.Sprintf(format, args...), NextStep: next, Reason: string(reason)}}
 }
 
 // Check returns s with its target in the form it is stored in, or *Invalid.
@@ -63,7 +80,11 @@ func (s Share) Check() (Share, error) {
 			protocol.MaxName), "%q is no name for a shared service", s.Name)
 	}
 	var err error
-	s.Target, err = cleanTarget(s.Target)
+	if isPath(s.Target) {
+		err = checkPath(s.Target)
+	} else {
+		s.Target, err = cleanTarget(s.Target)
+	}
 	return s, err
 }
 
@@ -76,7 +97,7 @@ func cleanTarget(target string) (string, error) {
 	}
 	n, portErr := strconv.ParseUint(port, 10, 16)
 	if err != nil || portErr != nil || n == 0 {
-		return "", invalid(BadTarget, "Use a port, or an address with a port like 127.0.0.1:22.", "%q is no target", target)
+		return "", invalid(BadTarget, "Use a port, an address with a port like 127.0.0.1:22, or the absolute path of a Unix socket.", "%q is no target", target)
 	}
 	port = strconv.FormatUint(n, 10)
 	if strings.EqualFold(host, localhost) {
@@ -142,9 +163,29 @@ func Names(ctx context.Context, store *state.Store) ([]string, error) {
 	return names, err
 }
 
+// admit checks s, which is about to be shared or changed, with what this machine has at its target. For a socket it
+// returns the owner to remember and whether the confirmation of the person was needed.
+func admit(ctx context.Context, s Share) (_ Share, owner sql.NullInt64, confirmed bool, err error) {
+	s, err = s.Check()
+	wanted := s.Confirmed
+	s.Confirmed = false
+	if err != nil || !isPath(s.Target) {
+		return s, owner, false, err
+	}
+	found, err := openSocket(ctx, s.Target, nil)
+	if err != nil {
+		return s, owner, false, err
+	}
+	_ = found.conn.Close()
+	if found.powerful && !wanted {
+		return s, owner, false, powerfulRefusal(s.Target)
+	}
+	return s, sql.NullInt64{Int64: int64(found.owner), Valid: true}, found.powerful, nil
+}
+
 // Add shares a service under a new name.
 func Add(ctx context.Context, store *state.Store, s Share) (Share, error) {
-	s, err := s.Check()
+	s, owner, confirmed, err := admit(ctx, s)
 	if err != nil {
 		return s, err
 	}
@@ -160,18 +201,20 @@ func Add(ctx context.Context, store *state.Store, s Share) (Share, error) {
 		case count >= protocol.MaxServices:
 			return invalid(TooMany, "Remove one first.", "this machine shares %d services already, the most it can", count)
 		}
-		_, err := tx.ExecContext(ctx, "INSERT INTO shares (name, target) VALUES (?, ?)", s.Name, s.Target)
+		_, err := tx.ExecContext(ctx, "INSERT INTO shares (name, target, owner, confirmed) VALUES (?, ?, ?, ?)",
+			s.Name, s.Target, owner, confirmed)
 		return err
 	})
 }
 
 // Change gives the share named s.Name another target. A name never changes, because rights refer to it.
 func Change(ctx context.Context, store *state.Store, s Share) (Share, error) {
-	s, err := s.Check()
+	s, owner, confirmed, err := admit(ctx, s)
 	if err != nil {
 		return s, err
 	}
-	return s, change(ctx, store, s.Name, "UPDATE shares SET target = ? WHERE name = ?", s.Target, s.Name)
+	return s, change(ctx, store, s.Name, "UPDATE shares SET target = ?, owner = ?, confirmed = ? WHERE name = ?",
+		s.Target, owner, confirmed, s.Name)
 }
 
 // Remove ends the share named s.Name. Connections that are open go on.
