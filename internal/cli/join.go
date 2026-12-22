@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -33,6 +34,9 @@ interruption is safe.
 If you have other machines in the relay, this one uses your rights only after
 you have confirmed it on one of them, see "qrelay help machine confirm".
 
+The output names the requests for access that wait for you, such as those of the
+invitation. Joining opens nothing: you answer them with "qrelay request".
+
 It needs no administrator rights: the client belongs to the signed-in user. If
 it does not run yet, this sets it up, so that it starts now and whenever you sign
 in, see "qrelay help service install". On a machine whose client runs as a
@@ -47,7 +51,9 @@ service of the system, that one joins unless you choose with --mode.`,
 			if err != nil {
 				return failure(err)
 			}
-			return writeJoined(c.OutOrStdout(), program.Format(), joined)
+			// A join that worked stays one, whatever the look for requests says.
+			requests, lookup := service.WaitingRequests(c.Context(), mode, joined)
+			return writeJoined(c.OutOrStdout(), program.Format(), joined, requests, lookup)
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "Name that others see for this machine; default: the name of the system")
@@ -55,7 +61,8 @@ service of the system, that one joins unless you choose with --mode.`,
 	return cmd
 }
 
-func writeJoined(w io.Writer, format output.Format, joined service.Joined) error {
+// writeJoined tells what came of a join. requests wait for an answer; lookup is why they could not be looked up.
+func writeJoined(w io.Writer, format output.Format, joined service.Joined, requests []client.AccessRequest, lookup error) error {
 	if format != output.FormatTable {
 		var problem any
 		if joined.Idle != nil {
@@ -63,7 +70,8 @@ func writeJoined(w io.Writer, format output.Format, joined service.Joined) error
 		}
 		return output.Encode(w, format, output.Object{Fields: []output.Field{{Name: "relay", Value: joined.Address},
 			{Name: "code", Value: joined.Code}, {Name: "waiting", Value: joined.Unconfirmed},
-			{Name: "running", Value: joined.Idle == nil}, {Name: "problem", Value: problem}}})
+			{Name: "running", Value: joined.Idle == nil}, {Name: "problem", Value: problem},
+			{Name: "requests", Value: waitingRows(format, requests)}}})
 	}
 	text := fmt.Sprintf("This machine belongs to the relay at %s now.\n", joined.Address)
 	if joined.Unconfirmed {
@@ -76,8 +84,37 @@ func writeJoined(w io.Writer, format output.Format, joined service.Joined) error
 		}
 		text += "Then start it with: qrelay service install client\n"
 	}
-	_, err := io.WriteString(w, text)
+	if lookup != nil {
+		text += "Whether requests for access wait for you is not known yet. See them with: qrelay request list\n"
+	}
+	if _, err := io.WriteString(w, text); err != nil || len(requests) == 0 {
+		return err
+	}
+	rows := output.Collection{Columns: []string{"id", "asker", "for", "service", "reason"}}
+	for _, r := range requests {
+		row := requestRow(r)
+		row["id"] = shortID(r.ID)
+		rows.Rows = append(rows.Rows, row)
+	}
+	if _, err := fmt.Fprintf(w, "\n%s\n\n", waitingRequestsText(len(requests))); err != nil {
+		return err
+	}
+	if err := output.Encode(w, format, rows); err != nil {
+		return err
+	}
+	_, err := io.WriteString(w, "\nAnswer on the machine that shares the service: \"qrelay request confirm ID --service NAME\"\n"+
+		"or \"qrelay request decline ID\". Nothing is open until you confirm.\n")
 	return err
+}
+
+func waitingRows(format output.Format, requests []client.AccessRequest) any {
+	var rows []output.Row
+	var text []string
+	for _, r := range requests {
+		rows = append(rows, requestRow(r))
+		text = append(text, fmt.Sprintf("%s: %q for %q", shortID(r.ID), r.Service, r.For.Name))
+	}
+	return nested(format, rows, strings.Join(text, "; "))
 }
 
 // unconfirmedText says how a machine gets the rights of its person.

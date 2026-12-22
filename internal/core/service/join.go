@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"sync"
+	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 
@@ -160,4 +162,40 @@ func joinStopped(ctx context.Context, mode state.Mode, invite protocol.Invite, n
 	}
 	joined, err := client.Join(ctx, store, invite, name, version.Version)
 	return joined, errors.Join(err, store.Close())
+}
+
+// waitForRequests is how long WaitingRequests waits for the client that just joined to connect.
+const waitForRequests = 10 * time.Second
+
+// WaitingRequests returns the open access requests that ask the person of this machine, for after a join. It waits until
+// the client is connected, and fails if that takes too long. It does not wait where nothing can arrive: the client does
+// not run, or the machine still waits to be confirmed.
+func WaitingRequests(ctx context.Context, mode state.Mode, joined Joined) ([]client.AccessRequest, error) {
+	if joined.Idle != nil || joined.Unconfirmed {
+		return nil, nil
+	}
+	return thisHost().waitingRequests(ctx, mode)
+}
+
+func (h host) waitingRequests(ctx context.Context, mode state.Mode) ([]client.AccessRequest, error) {
+	ctx, cancel := context.WithTimeout(ctx, waitForRequests)
+	defer cancel()
+	dial := h.dial(state.RoleClient, mode)
+	for {
+		var s control.Status
+		err := control.Call(ctx, dial, control.OpStatus, nil, &s)
+		if err == nil && s.Connection.Phase == client.Connected {
+			// A connected client has everything that the server knew when it connected.
+			all, err := control.AccessRequests(ctx, dial)
+			if e, ok := errors.AsType[*core.Error](err); ok && e.Message == client.ErrServerNeedsUpdate.Message {
+				return nil, nil // such a server has no requests
+			}
+			return slices.DeleteFunc(all, func(r client.AccessRequest) bool { return !r.Incoming || r.State != "open" }), err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, errors.Join(err, ctx.Err())
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
 }

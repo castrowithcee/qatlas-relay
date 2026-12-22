@@ -202,17 +202,15 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handleRequests(msg)
 	case portsMsg, portOpenedMsg, portClosedMsg:
 		m.handlePorts(msg)
-	case liveMsg:
+	case liveMsg, historyMsg, historyChangedMsg, historyDeletedMsg:
 		m.handleLive(msg)
-	case historyMsg, historyChangedMsg, historyDeletedMsg:
-		m.handleHistory(msg)
 	case serviceCheckedMsg:
 		m.handleChecked(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case exportedMsg, openedMsg:
 		return m.handleMove(msg)
-	case joinedMsg, decidedMsg:
+	case joinedMsg, waitingMsg, decidedMsg:
 		return m.handleJoin(msg)
 	case userClientMsg:
 		return m.handleUserClient(msg)

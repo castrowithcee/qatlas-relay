@@ -30,6 +30,7 @@ type fakeJoiner struct {
 	joined  client.Joined
 	idle    error // why the client does not run after the join
 	err     error
+	waiting []client.AccessRequest
 	decided []string
 	left    []bool // whether the person left with all machines
 }
@@ -37,6 +38,10 @@ type fakeJoiner struct {
 func (f *fakeJoiner) Join(_ context.Context, mode state.Mode, r control.JoinRequest) (service.Joined, error) {
 	f.mode, f.request = mode, r
 	return service.Joined{Joined: f.joined, Idle: f.idle}, f.err
+}
+
+func (f *fakeJoiner) Waiting(context.Context, state.Mode, service.Joined) ([]client.AccessRequest, error) {
+	return f.waiting, nil
 }
 
 func (f *fakeJoiner) Decide(_ context.Context, _ state.Mode, op control.Operation, code string) error {
@@ -47,6 +52,15 @@ func (f *fakeJoiner) Decide(_ context.Context, _ state.Mode, op control.Operatio
 func (f *fakeJoiner) Leave(_ context.Context, mode state.Mode, person bool) (service.Left, error) {
 	f.left = append(f.left, person)
 	return service.Left{Mode: mode, Stays: f.idle != nil}, f.err
+}
+
+func TestJoinNamesWaitingRequests(t *testing.T) {
+	m := newTestModel(t)
+	m.join.src = &fakeJoiner{joined: client.Joined{Address: testAddress}, waiting: []client.AccessRequest{
+		{Service: "ssh\nforged", Reason: "Backups", For: client.Party{Name: "Ada"}}}}
+	press(m, "j")
+	typed(m, invitationText(t), tea.KeyF2)
+	wantScreen(t, m, "wait for your answer: 1", "ssh forged for Ada  Backups")
 }
 
 func invitationText(t *testing.T) string {

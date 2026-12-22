@@ -82,7 +82,12 @@ func (m *model) loadLive() tea.Cmd {
 	}
 }
 
-func (m *model) handleLive(msg liveMsg) {
+func (m *model) handleLive(answer tea.Msg) {
+	msg, ok := answer.(liveMsg)
+	if !ok {
+		m.handleHistory(answer)
+		return
+	}
 	p := &m.live
 	p.loading, p.known, p.live, p.err = false, true, msg.live, msg.err
 	if err := m.rebuildLive(); err != nil {
