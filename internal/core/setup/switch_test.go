@@ -1,9 +1,11 @@
 package setup
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -203,4 +205,50 @@ func TestSwitchRefuses(t *testing.T) {
 	want(b, install(proxy.Caddy), output.CodeInvalidRequest, "already")
 	b.change(toDirect)
 	want(b, Request{Domain: "new.example", Proxy: proxy.Any}, output.CodeInvalidRequest, "still has the route for relay.example")
+}
+
+// TestPort443TakesTheSwitchBack goes to port 443 and back to the parked proxy, also without success.
+func TestPort443TakesTheSwitchBack(t *testing.T) {
+	r := newRHEL(t)
+	r.setUp(Request{Domain: "relay.example"})
+	r.asService()
+	p := r.plan(toDirect)
+	if !p.Revokes || !strings.Contains(p.Preview(), "setsebool -P httpd_can_network_connect off") {
+		t.Fatalf("preview:\n%s", p.Preview())
+	}
+	r.failStart = true
+	if _, err := r.apply(t.Context(), p, true); err == nil || !r.on || !r.remembered() {
+		t.Fatalf("on %v, err %v", r.on, err)
+	}
+	r.failStart = false
+	if _, err := r.apply(t.Context(), r.plan(toDirect), true); err != nil || r.on || r.remembered() {
+		t.Fatalf("on %v, err %v", r.on, err)
+	}
+	if back := r.plan(toAny); !back.Allows {
+		t.Fatalf("preview:\n%s", back.Preview())
+	}
+	if _, err := r.apply(t.Context(), r.plan(toAny), true); err != nil || !r.on || !r.remembered() {
+		t.Fatalf("on %v, err %v", r.on, err)
+	}
+}
+
+// asService makes Caddy a unit of systemd, which a switch can stop.
+func (r *rhel) asService() {
+	caddy := r.proxies.Processes
+	stopped := false
+	r.proxies.Processes = func() ([]proxy.Process, error) {
+		if stopped {
+			return nil, nil
+		}
+		list, err := caddy()
+		list[0].Cgroup = "0::/system.slice/caddy.service\n"
+		return list, err
+	}
+	run := r.proxies.Run
+	r.proxies.Run = func(ctx context.Context, c proxy.Command) (string, error) {
+		if c.Argv[0] == "systemctl" {
+			stopped = slices.Contains(c.Argv, "stop") || slices.Contains(c.Argv, "disable")
+		}
+		return run(ctx, c)
+	}
 }

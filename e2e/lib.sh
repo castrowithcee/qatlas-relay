@@ -233,7 +233,11 @@ user_add() {
 user_remove() {
 	for user_name in "$@"; do
 		case $system in
-		linux) sudo userdel "$user_name" ;;
+		linux)
+			# Where sudo opens a session, as on RHEL, the manager of the user outlives it for a while.
+			sudo systemctl stop "user@$(id -u "$user_name").service"
+			sudo userdel "$user_name"
+			;;
 		macos) sudo dscl . -delete "/Users/$user_name" ;;
 		windows) net.exe user "$user_name" //delete ;;
 		esac

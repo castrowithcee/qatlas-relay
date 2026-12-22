@@ -17,12 +17,17 @@ move: connect
 service:
 local-users: relay
 proxy:
+nginx:
 update:
 update-service: update
 auto-update: update
 user-client:
 switch:
 '
+
+# The sections that also run on RHEL and related systems, in a virtual machine of vm.sh; the sections they need come
+# with them. It lists those of the server, its move and updates, and the client as a system service.
+scenario_rhel='service proxy nginx switch local-users update-service auto-update move'
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done
 

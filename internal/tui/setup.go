@@ -193,6 +193,12 @@ func (m *model) setupDetails(plan setup.Plan) []kit.DialogLine {
 	if len(details) == 0 {
 		say(textSetupUnchanged)
 	}
+	if plan.Allows {
+		say(textSetupAllows, plan.Way(), proxy.ConnectCommand(true))
+	}
+	if plan.Revokes {
+		say(textSetupRevokes, proxy.ConnectCommand(false))
+	}
 	return details
 }
 
