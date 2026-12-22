@@ -1,0 +1,24 @@
+Qatlas Relay                                      ● access request waits  v0.1.0
+  [▢ Client]  ✲ Settings                                                        
+   Status   Shared services   Rights  (Requests)  Ports   Updates               
+────────╔═ Confirm a request ══════════════════════════════════════════╗────────
+        ║ ⚠ Let Bob reach ssh?                                         ║        
+  Ask ot║                                                              ║        
+        ║ The right is for all machines of the person and holds at     ║        
+    REQU║ once.                                                        ║        
+    ────║ Asked by: Bob                                                ║──────  
+  > asks║ Right for: Bob, not compared                                 ║g wis…  
+    you ║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
+    you ║ Service: ssh at 127.0.0.1:22                                 ║        
+        ║ On this machine: tower                                       ║        
+        ║   AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                              ║        
+        ║ Asked for: "a very long wish for a service that goes on and  ║        
+        ║ on and on"                                                   ║        
+        ║ Reason: "to look at it"                                      ║        
+        ║                                                              ║        
+        ║ [ give a right ]  [ enter cancel ]                           ║        
+        ║ y give a right  esc/enter cancel                             ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+n ask  enter answer  d decline  R reload  m menu  k actions  ? help  q quit     

@@ -258,6 +258,8 @@ func TestServerWithoutAccessRequests(t *testing.T) {
 	_, ada, bob, _ := team(t, func(s *server.Server) { s.Versions = protocol.Range{Min: 1, Max: 1} })
 	_, err := ada.Ask(t.Context(), client.AskRequest{Person: "Bob", Service: "ssh"})
 	wantError(t, err, client.ErrServerNeedsUpdate)
+	_, err = ada.AccessRequests(t.Context())
+	wantError(t, err, client.ErrServerNeedsUpdate)
 	wantError(t, ada.Decline(t.Context(), "00000000"), client.ErrServerNeedsUpdate)
 	wantError(t, ada.Withdraw(t.Context(), "00000000"), client.ErrServerNeedsUpdate)
 	_, err = ada.ConfirmAccess(t.Context(), client.ConfirmRequest{ID: "00000000", Service: "ssh"})
@@ -274,8 +276,8 @@ func TestClientWithoutAccessRequests(t *testing.T) {
 	asked := ada.ask(client.AskRequest{Person: "Bob", Service: "ssh"})
 	bob.give(client.GiveRequest{Person: "Ada"})
 	ada.waitRights("the right", received(1))
-	if len(bob.requests()) != 0 {
-		t.Fatalf("got %+v", bob.requests())
+	if n := bob.Status().WaitingRequests; n != 0 {
+		t.Fatalf("got %d requests", n)
 	}
 	bob.stop()
 	bob.versions = protocol.Range{}
