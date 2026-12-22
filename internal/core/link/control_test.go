@@ -28,3 +28,20 @@ func TestControlRefusesWhatIsTooLong(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+// Until a connection knows that it speaks a later version, it sends nothing that version 1 does not have.
+func TestControlKeepsToTheVersion(t *testing.T) {
+	var stream bytes.Buffer
+	c := NewControl(&stream)
+	gone := &protocol.AccessGone{Access: protocol.AccessID{1}}
+	for _, v := range []protocol.Version{0, 1} {
+		c.Version = v
+		if err := c.Write(gone); err == nil || stream.Len() != 0 {
+			t.Errorf("version %d: %d bytes sent, err %v", v, stream.Len(), err)
+		}
+	}
+	c.Version = 2
+	if err := c.Write(gone); err != nil || stream.Len() == 0 {
+		t.Errorf("version 2: %d bytes sent, err %v", stream.Len(), err)
+	}
+}

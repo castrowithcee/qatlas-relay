@@ -1,6 +1,6 @@
 #!/bin/sh
-# Downloads the program of the last published release into a folder, for the sections that need it: scenarios run
-# offline. Usage: e2e/release-fetch.sh <folder>, then RELEASED=<folder> just test-e2e
+# Gets the last published release into a folder, for the sections that need it, because scenarios run offline: its
+# program, and the stand-in built from its source. Usage: e2e/release-fetch.sh <folder>, then RELEASED=<folder> just test-e2e
 set -eu
 dir=$1
 repository=https://github.com/castrowithcee/qatlas-relay
@@ -20,5 +20,7 @@ else
 	tar -xzf "$dir/archive.$kind" -C "$dir" bin/qrelay
 fi
 rm "$dir/archive.$kind"
+git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "$repository.git" "$dir/source"
+(cd "$dir/source" && go build -o "../bin/standin$(go env GOEXE)" ./e2e/standin)
 printf '%s\n' "$tag" >"$dir/tag"
 echo "release-fetch: $tag"

@@ -11,7 +11,7 @@ type Range struct {
 }
 
 // Supported is the range this build speaks.
-var Supported = Range{Min: 1, Max: 1}
+var Supported = Range{Min: 1, Max: 2}
 
 // KeepFrom is the oldest version of Supported that stays in the range. A release raises it before a later one drops
 // the versions below, so that clients learn in time that they need an update.
@@ -19,7 +19,7 @@ const KeepFrom Version = 1
 
 // firstRelease names the first release that speaks a version, so a rejected side learns what to install.
 // Every new version adds its release here.
-var firstRelease = map[Version]string{1: "0.1.0"}
+var firstRelease = map[Version]string{1: "0.1.0", 2: "0.1.0"}
 
 // FirstRelease returns the first release that speaks v, or "" when this build does not know it.
 func FirstRelease(v Version) string { return firstRelease[v] }
