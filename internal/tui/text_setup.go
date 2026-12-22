@@ -30,6 +30,8 @@ const (
 	textSetupAppends     kit.TextID = "relay.setup.appends"
 	textSetupReplaces    kit.TextID = "relay.setup.replaces"
 	textSetupUnchanged   kit.TextID = "relay.setup.unchanged"
+	textSetupAllows      kit.TextID = "relay.setup.allows"
+	textSetupRevokes     kit.TextID = "relay.setup.revokes"
 	textSetupWorking     kit.TextID = "relay.setup.working"
 	textSetupApplying    kit.TextID = "relay.setup.applying"
 	textSetupDone        kit.TextID = "relay.setup.done"
@@ -67,6 +69,8 @@ func englishSetup() map[kit.TextID]string {
 		textSetupAppends:     "Added at the end of %s:",
 		textSetupReplaces:    "Replaced file %s:",
 		textSetupUnchanged:   "The route exists already.",
+		textSetupAllows:      "SELinux on RHEL keeps %s from reaching the relay. Allows it for good, for every web server: %s",
+		textSetupRevokes:     "Turns off the SELinux switch that qrelay turned on: %s",
 		textSetupWorking:     "Looking for the reverse proxy of this machine ...",
 		textSetupApplying:    "Setting up the server ...",
 		textSetupDone:        "The server is set up. Clients reach it at %s.",
@@ -105,6 +109,8 @@ func germanSetup() map[kit.TextID]string {
 		textSetupAppends:     "Am Ende ergänzt in %s:",
 		textSetupReplaces:    "Ersetzte Datei %s:",
 		textSetupUnchanged:   "Die Route gibt es schon.",
+		textSetupAllows:      "SELinux unter RHEL verbietet %s die Verbindung zum Relay. Erlaubt sie dauerhaft, für jeden Webserver: %s",
+		textSetupRevokes:     "Schaltet den SELinux-Schalter wieder aus, den qrelay eingeschaltet hat: %s",
 		textSetupWorking:     "Sucht den Reverse Proxy dieses Rechners ...",
 		textSetupApplying:    "Richtet den Server ein ...",
 		textSetupDone:        "Der Server ist eingerichtet. Clients erreichen ihn unter %s.",

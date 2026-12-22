@@ -10,6 +10,10 @@ Up to three questions lead to a server. {back} ends the setup at each of them, a
 
 Clients reach the server at this name, so it has to lead to this machine already.
 
+# RHEL 9 and 10
+
+If SELinux keeps the reverse proxy from reaching the relay, the plan turns on one SELinux switch. It goes off again when the server is removed or takes port 443, if the setup turned it on. If firewalld closes port 80 or 443, you learn how to open it; the firewall stays as it is.
+
 # Who serves port 443
 
 You are asked this if no reverse proxy runs here, or if you change a server that is set up.
