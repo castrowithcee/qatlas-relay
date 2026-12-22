@@ -51,8 +51,11 @@ func sharing(t *testing.T, s *server.Server) (ada, bob *party, right client.Righ
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The names travel on their own.
+	// The names travel on their own, apart from the right.
 	testwait.Until(t, wait, "Bob to reach the service", func() bool {
+		if _, err := bob.Find(t.Context(), "", client.Destination{Service: "echo", Person: "Ada", Machine: "tower"}); err != nil {
+			return false
+		}
 		conn, err := bob.reach(ada, "echo")
 		if err != nil {
 			return false
