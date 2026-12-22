@@ -44,7 +44,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	}
 	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
-	m.live.src = someLive()
+	m.live.src, m.requests.src = someLive(), someRequests()
 	m.now = func() time.Time { return time.Date(2026, 5, 4, 10, 20, 30, 0, time.Local) }
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
@@ -140,6 +140,9 @@ func (w openWindow) start(t testing.TB, env tuitest.Env) *tuitest.Program {
 		p.Send(shareChangedMsg{shares.Share{Name: "docker", Target: "/var/run/docker.sock"},
 			&core.Error{Reason: string(shares.Powerful)}})
 	}
+	if w.id == winRequestPowerful { // likewise
+		p.Send(answeredMsg{&core.Error{Reason: string(shares.Powerful)}})
+	}
 	part, _, _ := p.Model().(*model).modal()
 	if o, ok := part.(window); !ok || o.window() != w.id {
 		t.Fatalf("the keys %v open %T instead of %s", w.keys, part, w.id)
@@ -161,6 +164,9 @@ func openWindows() []openWindow {
 		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "right", "f2"}},
 		{winRightRevoke, client, pageRights, []string{"d"}}, {winRightCode, client, pageRights, []string{"enter"}}, {winContact, client, pageRights, []string{"c"}},
 		{winRightUsers, client, pageRights, []string{"down", "e"}}, {winRightUsersJoin, client, pageRights, []string{"down", "e", "b", "o", "b", "f2"}},
+		{winRequestAsk, client, pageRequests, []string{"n"}}, {winRequestConfirm, client, pageRequests, []string{"enter"}},
+		{winRequestGrant, client, pageRequests, []string{"enter", "right", "f2"}}, {winRequestPowerful, client, pageRequests, []string{"enter"}},
+		{winRequestEnd, client, pageRequests, []string{"d"}}, {winRequestShow, client, pageRequests, []string{"down", "enter"}},
 		{winPort, client, pagePorts, []string{"n"}}, {winPortClose, client, pagePorts, []string{"d"}},
 		{winInvite, server, pageInvites, []string{"n"}}, {winInviteCommands, server, pageInvites, []string{"n", "E", "v", "e", "f2"}},
 		{winInviteWithdraw, server, pageInvites, []string{"n", "E", "v", "e", "f2", "esc", "d"}},
