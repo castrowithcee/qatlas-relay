@@ -112,6 +112,9 @@ func (p Plan) Preview() string {
 		if !i.Updated() {
 			text += " It becomes /usr/local/bin/traefik and runs as the system user traefik. The system does not update it, so install new versions yourself."
 		}
+		if i.Allows {
+			text += " SELinux is enforcing, and the package allows every web server of this machine to connect, for good, also after the relay is removed: " + ConnectCommand(true)
+		}
 		parts = append(parts, text)
 	}
 	for _, c := range p.Changes {
