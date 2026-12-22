@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -26,6 +27,7 @@ var testExpiry = time.Date(2030, 1, 2, 3, 4, 0, 0, time.Local)
 type fakeInviter struct {
 	members     []server.Member
 	invitations []server.Invitation
+	asked       []server.InvitationRequest // by the last invitation
 	rights      []server.Right
 	removed     []server.Removal
 	groups      []server.Group
@@ -44,7 +46,12 @@ func (f *fakeInviter) Invitations(context.Context, state.Mode) ([]server.Invitat
 }
 
 func (f *fakeInviter) Invite(_ context.Context, _ state.Mode, r server.Request) (server.Invited, error) {
+	f.asked = r.Requests
 	i := server.Invitation{ID: int64(len(f.invitations) + 1), Person: r.Person, Another: r.Another, Expires: testExpiry}
+	for _, q := range r.Requests {
+		q.For = cmp.Or(q.For, "Ada") // the server names the operator
+		i.Requests = append(i.Requests, q)
+	}
 	f.invitations = append(f.invitations, i)
 	return server.Invited{Invitation: i, Shell: "sh -c 'qrelay join qrelay1.example'", PowerShell: "irm x | iex; qrelay join qrelay1.example"}, f.err
 }
@@ -123,6 +130,32 @@ func TestInviteSomebody(t *testing.T) {
 	wantScreen(t, m, "No invitation is open.")
 }
 
+func TestInviteWithRequests(t *testing.T) {
+	src := ada()
+	m := membersModel(t, src, pageInvites)
+
+	press(m, "n")
+	typed(m, "Bob", tea.KeyTab, tea.KeyTab, "ssh, web", tea.KeyTab, "Backups", tea.KeyF2)
+	wantScreen(t, m, "No member is the operator yet.")
+	typed(m, tea.KeyRight, tea.KeyF2)
+	wantScreen(t, m, "Send one of these commands to Bob.")
+	want := []server.InvitationRequest{{For: "Ada", Service: "ssh", Reason: "Backups"}, {For: "Ada", Service: "web", Reason: "Backups"}}
+	if !slices.Equal(src.asked, want) {
+		t.Fatalf("got %+v", src.asked)
+	}
+	typed(m, tea.KeyEscape)
+	settle(m, show(m, pageInvites))
+	wantScreen(t, m, "ssh, web", "The marked invitation asks for:", "web for Ada  Backups")
+
+	src.members[0].Operator = true
+	m = membersModel(t, src, pageMembers)
+	press(m, "n")
+	typed(m, "Eve", tea.KeyTab, tea.KeyTab, "ssh", tea.KeyF2)
+	if len(src.asked) != 1 || src.asked[0].For != "" {
+		t.Fatalf("got %+v", src.asked)
+	}
+}
+
 // copied is the text that cmd hands to the clipboard.
 func copied(cmd tea.Cmd) string {
 	if cmd == nil {
@@ -167,7 +200,8 @@ func TestMembersNeedAServerToManage(t *testing.T) {
 func TestGoldenMembers(t *testing.T) {
 	for code, pref := range map[string]string{"en": uiprefs.LanguageEnglish, "de": uiprefs.LanguageGerman} {
 		src := ada()
-		src.invitations = []server.Invitation{{ID: 1, Person: "Ada", Another: true, Expires: testExpiry}}
+		src.invitations = []server.Invitation{{ID: 1, Person: "Ada", Another: true, Expires: testExpiry},
+			{ID: 2, Person: "Eve", Expires: testExpiry, Requests: []server.InvitationRequest{{For: "Ada", Service: "ssh", Reason: "Backups"}}}}
 		m := membersModel(t, src, pageMembers)
 		m.prefs.Language = pref
 		if err := m.rebuildText(); err != nil {

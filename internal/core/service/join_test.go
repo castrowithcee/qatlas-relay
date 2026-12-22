@@ -174,12 +174,21 @@ func TestJoinFindsWaitingRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	runRole(t, state.RoleClient)
-	if _, err := Join(ctx, state.ModeUser, control.JoinRequest{Invitation: i.Shell, Name: "laptop"}); err != nil {
+	joined, err := Join(ctx, state.ModeUser, control.JoinRequest{Invitation: i.Shell, Name: "laptop"})
+	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := WaitingRequests(ctx, state.ModeUser)
+	got, err := WaitingRequests(ctx, state.ModeUser, joined)
 	if err != nil || len(got) != 1 || got[0].Service != "ssh" || got[0].Asker.Name != "Bob" {
 		t.Fatalf("got %+v, err %v", got, err)
+	}
+}
+
+func TestNoRequestsWhereNoneCanArrive(t *testing.T) {
+	for _, joined := range []Joined{{Idle: errors.New("stopped")}, {Joined: client.Joined{Unconfirmed: true}}} {
+		if got, err := WaitingRequests(t.Context(), state.ModeUser, joined); got != nil || err != nil {
+			t.Fatalf("got %+v, err %v", got, err)
+		}
 	}
 }
 
