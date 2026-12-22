@@ -56,15 +56,12 @@ section_user_client() {
 	rm -rf "${own:?}" "${account_HOME:?}/.qatlas/relay"
 }
 
-# user_client_boot turns lingering off, then on again with the option of the installation. A login session holds the
-# systemd of the user meanwhile, which would end without both.
+# user_client_boot turns lingering on with the option of the installation. "loginctl disable-linger" would end the
+# systemd of the user, who has no session here, and this scenario runs below it. Without its file logind reports
+# lingering as off and ends nothing.
 user_client_boot() {
-	sudo systemd-run --quiet --unit=qrelay-e2e-session --property=PAMName=login --uid="$(id -un)" sleep 600 ||
-		fail "no login session could be held"
-	wait_for 30 "the login session" user_has_session
-	sudo loginctl disable-linger "$(id -un)"
+	sudo rm "/var/lib/systemd/linger/$(id -un)"
 	user_lingers no || fail "lingering is still on"
-	systemctl --user show-environment >/dev/null || fail "the systemd of the user ended with lingering"
 	wait_for 30 "the start at sign-in" user_client_is '"service":"running","start":"sign-in"'
 
 	expect_fail account_run "$own" service install client --at-boot </dev/null
@@ -75,10 +72,7 @@ user_client_boot() {
 	case $booted in *'"start":"boot"'*) ;; *) fail "the client does not start at boot: $booted" ;; esac
 	user_lingers yes || fail "lingering is not enabled"
 	wait_for 30 "the start at boot" user_client_is '"service":"running","start":"boot"'
-	sudo systemctl stop qrelay-e2e-session.service
 }
-
-user_has_session() { [ -n "$(loginctl show-user "$(id -u)" --property=Sessions --value)" ]; }
 
 # user_lingers <yes|no> reports whether lingering is in that state.
 user_lingers() { [ "$(loginctl show-user "$(id -u)" --property=Linger --value)" = "$1" ]; }
