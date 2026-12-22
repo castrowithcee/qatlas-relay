@@ -1,0 +1,46 @@
+# shares-release: a share that the last published release made works unchanged after the client was updated.
+section_shares_release() {
+	release_find
+	relay_setup
+	service_addr=127.0.0.1:$(free_ports 1)
+	node_start echo "$standin" echo "$service_addr"
+	wait_for 30 "the service on $service_addr" port_open "$service_addr"
+
+	# The client of the release shares the service before it joins, then this build takes over its state.
+	node_start client-b "$released" service run client --mode user
+	wait_for 30 "the released client" node_run client-b "$released" share list
+	node_run client-b "$released" share add echo "$service_addr" || fail "the release did not share echo"
+	node_stop client-b
+	relay_client client-b
+	wait_for 30 "the updated client" node_run client-b "$qrelay" share list
+	out=$(node_run client-b "$qrelay" --output json share list) || fail "qrelay share list exited non-zero"
+	case $out in *"\"name\":\"echo\",\"target\":\"$service_addr\""*) ;; *) fail "the share changed with the update: $out" ;; esac
+	node_stop client-b
+
+	for client in client-a client-b; do
+		client_key=$(relay_join "$client")
+		relay_admit "$client" "$client_key"
+	done
+	relay_server
+	for client in client-a client-b; do relay_client "$client"; done
+	for client in client-a client-b; do wait_for 30 "$client to connect" client_is "$client" connected; done
+	wait_for 30 "the server to learn the name" server_services_are 'client-b echo'
+	contact=$(node_run client-a "$qrelay" --output json contact | json_field contact)
+	node_run client-b "$qrelay" right give echo "$contact" || fail "client-b gave no right"
+	wait_for 30 "the right to arrive" ports_open_echo
+	address=$(printf '%s' "$out" | json_field address)
+	ports_answers || fail "the shared service does not answer after the update: $(ports_listed)"
+	node_run client-a "$qrelay" port close "${address##*:}" || fail "the port was not closed"
+	node_stop echo
+	relay_stop
+}
+
+# release_find finds the program of the last published release, which release-fetch.sh downloaded, and names it in released.
+release_find() {
+	[ -f "${RELEASED:-}/tag" ] || fail "RELEASED names no folder that e2e/release-fetch.sh filled"
+	released=$RELEASED/bin/qrelay$exe
+	# Windows programs need a path they understand.
+	if [ "$system" = windows ]; then released=$(cygpath -m "$released"); fi
+	tag=$(cat "$RELEASED/tag")
+	[ "$("$released" version | tr -d '\r')" = "qrelay $tag" ] || fail "$released is not the release $tag"
+}

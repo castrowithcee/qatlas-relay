@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
@@ -13,9 +14,13 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
 
-// echo is a service on addr that sends back what it gets.
+// echo is a service that sends back what it gets, on a TCP address or, if addr is a path, on a Unix socket.
 func echo(addr string) error {
-	l, err := net.Listen("tcp", addr)
+	network := "tcp"
+	if strings.Contains(addr, "/") {
+		network = "unix"
+	}
+	l, err := net.Listen(network, addr)
 	if err != nil {
 		return err
 	}
