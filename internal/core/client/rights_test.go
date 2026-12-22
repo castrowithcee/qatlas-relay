@@ -24,6 +24,8 @@ type party struct {
 	store *state.Store
 	key   protocol.PrivateKey
 	stop  func()
+	// versions are those of an older release, if set.
+	versions protocol.Range
 }
 
 // partner joins a machine to the relay of s, runs its client and shares ssh there.
@@ -51,6 +53,9 @@ func (p *party) start() {
 	}
 	p.Client = client.New(r, p.key, "v0.1.0")
 	p.SetPause(briefly)
+	if p.versions != (protocol.Range{}) {
+		p.SetVersions(p.versions)
+	}
 	p.Store = p.store
 	p.Names = func(ctx context.Context) ([]string, error) { return shares.Names(ctx, p.store) }
 	p.Streams = (&shares.Host{Store: p.store, Local: e2e.Local{Key: p.key, Release: "v0.1.0"}, Proof: p.Proof, Allow: p.Allow}).Serve
