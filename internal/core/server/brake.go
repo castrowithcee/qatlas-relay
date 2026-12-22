@@ -3,6 +3,8 @@ package server
 import (
 	"sync"
 	"time"
+
+	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 )
 
 // penalty says how failures turn into waiting time: the first free ones cost nothing, then the wait doubles from
@@ -18,6 +20,8 @@ var (
 	// Many machines can share a source behind NAT, so it gets more patience than a single key.
 	sourcePenalty = penalty{free: 10, base: time.Second, most: 5 * time.Minute, forget: 30 * time.Second, entriesLimit: 1 << 16}
 	keyPenalty    = penalty{free: 3, base: 10 * time.Second, most: 5 * time.Minute, forget: time.Minute, entriesLimit: 1 << 16}
+	// Here every access request of a person counts, whatever becomes of it.
+	accessPenalty = penalty{free: 20, base: time.Minute, most: time.Hour, forget: 10 * time.Minute, entriesLimit: 1 << 16}
 )
 
 type failures struct {
@@ -105,10 +109,12 @@ type brake struct {
 	bySource map[string]int
 	sources  *counter[string]
 	keys     *counter[string]
+	access   *counter[protocol.MemberID]
 }
 
 func newBrake() *brake {
-	return &brake{now: time.Now, bySource: map[string]int{}, sources: newCounter[string](sourcePenalty), keys: newCounter[string](keyPenalty)}
+	return &brake{now: time.Now, bySource: map[string]int{}, sources: newCounter[string](sourcePenalty), keys: newCounter[string](keyPenalty),
+		access: newCounter[protocol.MemberID](accessPenalty)}
 }
 
 // enter counts a new connection until leave is called. A wait above 0 means it has to be turned away, and a nil
@@ -152,4 +158,15 @@ func (b *brake) keyBlocked(key string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.keys.wait(key, b.now()) > 0
+}
+
+// asksTooOften counts an access request of member and reports whether it comes too early after many others.
+func (b *brake) asksTooOften(member protocol.MemberID) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.access.wait(member, b.now()) > 0 {
+		return true
+	}
+	b.access.fail(member, b.now())
+	return false
 }

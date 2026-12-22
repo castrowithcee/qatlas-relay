@@ -22,6 +22,7 @@ var (
 type peer struct {
 	id      protocol.MachineID
 	member  protocol.MemberID
+	version protocol.Version
 	session *mux.Session
 	control *link.Control
 	welcome protocol.Welcome   // without the person of the operator
