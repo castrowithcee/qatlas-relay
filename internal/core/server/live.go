@@ -3,6 +3,7 @@ package server
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -130,4 +131,16 @@ func (s *Server) live(now time.Time) Live {
 		return cmp.Or(a.Since.Compare(b.Since), strings.Compare(a.From.MachineCode, b.From.MachineCode))
 	})
 	return out
+}
+
+// ShownBytes writes a number of bytes for a person.
+func ShownBytes(n int64) string {
+	if n < 1024 {
+		return fmt.Sprintf("%d B", n)
+	}
+	value, unit := float64(n)/1024, 0
+	for ; value >= 1024 && unit < 3; unit++ {
+		value /= 1024
+	}
+	return fmt.Sprintf("%.1f %s", value, []string{"KiB", "MiB", "GiB", "TiB"}[unit])
 }

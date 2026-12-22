@@ -26,7 +26,7 @@ func areaIcons() []kit.Icon {
 // pageHints are the actions that act on the open page now, the main ones first.
 func (m *model) pageHints() []kit.Hint {
 	return slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.moveHints(), m.updatesHints(),
-		m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints(), m.settingsHints())
+		m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints(), m.liveHints(), m.settingsHints())
 }
 
 // aside reports an action of the other role, which acts on the open page as well but stays out of its footer.
@@ -105,6 +105,8 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.listPage(m.rightsText(), room)
 	case m.page == pagePorts:
 		spec.Workspace, inside = m.listPage(m.portsText(), room)
+	case m.page == pageConnections:
+		spec.Workspace, inside = m.liveView(room)
 	case m.page == pageSettings:
 		spec.Workspace, inside = m.settingsView(room)
 	default:

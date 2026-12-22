@@ -73,24 +73,13 @@ func showLive(w io.Writer, live server.Live) error {
 	for _, c := range live.Connections {
 		connections.Rows = append(connections.Rows, output.Row{"from": c.From.Person + "/" + c.From.Machine,
 			"to": c.To.Person + "/" + c.To.Machine, "service": c.Service, "since": shownTime(c.Since),
-			"sent": shownBytes(c.SentBytes), "received": shownBytes(c.ReceivedBytes),
-			"sending": shownBytes(c.SentRate) + "/s", "receiving": shownBytes(c.ReceivedRate) + "/s"})
+			"sent": server.ShownBytes(c.SentBytes), "received": server.ShownBytes(c.ReceivedBytes),
+			"sending": server.ShownBytes(c.SentRate) + "/s", "receiving": server.ShownBytes(c.ReceivedRate) + "/s"})
 	}
 	if _, err := fmt.Fprintln(w); err != nil {
 		return err
 	}
 	return output.Encode(w, output.FormatTable, connections)
-}
-
-func shownBytes(n int64) string {
-	if n < 1024 {
-		return fmt.Sprintf("%d B", n)
-	}
-	value, unit := float64(n)/1024, 0
-	for ; value >= 1024 && unit < 3; unit++ {
-		value /= 1024
-	}
-	return fmt.Sprintf("%.1f %s", value, []string{"KiB", "MiB", "GiB", "TiB"}[unit])
 }
 
 func liveRows(live server.Live) output.Collection {

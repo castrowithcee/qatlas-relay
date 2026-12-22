@@ -476,10 +476,15 @@ func (m *model) membersText() string {
 		}
 		return text
 	}
+	return text + "\n\n" + m.noServerText(textMembersNoServer)
+}
+
+// noServerText says why the person manages no server here: they may not, or else what stopped says.
+func (m *model) noServerText(stopped kit.TextID) string {
 	for _, i := range m.infos {
 		if i.Role == state.RoleServer && i.Access == service.Denied {
-			return text + "\n\n" + m.deniedText(i.Role)
+			return m.deniedText(i.Role)
 		}
 	}
-	return text + "\n\n" + m.text.Lookup(textMembersNoServer)
+	return m.text.Lookup(stopped)
 }

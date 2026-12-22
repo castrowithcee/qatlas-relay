@@ -16,6 +16,7 @@ section_ports() {
 	address=$(printf '%s' "$out" | json_field address)
 	case $address in 127.0.0.1:*) ;; *) fail "the port is not on the loopback: $out" ;; esac
 	ports_answers || fail "the service does not answer over $address: $(ports_listed)"
+	ports_live
 	if [ "$system" != windows ]; then
 		talker_prepare
 		out=$(sudo -H -u nobody "$talker" talk "$address" hello 2>&1) && fail "another user gets through: $out"
@@ -35,6 +36,49 @@ section_ports() {
 	if port_open "$address"; then fail "a closed port is open"; fi
 	node_stop echo
 	relay_stop
+}
+
+# ports_live holds a connection to echo open: the server tells who takes part and how much passed, and nothing of it
+# afterwards. The writer gives up on its own, so a failed run leaves nothing behind.
+ports_live() {
+	live=$work/live
+	mkdir -p "$live"
+	{
+		printf 'first\n'
+		ports_live_await "$live/more"
+		head -c 65536 /dev/zero
+		ports_live_await "$live/end"
+	} | node_run client-a "$qrelay" connect echo client-b client-b >"$live/out" &
+	live_pid=$!
+	wait_for 30 "the server to show the connection" ports_live_shown
+	before=$(ports_live_sent)
+	: >"$live/more"
+	wait_for 30 "the amount of the connection to grow" ports_live_grew "$before"
+	: >"$live/end"
+	wait "$live_pid" || fail "the held connection failed"
+	wait_for 30 "the ended connection to leave" ports_live_gone
+}
+
+ports_live_await() {
+	live_left=600
+	until [ -f "$1" ] || [ "$live_left" = 0 ]; do
+		sleep 0.1
+		live_left=$((live_left - 1))
+	done
+}
+
+ports_live_rows() { node_run server "$qrelay" --output json server connections; }
+ports_live_shown() {
+	case $(ports_live_rows) in
+	*'"type":"connection","person":"client-a",'*'"service":"echo","to_person":"client-b",'*'"sent_bytes":'*) ;;
+	*) return 1 ;;
+	esac
+}
+ports_live_sent() { ports_live_rows | sed -n 's/.*"sent_bytes":\([0-9]*\).*/\1/p'; }
+ports_live_grew() { [ "$(ports_live_sent)" -ge $(($1 + 65536)) ]; }
+ports_live_gone() {
+	live_rows=$(ports_live_rows) || return 1
+	case $live_rows in *'"type":"connection"'*) return 1 ;; esac
 }
 
 # ports_open_echo opens a port to echo and leaves the answer in out.
