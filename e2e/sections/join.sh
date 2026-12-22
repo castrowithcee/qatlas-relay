@@ -42,7 +42,46 @@ section_join() {
 	node_run client-a "$qrelay" machine confirm "$code" || fail "client-a did not confirm client-c"
 	wait_for 30 "client-c to be confirmed" client_is client-c connected '"unconfirmed":false'
 	join_members_are 'Ada false Ada false Bob false'
+	join_requests
 	relay_stop
+}
+
+# join_requests: an invitation carries a request for the operator, Ada. It is there after the join, opens nothing until
+# the new person confirms it and then leads to the service. A withdrawn invitation leaves no request.
+join_requests() {
+	node_run server "$qrelay" member operator Ada || fail "Ada is not the operator"
+	out=$(node_run server "$qrelay" --output json invite add Gus --ask withdrawn) || fail "Gus was not invited"
+	id=$(printf '%s' "$out" | json_field id | tr -d '\r')
+	node_run server "$qrelay" invite remove "$id" || fail "the invitation was not withdrawn"
+
+	out=$(node_run server "$qrelay" --output json invite add Finn --ask echo --reason 'to "try" it; now') || fail "Finn was not invited"
+	token=$(printf '%s' "$out" | json_field shell | grep -o 'qrelay1\.[A-Za-z0-9_-]*')
+	relay_client client-d
+	wait_for 30 "client-d to run" client_is client-d 'not set up'
+	out=$(node_run client-d "$qrelay" --output json join "$token" --name desk) || fail "client-d did not join"
+	case $out in *'"service":"echo"'*) ;; *) fail "the join does not name the request: $out" ;; esac
+	out=$(node_run client-d "$qrelay" --output json request list) || fail "the requests are not listed"
+	first=${out#\[} # json_field reads one object
+	id=$(printf '%s' "$first" | json_field id | tr -d '\r')
+	code=$(printf '%s' "$first" | json_field for_code | tr -d '\r')
+	access_is client-d "$id" received open || fail "the request does not wait: $out"
+	case $(node_run client-d "$qrelay" share list) in *"shares nothing"*) ;; *) fail "the join shared a service" ;; esac
+	out=$(node_run client-a "$qrelay" --output json request list) || fail "client-a cannot list the requests"
+	case $out in *withdrawn\"*) fail "a withdrawn invitation left a request: $out" ;; esac
+
+	service_addr=127.0.0.1:$(free_ports 1)
+	node_start echo "$standin" echo "$service_addr"
+	wait_for 30 "the service on $service_addr" port_open "$service_addr"
+	node_run client-d "$qrelay" request confirm "$id" --service echo --target "$service_addr" --for-code "$code" --yes ||
+		fail "client-d could not confirm"
+	wait_for 30 "client-a to reach the service" join_reaches
+	node_stop client-d
+	node_stop echo
+}
+
+# join_reaches sends a line to the service of Finn over the right that the confirmed request gave.
+join_reaches() {
+	[ "$(printf 'through' | node_run client-a "$qrelay" connect echo Finn desk | tr -d '\r')" = through ]
 }
 
 # join_invite <person> [option] writes the command for this system, as the server shows it, to the file command.

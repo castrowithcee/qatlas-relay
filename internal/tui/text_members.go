@@ -38,6 +38,18 @@ const (
 	textInviteCopyShell      kit.TextID = "relay.invite.copy.shell"
 	textInviteCopyPowerShell kit.TextID = "relay.invite.copy.powershell"
 	textInviteCopyElse       kit.TextID = "relay.invite.copy.else"
+	textInviteWant           kit.TextID = "relay.invite.want"
+	textInviteWantHint       kit.TextID = "relay.invite.wanthint"
+	textInviteWhom           kit.TextID = "relay.invite.whom"
+	textInviteWhomHint       kit.TextID = "relay.invite.whomhint"
+	textInviteWhomOperator   kit.TextID = "relay.invite.whomoperator"
+	textInviteWants          kit.TextID = "relay.invite.wants"
+	textInviteWantsMarked    kit.TextID = "relay.invite.wantsmarked"
+	textInviteWantLine       kit.TextID = "relay.invite.wantline"
+	textInviteWantAnother    kit.TextID = "relay.invite.wantanother"
+	textInviteWantMany       kit.TextID = "relay.invite.wantmany"
+	textInviteNoOperator     kit.TextID = "relay.invite.nooperator"
+	textJoinRequests         kit.TextID = "relay.join.requests"
 	textInviteWithdraw       kit.TextID = "relay.invite.withdraw"
 	textInviteWithdrawTitle  kit.TextID = "relay.invite.withdraw.title"
 	textInviteWithdrawAsk    kit.TextID = "relay.invite.withdraw.ask"
@@ -82,6 +94,18 @@ func englishMembers() map[kit.TextID]string {
 		textInviteCopyShell:      "copy for Linux, macOS",
 		textInviteCopyPowerShell: "copy for Windows",
 		textInviteCopyElse:       "If pasting gives nothing, use \"qrelay invite add\" in the shell.",
+		textInviteWant:           "Asks for",
+		textInviteWantHint:       "Services of the new person that you want, such as ssh. Separate several with commas.",
+		textInviteWhom:           "Access for",
+		textInviteWhomHint:       "Who gets the right once the new person confirms it.",
+		textInviteWhomOperator:   "the operator",
+		textInviteWants:          "Asks for",
+		textInviteWantsMarked:    "The marked invitation asks for:",
+		textInviteWantLine:       "%s for %s  %s",
+		textInviteWantAnother:    "Only a new person can be asked with an invitation.",
+		textInviteWantMany:       "At most %d services go with one invitation.",
+		textInviteNoOperator:     "No member is the operator yet. Mark yours on the page Members with {member.operator}, or choose a member.",
+		textJoinRequests:         "Requests for access that wait for your answer: %d. Answer them on the page Requests.",
 		textInviteWithdraw:       "withdraw",
 		textInviteWithdrawTitle:  "Withdraw",
 		textInviteWithdrawAsk:    "Withdraw the invitation for %s?",
@@ -127,6 +151,18 @@ func germanMembers() map[kit.TextID]string {
 		textInviteCopyShell:      "Für Linux, macOS kopieren",
 		textInviteCopyPowerShell: "Für Windows kopieren",
 		textInviteCopyElse:       "Kommt beim Einfügen nichts an, nutze \"qrelay invite add\" in der Shell.",
+		textInviteWant:           "Bittet um",
+		textInviteWantHint:       "Dienste der neuen Person, die du willst, etwa ssh. Trenne mehrere mit Kommas.",
+		textInviteWhom:           "Zugriff für",
+		textInviteWhomHint:       "Wer das Recht bekommt, sobald die neue Person es bestätigt.",
+		textInviteWhomOperator:   "den Betreiber",
+		textInviteWants:          "Bittet um",
+		textInviteWantsMarked:    "Die markierte Einladung bittet um:",
+		textInviteWantLine:       "%s für %s  %s",
+		textInviteWantAnother:    "Nur eine neue Person lässt sich mit der Einladung fragen.",
+		textInviteWantMany:       "Höchstens %d Dienste gehen mit einer Einladung.",
+		textInviteNoOperator:     "Noch ist kein Mitglied der Betreiber. Lege deins auf der Seite Mitglieder mit {member.operator} fest oder wähle ein Mitglied.",
+		textJoinRequests:         "Anfragen, die auf deine Antwort warten: %d. Beantworte sie auf der Seite Anfragen.",
 		textInviteWithdraw:       "Zurückziehen",
 		textInviteWithdrawTitle:  "Zurückziehen",
 		textInviteWithdrawAsk:    "Einladung für %s zurückziehen?",

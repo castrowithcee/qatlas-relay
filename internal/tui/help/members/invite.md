@@ -11,6 +11,12 @@ screens: [form/invitation, dialog/invitation.commands, dialog/invitation.withdra
 
 "invite" makes the invitation and shows its command. "cancel" makes none.
 
+# Asking for access
+
+A new person can be asked for access right away. **Asks for** names the services, separated by commas, with one reason. **Access for** says who gets the right: the operator, or another member. The requests open when the person joins, and nothing is open until the person confirms them. The command of the invitation does not mention them.
+
+For a different reason or member for each service, use `qrelay invite add` with `--ask` in the shell.
+
 # The command
 
 Send the command for the system of the person. It installs qrelay where it is missing and joins. Copy it with {copy} for Linux, macOS and WSL, or with {copy.windows} for Windows.

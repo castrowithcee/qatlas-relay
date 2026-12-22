@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"io"
 	"strconv"
 	"time"
 
@@ -57,7 +58,14 @@ Another machine uses the rights of the person only after the person has
 confirmed it on one of their machines. So nobody can pass a machine off as
 somebody else's.
 
+A new person can be asked for access with the invitation: --ask names a service,
+and --for and --reason belong to the --ask before them. Without --for the right
+is for the operator, see "qrelay member operator". The requests open when the
+person joins, and nothing is shared until the person confirms them. The
+invitation itself does not mention them.
+
   qrelay invite add Ada
+  qrelay invite add Ada --ask ssh --reason "to fix the backup" --ask web --for Bob
   qrelay invite add Ada --another-machine
   qrelay invite add "Bob Example" --valid 72h`,
 		Args: cobra.ExactArgs(1),
@@ -74,12 +82,24 @@ somebody else's.
 			if err != nil {
 				return failure(err)
 			}
-			if program.Format() != output.FormatTable {
-				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
-					{Name: "id", Value: i.ID}, {Name: "person", Value: i.Person}, {Name: "another_machine", Value: i.Another},
-					{Name: "expires", Value: i.Expires.Format(time.RFC3339)}, {Name: "shell", Value: i.Shell}, {Name: "powershell", Value: i.PowerShell}}})
-			}
-			_, err = fmt.Fprintf(c.OutOrStdout(), `Send one of these commands to %s. It works once, until %s.
+			return writeInvited(c.OutOrStdout(), program.Format(), i)
+		},
+	}
+	cmd.Flags().BoolVar(&r.Another, "another-machine", false, "Invite another machine of a member")
+	cmd.Flags().DurationVar(&r.Validity, "valid", server.DefaultValidity, "How long the invitation works, at most 720h")
+	addRequestFlags(cmd, &r.Requests)
+	return cmd
+}
+
+// writeInvited shows the commands of a new invitation and to the operator what goes with it.
+func writeInvited(w io.Writer, format output.Format, i server.Invited) error {
+	if format != output.FormatTable {
+		return output.Encode(w, format, output.Object{Fields: []output.Field{
+			{Name: "id", Value: i.ID}, {Name: "person", Value: i.Person}, {Name: "another_machine", Value: i.Another},
+			{Name: "expires", Value: i.Expires.Format(time.RFC3339)}, {Name: "shell", Value: i.Shell}, {Name: "powershell", Value: i.PowerShell},
+			{Name: "requests", Value: nested(format, invitationRows(i.Requests), invitationRequests(i.Requests))}}})
+	}
+	_, err := fmt.Fprintf(w, `Send one of these commands to %s. It works once, until %s.
 
 Linux, macOS and WSL:
 
@@ -89,12 +109,10 @@ Windows, in PowerShell:
 
 %s
 `, i.Person, shownTime(i.Expires), i.Shell, i.PowerShell)
-			return err
-		},
+	if err == nil && len(i.Requests) > 0 {
+		_, err = fmt.Fprintf(w, "\nAfter joining, %s is asked for: %s\n", i.Person, invitationRequests(i.Requests))
 	}
-	cmd.Flags().BoolVar(&r.Another, "another-machine", false, "Invite another machine of a member")
-	cmd.Flags().DurationVar(&r.Validity, "valid", server.DefaultValidity, "How long the invitation works, at most 720h")
-	return cmd
+	return err
 }
 
 func shownTime(t time.Time) string { return t.Local().Format("2006-01-02 15:04") }
@@ -103,7 +121,8 @@ func newInviteListCommand(program *cobracli.Program, dial finder) *cobra.Command
 	return &cobra.Command{
 		Use:   "list",
 		Short: "Show the open invitations",
-		Long:  "Show the open invitations. Their commands are shown only once, when they are made.",
+		Long: `Show the open invitations and the requests for access that go with them. Their
+commands are shown only once, when they are made.`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			relay, err := dial(c.Context())
 			if err != nil {
@@ -118,13 +137,14 @@ func newInviteListCommand(program *cobracli.Program, dial finder) *cobra.Command
 				_, err := fmt.Fprintln(c.OutOrStdout(), "No invitation is open.")
 				return err
 			}
-			rows := output.Collection{Columns: []string{"id", "person", "another_machine", "expires"}}
+			rows := output.Collection{Columns: []string{"id", "person", "another_machine", "expires", "requests"}}
 			for _, i := range items {
 				expires := i.Expires.Format(time.RFC3339)
 				if table {
 					expires = shownTime(i.Expires)
 				}
-				rows.Rows = append(rows.Rows, output.Row{"id": i.ID, "person": i.Person, "another_machine": i.Another, "expires": expires})
+				rows.Rows = append(rows.Rows, output.Row{"id": i.ID, "person": i.Person, "another_machine": i.Another, "expires": expires,
+					"requests": nested(program.Format(), invitationRows(i.Requests), invitationRequests(i.Requests))})
 			}
 			return output.Encode(c.OutOrStdout(), program.Format(), rows)
 		},
