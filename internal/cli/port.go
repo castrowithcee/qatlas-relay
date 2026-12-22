@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -35,7 +34,8 @@ asks the system who does and turns everyone else away:
   Use the client that runs for you.`,
 	}
 	dial := modeFlag(cmd, "client", service.DialConnecting, service.DialConnectingClient)
-	cmd.AddCommand(newPortListCommand(program, dial), newPortOpenCommand(program, dial), newPortCloseCommand(program, dial))
+	cmd.AddCommand(newPortListCommand(program, dial), newPortOpenCommand(program, dial), newPortCloseCommand(program, dial),
+		newPortCheckCommand(program, dial))
 	return cmd
 }
 
@@ -164,9 +164,9 @@ func newPortCloseCommand(program *cobracli.Program, dial finder) *cobra.Command 
 		Long:  `Close a port that you opened, or any port if you manage the client. Its connections end.`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			number, err := strconv.Atoi(args[0])
+			number, err := portNumber(args[0])
 			if err != nil {
-				return failure(&core.Error{Code: output.CodeUsage, Message: fmt.Sprintf("%q is no port", args[0]), NextStep: "See the ports with: qrelay port list"})
+				return err
 			}
 			running, err := dial(c.Context())
 			if err == nil {

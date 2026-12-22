@@ -59,6 +59,17 @@ func (h *Host) handle(ctx context.Context, st *mux.Stream) {
 	if h.Proof != nil {
 		local.Proof = h.Proof()
 	}
+	if st.Kind() == protocol.KindCheck {
+		// A failed handshake or a lost stream leaves nobody to tell.
+		_ = e2e.AcceptCheck(st, local, request.Service, request.From, func(peer e2e.Peer) protocol.Code {
+			conn, code := h.connect(ctx, peer, request.Service)
+			if code == 0 {
+				_ = conn.Close() // without a byte to the service
+			}
+			return code
+		})
+		return
+	}
 	conn, err := e2e.Accept(st, local, st.Kind(), request.Service, request.From, func(peer e2e.Peer) (code protocol.Code) {
 		service, code = h.connect(ctx, peer, request.Service)
 		return code

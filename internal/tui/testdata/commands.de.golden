@@ -11,9 +11,9 @@ Qatlas R╔═ Befehle ═══════════════════
         ║   do join relay      Macht diesen Rechner mit einer Einla… j ║        
         ║   do leave relay     Nimmt diesen Rechner oder alle deine… L ║        
         ║   do check machine   Vergleicht den Code eines neuen Rech… N ║        
+        ║   do check service   Prüft einmal, ob der markierte Diens… t ║        
         ║   do start client    Startet deinen Client jetzt und bei … s ║        
-        ║   do stop client     Hält deinen Client an, der dann auch… S ║        
-        ║ 1-12 von 22                                                  ║        
+        ║ 1-12 von 23                                                  ║        
         ║                                                              ║        
         ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
         ╚══════════════════════════════════════════════════════════════╝        

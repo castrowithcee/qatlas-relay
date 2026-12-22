@@ -106,6 +106,13 @@ func (h host) handlePorts(handlers control.Handlers, p *ports.Host, manages bool
 		h.nameUsers(&opened)
 		return opened, err
 	})
+	handlers[control.OpCheckPort] = taking(func(ctx context.Context, number int) (core.Check, error) {
+		c, err := caller(ctx)
+		if err != nil {
+			return core.Check{}, err
+		}
+		return p.Check(ctx, c, number)
+	})
 	handlers[control.OpClosePort] = taking(func(ctx context.Context, number int) (any, error) {
 		c, err := caller(ctx)
 		if err != nil {

@@ -9,6 +9,9 @@ section_ports() {
 	node_run client-b "$qrelay" share add echo "$service_addr" || fail "echo was not shared"
 	wait_for 30 "the server to learn the name" server_services_are 'client-b echo'
 	expect_fail node_run client-a "$qrelay" port open echo client-b client-b
+	# Without a right a check has no result.
+	out=$(node_run client-a "$qrelay" --output json right check echo client-b client-b 2>/dev/null) && fail "a check without a right: $out"
+	case $out in *'"state"'*) fail "a check without a right tells: $out" ;; esac
 	contact=$(node_run client-a "$qrelay" --output json contact | json_field contact)
 	out=$(node_run client-b "$qrelay" --output json right give echo "$contact") || fail "client-b gave no right"
 	right=$(printf '%s' "$out" | json_field id)
@@ -30,6 +33,7 @@ section_ports() {
 	if port_open "$address"; then fail "the port is open without the client"; fi
 	relay_client client-a
 	(wait_for 30 "the port to lead to the service again" ports_answers) || fail "the ports: $(ports_listed)"
+	ports_check
 
 	node_run client-b "$qrelay" right revoke "$right" || fail "the right was not taken back"
 	wait_for 30 "the port to lead nowhere" ports_silent
@@ -39,6 +43,44 @@ section_ports() {
 	node_stop echo
 	relay_stop
 }
+
+# ports_check asks about echo over the share, the right and the port: while it runs, after it ended and while its machine
+# is away.
+ports_check() {
+	number=${address##*:}
+	check_says reachable client-b "$qrelay" share check echo
+	check_says reachable client-b "$qrelay" share check
+	check_says reachable client-a "$qrelay" right check echo client-b client-b
+	check_says reachable client-a "$qrelay" port check "$number"
+
+	node_stop echo
+	check_says no-answer client-b "$qrelay" share check echo
+	check_says no-answer client-a "$qrelay" right check echo client-b client-b
+	check_says no-answer client-a "$qrelay" port check "$number"
+	node_start echo "$standin" echo "$service_addr"
+	wait_for 30 "the service on $service_addr" port_open "$service_addr"
+
+	node_stop client-b
+	wait_for 30 "the server to miss client-b" check_is machine-offline client-a "$qrelay" port check "$number"
+	check_says machine-offline client-a "$qrelay" right check echo client-b client-b
+	relay_client client-b
+	wait_for 30 "client-b to be reached again" check_is reachable client-a "$qrelay" port check "$number"
+}
+
+# check_is <state> <node> <program> <command...> runs a check, which must end in state and exit with 0 only if that is
+# reachable. The result stays in out.
+check_is() {
+	check_want=$1 check_node=$2 check_program=$3
+	shift 3
+	if out=$(node_run "$check_node" "$check_program" --output json "$@" 2>/dev/null); then check_code=0; else check_code=$?; fi
+	check_exit=1
+	if [ "$check_want" = reachable ]; then check_exit=0; fi
+	case $out in *"\"state\":\"$check_want\""*) ;; *) return 1 ;; esac
+	[ "$check_code" = "$check_exit" ]
+}
+
+# check_says is check_is for a result that has to hold at once.
+check_says() { check_is "$@" || fail "$* ended with $check_code: $out"; }
 
 # ports_live holds a connection to echo open: the server tells who takes part and how much passed, and nothing of it
 # afterwards. A limit of one connection turns a second one away in the meantime. The writer gives up on its own, so a

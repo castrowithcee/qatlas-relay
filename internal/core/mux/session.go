@@ -28,6 +28,8 @@ type Config struct {
 	PingInterval time.Duration // silence after which this side sends a sign of life
 	Timeout      time.Duration // silence of the other side after which the link counts as dead; also the limit for one write
 	Gate         Gate          // counts the streams to services, if it is not nil
+	// Version is the protocol version of the link; zero means 1.
+	Version protocol.Version
 }
 
 // Gate learns about every stream to a service. Enter may refuse one; Leave follows once for every other one.
@@ -170,7 +172,7 @@ func (s *Session) newLocal(kind protocol.StreamKind) (*Stream, error) {
 		return nil, s.err
 	case s.draining || s.nextID > 1<<32-3:
 		return nil, ErrDraining
-	case kind != protocol.KindControl && kind != protocol.KindTCP:
+	case !s.knows(kind):
 		return nil, &Error{Code: protocol.CodeUnsupported}
 	case (kind == protocol.KindControl) != (s.nextID == controlID):
 		return nil, fmt.Errorf("the control stream comes first and only once")
@@ -298,6 +300,12 @@ func (s *Session) remove(st *Stream) {
 		e.Code, e.Remote = s.goAway, true
 	}
 	s.end(e)
+}
+
+// knows reports whether the link has streams of kind.
+func (s *Session) knows(kind protocol.StreamKind) bool {
+	return kind == protocol.KindControl || kind == protocol.KindTCP ||
+		kind == protocol.KindCheck && s.cfg.Version >= protocol.CheckVersion
 }
 
 // enter asks the gate about a new stream of kind.

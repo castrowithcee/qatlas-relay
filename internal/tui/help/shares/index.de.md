@@ -9,6 +9,7 @@ Eine Freigabe allein lässt noch niemanden hinein. Erreichen kann sie nur, wem d
 - Gib einen Dienst mit {new} frei.
 - Markiere eine Freigabe mit {up} und {down} oder einem Klick und ändere ihr Ziel mit {enter} oder einem zweiten Klick.
 - Beende die markierte Freigabe mit {delete}.
+- Prüfe mit {test}, ob der markierte Dienst Verbindungen annimmt. Das Ergebnis steht mit Uhrzeit über der Liste.
 - Lies die Liste mit {reload} neu ein.
 
 Zu SSH steht mehr in der Shell unter „qrelay help ssh“.

@@ -127,6 +127,7 @@ func greet(session *mux.Session, own protocol.PublicKey, version protocol.Versio
 // connection is that of a client that is logged in. The client guards person, view and told.
 type connection struct {
 	session *mux.Session
+	version protocol.Version // of the link to the server
 	control *link.Control
 	person  person
 	view    view
