@@ -30,6 +30,7 @@ func newBareWorld(t *testing.T) *world {
 	w := newWorld(t)
 	w.write("/etc/os-release", debian)
 	w.users = map[string]string{}
+	w.Arch = "amd64"
 	w.HTTP = http.DefaultClient
 	w.Releases = releases(t, "v3.9.1", false)
 	return w
@@ -246,7 +247,7 @@ func TestInstallationRefuses(t *testing.T) {
 		text string
 	}{
 		"nginx":          {Nginx, func(*world) {}, output.CodeUsage, "does not install nginx"},
-		"another system": {Caddy, func(w *world) { w.write("/etc/os-release", "ID=fedora\n") }, output.CodeInvalidRequest, "only on Debian"},
+		"another system": {Caddy, func(w *world) { w.write("/etc/os-release", "ID=fedora\n") }, output.CodeInvalidRequest, "only on Debian, Ubuntu and RHEL"},
 		"port in use": {Caddy, func(w *world) {
 			w.owners = `LISTEN 0 511 *:443 *:* users:(("apache2",pid=7,fd=4),("apache2",pid=8,fd=4))`
 		}, output.CodeInvalidRequest, "port 443 is in use by apache2"},
