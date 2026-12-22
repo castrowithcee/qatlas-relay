@@ -159,18 +159,23 @@ func (m *model) rebuildMembers() error {
 	p := &m.members
 	var open []kit.ListItem
 	for _, i := range p.invitations {
+		var wanted []string
+		for _, q := range i.Requests {
+			wanted = append(wanted, q.Service)
+		}
 		kind := textInviteNew
 		if i.Another {
 			kind = textInviteAnother
 		}
 		open = append(open, kit.ListItem{ID: kit.ItemID(strconv.FormatInt(i.ID, 10)),
-			Cells: []string{i.Person, m.text.Lookup(kind), i.Expires.Local().Format("2006-01-02 15:04")}})
+			Cells: []string{i.Person, m.text.Lookup(kind), i.Expires.Local().Format("2006-01-02 15:04"),
+				foreign(strings.Join(wanted, ", "), 40)}})
 	}
 	err := m.rebuildPeople()
 	if err != nil {
 		return err
 	}
-	if p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires); err != nil {
+	if p.open, err = m.newList(p.open, textInvitesNone, open, textMemberPerson, textInviteKind, textInviteExpires, textInviteWants); err != nil {
 		return err
 	}
 	return errors.Join(m.rebuildMemberRights(), m.rebuildGroups())
@@ -308,11 +313,11 @@ func formKeys() kit.FormKeys {
 func (m *model) openInviteForm() {
 	form, err := m.newForm(winInvite, kit.FormSpec{
 		Title: textInviteTitle, Creates: true,
-		Fields: []kit.FormField{
+		Fields: append([]kit.FormField{
 			{ID: fieldPerson, Kind: kit.FieldText, Label: textMemberPerson, Hint: textInvitePersonHint},
 			{ID: fieldKind, Kind: kit.FieldChoice, Label: textInviteKind, Hint: textInviteKindHint, Value: kit.FormValue{Choice: kindNew},
 				Choices: []kit.Choice{{ID: kindNew, Label: textInviteNew}, {ID: kindAnother, Label: textInviteAnother}}},
-		},
+		}, m.wantFields()...),
 		Keys:    formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textInvite, Primary: true}, {Action: actBack, Label: textCancel}},
 	})
@@ -334,6 +339,11 @@ func (m *model) answerInvite(action kit.ActionID, _ bool) tea.Cmd {
 		r := server.Request{Person: strings.TrimSpace(values[fieldPerson].Text), Another: values[fieldKind].Choice == kindAnother}
 		if cause := m.inviteProblem(r); cause != "" {
 			p.form.SetProblems([]kit.FormProblem{{Field: fieldPerson, Cause: m.text.Lookup(cause)}})
+			return nil
+		}
+		var problem *kit.FormProblem
+		if r.Requests, problem = m.wanted(values, r.Another); problem != nil {
+			p.form.SetProblems([]kit.FormProblem{*problem})
 			return nil
 		}
 		mode, _ := m.managedServer()
@@ -465,6 +475,9 @@ func (m *model) membersText() string {
 	text := m.text.Lookup(m.shown[m.index()].text)
 	if m.showsMemberRights() {
 		text = m.text.Lookup(textMemberRights)
+	}
+	if m.page == pageInvites && m.membersActive() {
+		text += m.markedWants()
 	}
 	if _, ok := m.managedServer(); ok {
 		if m.members.known && m.members.err != nil {

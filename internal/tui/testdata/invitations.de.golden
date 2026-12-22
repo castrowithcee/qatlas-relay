@@ -6,10 +6,10 @@ Qatlas Relay                                                              v0.1.0
   Offene Einladungen. Jede gilt einmal, danach ist die Person oder der Rechner  
   Mitglied.                                                                     
                                                                                 
-    PERSON  FÜR                     GÜLTIG BIS                                  
-    ────────────────────────────────────────────────                            
+    PERSON  FÜR                     GÜLTIG BIS        BITTET UM                 
+    ───────────────────────────────────────────────────────────                 
   > Ada     einen weiteren Rechner  2030-01-02 03:04                            
-                                                                                
+    Eve     eine neue Person        2030-01-02 03:04  ssh                       
                                                                                 
                                                                                 
                                                                                 
