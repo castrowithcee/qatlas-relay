@@ -128,7 +128,9 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 		control.OpWithdraw: taking(func(ctx context.Context, id int64) (any, error) {
 			return nil, s.Withdraw(ctx, id)
 		}),
-		control.OpRemove: taking(s.Remove),
+		control.OpRemove:    taking(s.Remove),
+		control.OpLimits:    func(ctx context.Context, _ json.RawMessage) (any, error) { return s.DefaultLimits(ctx) },
+		control.OpSetLimits: taking(s.SetLimits),
 		control.OpOperator: taking(func(ctx context.Context, person string) (any, error) {
 			return nil, s.SetOperator(ctx, person)
 		}),

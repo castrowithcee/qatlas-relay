@@ -14,6 +14,8 @@ const (
 	OpInvite      Operation = "invite"   // takes a server.Request and returns a server.Invited
 	OpWithdraw    Operation = "withdraw" // takes the number of an invitation
 	OpRemove      Operation = "remove"   // takes a server.Removal and returns a server.Removed
+	OpLimits      Operation = "limits"   // returns the server.Limits that apply to everybody
+	OpSetLimits   Operation = "limit"    // takes a server.LimitChange and returns a server.Limited
 )
 
 // Requests to the client about the relay it belongs to.
@@ -40,6 +42,20 @@ func Members(ctx context.Context, dial Dialer) ([]server.Member, error) {
 	var list []server.Member
 	err := Call(ctx, dial, OpMembers, nil, &list)
 	return list, err
+}
+
+// DefaultLimits returns the limits that apply to every member without their own.
+func DefaultLimits(ctx context.Context, dial Dialer) (server.Limits, error) {
+	var out server.Limits
+	err := Call(ctx, dial, OpLimits, nil, &out)
+	return out, err
+}
+
+// SetLimits changes the limits of one member or of everybody.
+func SetLimits(ctx context.Context, dial Dialer, c server.LimitChange) (server.Limited, error) {
+	var out server.Limited
+	err := Call(ctx, dial, OpSetLimits, c, &out)
+	return out, err
 }
 
 // Invitations lists the open invitations.

@@ -42,17 +42,24 @@ type Server struct {
 	release  string
 	brake    *brake
 
+	now   func() time.Time // the clock of the speed limits; only tests play another
+	after func(time.Duration) <-chan time.Time
+	// limiting keeps reading limits and using them together with changing them. It is taken before mu.
+	limiting sync.Mutex
+
 	mu       sync.Mutex
 	peers    map[protocol.MachineID]*peer // the newest connection of each machine
 	open     map[*peer]bool               // every connection, those that a newer one replaced included
 	flows    map[*flow]bool               // the running connections to services
+	meters   map[protocol.MemberID]*meter // of the persons who have one
 	stopping bool                         // no connection joins served any more
 	served   sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}}
+	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{},
+		meters: map[protocol.MemberID]*meter{}, now: time.Now, after: time.After}
 }
 
 // Serve takes connections on l until ctx ends, and closes l. With a TLS configuration it speaks HTTPS itself,
