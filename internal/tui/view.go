@@ -68,18 +68,11 @@ func (m *model) frameSpec() kit.FrameSpec {
 	} else if m.shown[m.index()].role != "" {
 		focus = kit.ZoneSubtabs
 	}
-	message := m.message
-	if message == nil {
-		message = m.updateMessage()
-	}
-	if message == nil {
-		message = m.neededMessage()
-	}
 	return kit.FrameSpec{
 		Width: m.width, Height: m.height, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct), ProductShort: "qrelay", Status: m.marks(),
 		Areas: areasOf(m.shown), ActiveArea: area, ActiveTab: m.page,
-		Focus: focus, Input: m.input(), Message: message, Footer: footer,
+		Focus: focus, Input: m.input(), Toast: m.toast, Now: m.clock(), Footer: footer,
 	}
 }
 
@@ -87,12 +80,14 @@ func (m *model) frameSpec() kit.FrameSpec {
 func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
 		m.view = m.text.Lookup(textTooSmall)
-		m.mouse = kit.NewMouseMap(nil, false)
+		m.mouse = kit.NewMouseMap(nil, false, &m.clicks)
 		return
 	}
 	spec := m.frameSpec()
 	frame := kit.NewFrame(m.pageKeys(), m.text)
 	room := frame.Workspace(spec)
+	standing := m.standingLines(room.Width)
+	room.Height = max(room.Height-len(standing), 0)
 	var inside []kit.Target
 	switch {
 	case showsUpdates(m.page):
@@ -111,8 +106,9 @@ func (m *model) refresh() {
 		spec.Workspace, inside = m.settingsView(room)
 	default:
 		p := m.shown[m.index()]
-		spec.Workspace = m.wrapped(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.restartNote()+m.setupText()+m.joinText(), room.Width)
+		spec.Workspace = m.wrapped(m.withJoinNote(m.statusText(p)+m.serviceText(p)+m.availableText(p)+m.restartNote()+m.setupText()), room.Width)
 	}
+	spec.Workspace = below(spec.Workspace, room.Height, standing)
 	view, targets := frame.Render(m.styles, spec)
 	targets = append(targets, inside...)
 	// Each part stands over the one below it, and only the top one takes clicks.
@@ -130,7 +126,7 @@ func (m *model) refresh() {
 		}
 	}
 	m.view, _ = m.icons.Place(m.styles, m.styles.Paint(view, m.width, m.height), m.width, m.height)
-	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled)
+	m.mouse = kit.NewMouseMap(targets, m.prefs.MouseEnabled, &m.clicks)
 }
 
 func (m *model) View() tea.View {

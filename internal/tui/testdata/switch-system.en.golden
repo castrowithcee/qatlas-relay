@@ -4,21 +4,21 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Connected to Home.                                                            
-  Addres╔═ Run without sign-in ════════════════════════════════════════╗        
-        ║ ⚠ Make the client a service of the system, which starts with ║        
-  Client║   the machine?                                               ║        
-  It sta║                                                              ║        
+  Address: https://relay.example                                                
+        ╔═ Run without sign-in ════════════════════════════════════════╗        
+  Client║ ⚠ Make the client a service of the system, which starts with ║        
+  It sta║   the machine?                                               ║        
+        ║                                                              ║        
         ║ It then works while nobody is signed in. This needs          ║        
         ║ administrator rights, so the system asks for a password or a ║        
         ║ permission. The machine stays the same one in its relay.     ║        
         ║                                                              ║        
-        ║ [ Switch ]  [ enter cancel ]                                 ║        
-        ║ y Switch  esc/enter cancel                                   ║        
+        ║ [ y Switch ]  [ esc/enter cancel ]                           ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-S stop the client  w run without sign-in  k actions  ? help  q quit             
+────────────────────────────────────────────────────────────────────────────────
+[ S stop the client ] [ w run without sign-in ] [ L leave the relay ] [ m menu ]
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

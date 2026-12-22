@@ -62,10 +62,18 @@ func sharesModel(t *testing.T, src *fakeSharer) *model {
 	return m
 }
 
+// nextValue and prevValue take the neighbour of a choice from its list.
+var (
+	nextValue = []any{tea.KeyEnter, tea.KeyDown, tea.KeyEnter}
+	prevValue = []any{tea.KeyEnter, tea.KeyUp, tea.KeyEnter}
+)
+
 // typed presses the keys of text, or the named keys.
 func typed(m *model, keys ...any) {
 	for _, k := range keys {
 		switch k := k.(type) {
+		case []any:
+			typed(m, k...)
 		case string:
 			for _, r := range k {
 				m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
@@ -93,7 +101,7 @@ func TestShareAService(t *testing.T) {
 	wantScreen(t, m, "ssh")
 
 	// The same by mouse, with pasted text.
-	settle(m, clickText(t, m, "share  "))
+	settle(m, clickText(t, m, "share ]"))
 	m.Update(tea.PasteMsg{Content: "web"})
 	typed(m, tea.KeyTab)
 	m.Update(tea.PasteMsg{Content: "127.0.0.1:80"})

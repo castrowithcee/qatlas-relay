@@ -73,7 +73,7 @@ func (m *model) offer() (kit.FormField, bool) {
 func (m *model) openGiveForm() {
 	p := &m.rights
 	if len(p.services) == 0 {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textRightNoShare)}
+		m.tell(kit.MessageWarning, m.text.Lookup(textRightNoShare))
 		return
 	}
 	var services []kit.Choice
@@ -91,7 +91,7 @@ func (m *model) openGiveForm() {
 			Choices: []kit.Choice{{ID: scopeAll, Label: textRightAllMachines}, {ID: scopeOne, Label: textRightOneMachine}}},
 		kit.FormField{ID: fieldMachine, Kind: kit.FieldText, Label: textMemberMachine, Hint: textRightMachineHint})
 	form, err := m.newForm(winRightGive, kit.FormSpec{
-		Title: textRightGiveTitle, Fields: fields, Keys: formKeys(),
+		Title: textRightGiveTitle, Fields: fields, Creates: true, Keys: formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textRightGive, Primary: true}, {Action: actBack, Label: textCancel}},
 	})
 	if err != nil {
@@ -216,8 +216,8 @@ func (m *model) groupGiven(msg groupGivenMsg) {
 	}
 	p.form = nil
 	if msg.err != nil {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textRightGroupPart, msg.given, len(p.group.People), msg.err.Error())}
+		m.tell(kit.MessageWarning, m.text.Lookup(textRightGroupPart, msg.given, len(p.group.People), msg.err.Error()))
 		return
 	}
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textRightGroupGiven, msg.given, p.service)}
+	m.tell(kit.MessageResult, m.text.Lookup(textRightGroupGiven, msg.given, p.service))
 }

@@ -4,21 +4,21 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Who may reach which service of this machine, and what this machine may reach  
-  on oth╔═ Local users of this right ══════════════════════════════════╗        
-        ║               ╔════════════════════════════════════════════╗ ║        
-    RIGH║ > local users ║ bob_                                       ║ ║        
-    ────║               ╚════════════════════════════════════════════╝ ║        
-    give║               The users of this machine who may connect with ║        
-    give║               it, with commas in between. Whoever manages    ║        
-  > got ║               the client may anyway.                         ║        
+  on others.                                                                    
+        ╔═ Local users of this right ══════════════════════════════════╗        
+    RIGH║                ╔═══════════════════════════════════════════╗ ║        
+    ────║ ●> local users ║ bob_                           was: empty ║ ║        
+    give║                ╚═══════════════════════════════════════════╝ ║        
+    give║                The users of this machine who may connect     ║        
+  > got ║                with it, with commas in between. Whoever      ║        
+        ║                manages the client may anyway.                ║        
         ║                                                              ║        
         ║ [ F2 save ]  [ esc cancel ]                                  ║        
-        ║                                                              ║        
-        ║ F2 save             tab next field  shift+tab previous field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n give a right  c my contact text  enter code  k actions  ? help  q quit        
+────────────────────────────────────────────────────────────────────────────────
+[ n give a right ] [ c my contact text ] [ enter code ] [ e local users ]       
+[ t check ] [ R reload ] [ m menu ] [ k actions ] [ ? help ] [ q quit ]         

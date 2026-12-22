@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Auf diesem Rechner ist noch keine Rolle eingerichtet.                         
-        ╔═ Server ═════════════════════════════════════════════════════╗        
-  Client║ ⚠ Diesen Rechner als Server des Relays unter relay.example   ║i, die  
-  du aus║   einrichten?                                                ║        
+                                                                                
+  Client╔═ Server ═════════════════════════════════════════════════════╗i, die  
+  du aus║ ⚠ Diesen Rechner als Server des Relays unter relay.example   ║        
+        ║   einrichten?                                                ║        
+  Server║                                                              ║        
+  verbin║ Er vermittelt die Verbindungen aller Mitglieder und belegt   ║        
+        ║ Port 443 selbst. Kein anderer Dienst kann den Port nutzen.   ║        
+  Die me║ Beendet caddy. Jede andere Seite dahinter ist dann offline.  ║du      
+  eine E║ Das Zertifikat für die Domain kommt von Let's Encrypt,       ║        
+        ║ dessen Nutzungsbedingungen gelten.                           ║        
         ║                                                              ║        
-  Server║ Er vermittelt die Verbindungen aller Mitglieder und belegt   ║        
-  verbin║ Port 443 selbst. Kein anderer Dienst kann den Port nutzen.   ║        
-        ║ Beendet caddy. Jede andere Seite dahinter ist dann offline.  ║        
-  Die me║ Das Zertifikat für die Domain kommt von Let's Encrypt,       ║du      
-  eine E║ dessen Nutzungsbedingungen gelten.                           ║        
-        ║                                                              ║        
-        ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
-        ║ enter Server einrichten  esc Abbrechen                       ║        
+        ║ [ enter Server einrichten ]  [ esc Abbrechen ]               ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-u Server einrichten  M Server umziehen  m Menü  k Aktionen  ? Hilfe  q Beenden  
+────────────────────────────────────────────────────────────────────────────────
+[ u Server einrichten ] [ M Server umziehen ] [ m Menü ] [ : Befehle ]          
+[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        

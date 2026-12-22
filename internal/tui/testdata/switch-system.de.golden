@@ -13,12 +13,12 @@ Qatlas Relay                                                              v0.1.0
         ║ Passwort oder einer Erlaubnis. Der Rechner bleibt in seinem  ║        
         ║ Relay derselbe.                                              ║        
         ║                                                              ║        
-        ║ [ Wechseln ]  [ enter Abbrechen ]                            ║        
-        ║ y Wechseln  esc/enter Abbrechen                              ║        
+        ║ [ y Wechseln ]  [ esc/enter Abbrechen ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-S Client anhalten  w Ohne Anmeldung betreiben  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ S Client anhalten ] [ w Ohne Anmeldung betreiben ] [ L Relay verlassen ]      
+[ m Menü ] [ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]               

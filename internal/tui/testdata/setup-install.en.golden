@@ -1,24 +1,24 @@
 Qatlas Relay                                                              v0.1.0
 > [Start]  ✲ Settings                                                           
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Server ═════════════════════════════════════════════════════╗        
-  No rol║ ⚠ Set up this machine as the server of the relay at          ║        
-        ║   relay.example?                                             ║        
-  Client║                                                              ║se and  
-  reache║ It relays the connections of all members. Port 443 goes to   ║        
-        ║ traefik, which is installed for it:                          ║        
-  Server║ Installs traefik v3.0.0 from                                 ║r       
-  machin║ https://example.org/releases/v3.0.0.                         ║        
-        ║ It becomes /usr/local/bin/traefik and runs as the system     ║        
-  Most m║ user traefik. The system does not update it, so install new  ║tion.   
-  A rela║ versions yourself.                                           ║        
+                                                                                
+  No rol╔═ Server ═════════════════════════════════════════════════════╗        
+        ║ ⚠ Set up this machine as the server of the relay at          ║        
+  Client║   relay.example?                                             ║se and  
+  reache║                                                              ║        
+        ║ It relays the connections of all members. Port 443 goes to   ║        
+  Server║ traefik, which is installed for it:                          ║r       
+  machin║ Installs traefik v3.0.0 from                                 ║        
+        ║ https://example.org/releases/v3.0.0.                         ║        
+  Most m║ It becomes /usr/local/bin/traefik and runs as the system     ║tion.   
+  A rela║ user traefik. The system does not update it, so install new  ║        
+        ║ versions yourself.                                           ║        
         ║ New file /etc/traefik/traefik.yml:                           ║        
         ║   providers: {}                                              ║        
         ║                                                              ║        
-        ║ [ enter set up server ]  [ cancel ]                          ║        
-        ║ enter set up server  esc cancel                              ║        
+        ║ [ enter set up server ]  [ esc cancel ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-                                                                                
-                                                                                
-j join a relay  u set up server  M move server  k actions  ? help  q quit       
+────────────────────────────────────────────────────────────────────────────────
+[ j join a relay ] [ u set up server ] [ M move server ] [ m menu ]             
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

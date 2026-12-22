@@ -50,7 +50,7 @@ func (m *model) findUpdate() tea.Cmd {
 	case u.src == nil:
 		return nil
 	case u.outdated():
-		m.message = m.restartMessage()
+		m.report(m.restartMessage())
 		return nil
 	case u.finding || u.installing:
 		return nil // the message tells
@@ -70,7 +70,7 @@ func (m *model) offerUpdate(msg foundMsg) {
 	u.finding = false
 	part, _, _ := m.modal()
 	tell := func(kind kit.MessageKind, id kit.TextID, args ...any) {
-		m.message = &kit.Message{Kind: kind, Text: m.text.Lookup(id, args...)}
+		m.tell(kind, m.text.Lookup(id, args...))
 	}
 	switch {
 	case errors.Is(msg.err, selfupdate.ErrDevelopmentBuild):

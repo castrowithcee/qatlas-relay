@@ -133,7 +133,7 @@ func (m *model) switchAuto() {
 	}
 	var e *core.Error
 	if errors.As(err, &e) {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: e.Message + ". " + e.NextStep}
+		m.tell(kit.MessageError, e.Message+". "+e.NextStep)
 		return
 	}
 	m.fail(err)

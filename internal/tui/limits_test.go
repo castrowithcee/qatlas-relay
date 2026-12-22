@@ -41,13 +41,13 @@ func TestSetLimits(t *testing.T) {
 	wantScreen(t, m, "Choose \"a value\" above")
 	typed(m, tea.KeyEscape)
 	press(m, "l")
-	typed(m, tea.KeyRight, tea.KeyRight, tea.KeyTab, "fast", tea.KeyF2)
+	typed(m, nextValue, nextValue, tea.KeyTab, "fast", tea.KeyF2)
 	wantScreen(t, m, "Write a speed from 1KiB")
 	typed(m, tea.KeyEscape)
 	press(m, "l")
 	// The saved limits are read again; the fake server holds them from here on.
 	src.members[0].Limits = server.Limits{Speed: 2 << 20, Connections: 3}
-	typed(m, tea.KeyRight, tea.KeyTab, tea.KeyTab, tea.KeyRight, tea.KeyRight, tea.KeyTab, "1", tea.KeyF2)
+	typed(m, nextValue, tea.KeyTab, tea.KeyTab, nextValue, nextValue, tea.KeyTab, "1", tea.KeyF2)
 	if len(src.limited) != 1 {
 		t.Fatalf("got %+v\n%s", src.limited, m.view)
 	}
@@ -60,7 +60,7 @@ func TestSetLimits(t *testing.T) {
 	wantScreen(t, m, "LIMIT", "2.0 MiB/s, 3×")
 
 	press(m, "L")
-	typed(m, tea.KeyRight, tea.KeyTab, "500KiB", tea.KeyF2)
+	typed(m, nextValue, tea.KeyTab, "500KiB", tea.KeyF2)
 	if got := src.limited[len(src.limited)-1]; got.Person != "" || got.Speed == nil || got.Speed.Value != 500<<10 || got.Connections != nil {
 		t.Fatalf("got %+v", got)
 	}

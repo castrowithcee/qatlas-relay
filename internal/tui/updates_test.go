@@ -92,7 +92,7 @@ func settle(m *model, cmd tea.Cmd) bool {
 	}
 	quits := false
 	switch msg := cmd().(type) {
-	case nil:
+	case nil, toastTickMsg: // a toast would be waited out
 	case tea.QuitMsg:
 		return true
 	case tea.BatchMsg:
@@ -117,8 +117,12 @@ func updatesModel(t *testing.T, src *fakeUpdater) *model {
 
 func wantScreen(t *testing.T, m *model, texts ...string) {
 	t.Helper()
+	screen := ansi.Strip(m.view)
+	if m.toast.Active(m.clock()) { // the card of a toast wraps its sentence
+		screen += "\n" + m.toast.Text
+	}
 	for _, text := range texts {
-		if !strings.Contains(ansi.Strip(m.view), text) {
+		if !strings.Contains(screen, text) {
 			t.Fatalf("%q is not on the screen:\n%s", text, ansi.Strip(m.view))
 		}
 	}

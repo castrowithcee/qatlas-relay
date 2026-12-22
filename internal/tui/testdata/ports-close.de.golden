@@ -11,14 +11,14 @@ Qatlas Relay                                                              v0.1.0
   Benutz║                                                              ║        
         ║ Seine Verbindungen enden, und er öffnet sich nicht wieder.   ║        
     ADRE║                                                              ║        
-    ────║ [ enter Port schließen ]  [ Abbrechen ]                      ║─       
-  > 127.║ enter Port schließen  esc Abbrechen                          ║r       
-    127.╚══════════════════════════════════════════════════════════════╝        
+    ────║ [ enter Port schließen ]  [ esc Abbrechen ]                  ║─       
+  > 127.╚══════════════════════════════════════════════════════════════╝r       
+    127.0.0.1:8080  bob       nicht offen          web · Ada · tower            
     127.0.0.1:9000  bob       offen                web · Ada · laptop           
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n Port öffnen  d Port schließen  t prüfen  k Aktionen  ? Hilfe  q Beenden       
+────────────────────────────────────────────────────────────────────────────────
+[ n Port öffnen ] [ d Port schließen ] [ t prüfen ] [ R Neu laden ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

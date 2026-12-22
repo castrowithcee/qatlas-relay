@@ -125,7 +125,7 @@ func TestGiveARight(t *testing.T) {
 	wantScreen(t, m, "This contact text is incomplete or changed.")
 	typed(m, tea.KeyEscape)
 	press(m, "n")
-	typed(m, tea.KeyRight, tea.KeyTab, "Bob", tea.KeyTab, tea.KeyRight, tea.KeyF2)
+	typed(m, nextValue, tea.KeyTab, "Bob", tea.KeyTab, nextValue, tea.KeyF2)
 	wantScreen(t, m, "Say which machine.")
 	if len(src.asked) != 0 {
 		t.Fatalf("the client was asked for %+v", src.asked)
@@ -135,7 +135,7 @@ func TestGiveARight(t *testing.T) {
 	typed(m, tea.KeyTab)
 	m.Update(tea.PasteMsg{Content: testContact})
 	src.err = &core.Error{Code: output.CodeNotFound, Message: "no", NextStep: "no"}
-	typed(m, tea.KeyTab, tea.KeyRight, tea.KeyF2)
+	typed(m, tea.KeyTab, nextValue, tea.KeyF2)
 	wantScreen(t, m, "Ask the person for a new contact text.")
 	src.err = nil
 	typed(m, tea.KeyF2)

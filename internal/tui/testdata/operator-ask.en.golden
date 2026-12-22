@@ -5,20 +5,20 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   The members of this relay and their machines. People compare the codes to be  
   sure whom they deal with. See who may reach what with enter.                  
-        ╔═ Operator ═══════════════════════════════════════════════════╗        
-    PERS║ ⚠ Is Ada not the operator any more?                          ║        
-    ────║                                                              ║        
-  > Ada ║ The person then sees only whom every other member would see, ║        
-    Ada ║ and is seen like one. Rights stay.                           ║        
-    Bob ║                                                              ║        
-        ║ [ enter not any more ]  [ cancel ]                           ║        
-        ║ enter not any more  esc cancel                               ║        
+                                                                                
+    PERS╔═ Operator ═══════════════════════════════════════════════════╗        
+    ────║ ⚠ Is Ada not the operator any more?                          ║        
+  > Ada ║                                                              ║        
+    Ada ║ The person then sees only whom every other member would see, ║        
+    Bob ║ and is seen like one. Rights stay.                           ║        
+        ║                                                              ║        
+        ║ [ enter not any more ]  [ esc cancel ]                       ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n invite  enter Rights  d remove  o operator  l limit  k actions  ? help  q quit
+────────────────────────────────────────────────────────────────────────────────
+[ n invite ] [ enter Rights ] [ d remove ] [ o operator ] [ l limit ]           
+[ L limit for all ] [ R reload ] [ m menu ] [ k actions ] [ ? help ] [ q quit ] 

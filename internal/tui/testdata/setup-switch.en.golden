@@ -11,14 +11,14 @@ Qatlas Relay                                                              v0.1.0
   machin║ the port is stopped and keeps its route. You see every       ║        
         ║ change before it is made.                                    ║        
   Most m║                                                              ║tion.   
-  A rela║ [ use the reverse proxy ]  [ install Caddy ]                 ║        
-        ║ [ install Traefik ]  [ port 443 for the relay ]  [ cancel ]  ║        
-        ║ p use the…  a install…  t install …  P port 443…  esc cancel ║        
+  A rela║ [ p use the reverse proxy ]  [ a install Caddy ]             ║        
+        ║ [ t install Traefik ]  [ P port 443 for the relay ]          ║        
+        ║ [ esc cancel ]                                               ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-u set up server  M move server  m menu  : commands  k actions  ? help  q quit   
+────────────────────────────────────────────────────────────────────────────────
+[ u set up server ] [ M move server ] [ m menu ] [ : commands ] [ k actions ]   
+[ ? help ] [ q quit ]                                                           

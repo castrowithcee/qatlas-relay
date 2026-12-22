@@ -2,23 +2,23 @@ Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Settings                                                        
    Status  (Shared services)  Rights   Ports   Updates                          
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Share a service ════════════════════════════════════════════╗        
-  Servic║          ╔═════════════════════════════════════════════════╗ ║right.  
-        ║ > Name   ║ ssh 2_                                          ║ ║        
-    NAME║          ╚═════════════════════════════════════════════════╝ ║        
-    ────║          Use lower-case letters, digits and single hyphens,  ║        
-  > ssh ║          such as ssh or web-2.                               ║        
-    web ║          [!] This is no name for a shared service.           ║        
+                                                                                
+  Servic╔═ Share a service ════════════════════════════════════════════╗right.  
+        ║          ╔═════════════════════════════════════════════════╗ ║        
+    NAME║ > Name   ║ ssh 2_                                          ║ ║        
+    ────║          ╚═════════════════════════════════════════════════╝ ║        
+  > ssh ║          Use lower-case letters, digits and single hyphens,  ║        
+    web ║          such as ssh or web-2.                               ║        
+        ║          [!] This is no name for a shared service.           ║        
         ║          ╭─────────────────────────────────────────────────╮ ║        
         ║   Target │ 22                                              │ ║        
         ║          ╰─────────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 save ]  [ esc cancel ]                                  ║        
-        ║                                                              ║        
-        ║ F2 save             tab next field  shift+tab previous field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n share  enter edit  d stop sharing  t check  k actions  ? help  q quit         
+────────────────────────────────────────────────────────────────────────────────
+[ n share ] [ enter edit ] [ d stop sharing ] [ t check ] [ R reload ]          
+[ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]                   

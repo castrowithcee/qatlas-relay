@@ -118,7 +118,7 @@ func (m *model) answerSwitch(answer kit.ActionID, ok bool) tea.Cmd {
 func (m *model) handleSwitch(msg switchedMsg) tea.Cmd {
 	m.mode.busy = false
 	if msg.err != nil {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: explained(msg.err)}
+		m.tell(kit.MessageError, explained(msg.err))
 		return m.readStatus()
 	}
 	text := m.text.Lookup(textSwitchedToSystem)
@@ -133,6 +133,6 @@ func (m *model) handleSwitch(msg switchedMsg) tea.Cmd {
 		kind = kit.MessageWarning
 		text += " " + m.text.Lookup(textSwitchedLeft, msg.done.Left.Error())
 	}
-	m.message = &kit.Message{Kind: kind, Text: text}
+	m.tell(kind, text)
 	return m.readStatus()
 }

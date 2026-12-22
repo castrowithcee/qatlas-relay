@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Mitglieder  (Einladungen)  Gruppen   Verbindungen   Betriebsart   Updates    
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Offene╔═ Einladung ══════════════════════════════════════════════════╗echner  
-  Mitgli║          ╔═════════════════════════════════════════════════╗ ║        
-        ║ > Person ║ Bob_                                            ║ ║        
-    PERS║          ╚═════════════════════════════════════════════════╝ ║        
-    ────║          Name, den du und andere für die Person sehen, etwa  ║        
-  > Ada ║          Ada.                                                ║        
+  Offene Einladungen. Jede gilt einmal, danach ist die Person oder der Rechner  
+  Mitgli╔═ Einladung ══════════════════════════════════════════════════╗        
+        ║          ╔═════════════════════════════════════════════════╗ ║        
+    PERS║ > Person ║ Bob_                                            ║ ║        
+    ────║          ╚═════════════════════════════════════════════════╝ ║        
+  > Ada ║          Name, den du und andere für die Person sehen, etwa  ║        
+        ║          Ada.                                                ║        
         ║          ╭─────────────────────────────────────────────────╮ ║        
         ║   Für    │ eine neue Person                              ▾ │ ║        
         ║          ╰─────────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 Einladen ]  [ esc Abbrechen ]                           ║        
-        ║                                                              ║        
-        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Einladen  d Zurückziehen  R Neu laden  m Menü  k Aktionen  ? Hilfe  q Beenden 
+────────────────────────────────────────────────────────────────────────────────
+[ n Einladen ] [ d Zurückziehen ] [ R Neu laden ] [ m Menü ] [ : Befehle ]      
+[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        

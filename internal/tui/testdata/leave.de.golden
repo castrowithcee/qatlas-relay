@@ -12,13 +12,13 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
   FFFFF-║ Liste seiner Freigaben von diesem Rechner entfernt. Zurück   ║        
   Vergle║ kommst du nur mit einer neuen Einladung.                     ║n mit   
   N.    ║                                                              ║        
-        ║ [ Dieser Rechner ]  [ Alle meine Rechner ]                   ║        
-  System║ [ enter Abbrechen ]                                          ║        
-  Du dar║ y Dieser Rechner  d Alle meine Rechner  esc/enter Abbrechen  ║        
-        ╚══════════════════════════════════════════════════════════════╝        
+        ║ [ y Dieser Rechner ]  [ d Alle meine Rechner ]               ║        
+  System║ [ esc/enter Abbrechen ]                                      ║        
+  Du dar╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-N Neuen Rechner prüfen  L Relay verlassen  k Aktionen  ? Hilfe  q Beenden       
+────────────────────────────────────────────────────────────────────────────────
+[ N Neuen Rechner prüfen ] [ L Relay verlassen ] [ m Menü ] [ : Befehle ]       
+[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        

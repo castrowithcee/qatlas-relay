@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   No role is set up on this machine yet.                                        
-        ╔═ Server ═════════════════════════════════════════════════════╗        
-  Client║ ⚠ Set up this machine as the server of the relay at          ║se and  
-  reache║   relay.example?                                             ║        
+                                                                                
+  Client╔═ Server ═════════════════════════════════════════════════════╗se and  
+  reache║ ⚠ Set up this machine as the server of the relay at          ║        
+        ║   relay.example?                                             ║        
+  Server║                                                              ║r       
+  machin║ It relays the connections of all members and takes port 443  ║        
+        ║ itself. No other service can use the port.                   ║        
+  Most m║ Stops caddy. Every other site behind it goes offline.        ║tion.   
+  A rela║ The certificate for the domain comes from Let's Encrypt,     ║        
+        ║ whose terms of service apply.                                ║        
         ║                                                              ║        
-  Server║ It relays the connections of all members and takes port 443  ║r       
-  machin║ itself. No other service can use the port.                   ║        
-        ║ Stops caddy. Every other site behind it goes offline.        ║        
-  Most m║ The certificate for the domain comes from Let's Encrypt,     ║tion.   
-  A rela║ whose terms of service apply.                                ║        
-        ║                                                              ║        
-        ║ [ enter set up server ]  [ cancel ]                          ║        
-        ║ enter set up server  esc cancel                              ║        
+        ║ [ enter set up server ]  [ esc cancel ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-u set up server  M move server  m menu  : commands  k actions  ? help  q quit   
+────────────────────────────────────────────────────────────────────────────────
+[ u set up server ] [ M move server ] [ m menu ] [ : commands ] [ k actions ]   
+[ ? help ] [ q quit ]                                                           

@@ -87,7 +87,7 @@ func (m *model) drawOver(part kit.Modal, input kit.InputFocus, spec kit.FrameSpe
 	if view, targets, ok := part.Overlay(m.styles, screen, m.width, m.height, kit.Rect{Width: m.width, Height: m.height}); ok {
 		return view, targets
 	}
-	spec.Footer, spec.Input, spec.Message = part.Hints(), input, nil
+	spec.Footer, spec.Input, spec.Toast = part.Hints(), input, kit.Toast{}
 	frame := kit.NewFrame(m.answerKeys(), m.text)
 	room := frame.Workspace(spec)
 	text, inside := part.View(m.styles, room.Width, room.Height)

@@ -19,6 +19,6 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n open port  d close port  t check  R reload  m menu  k actions  ? help  q quit 
+────────────────────────────────────────────────────────────────────────────────
+[ n open port ] [ d close port ] [ t check ] [ R reload ] [ m menu ]            
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

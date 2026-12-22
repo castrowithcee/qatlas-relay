@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Status   Freigaben  (Rechte)  Ports   Updates                                
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Wer we╔═ Lokale Benutzer dieses Rechts ══════════════════════════════╗er bei  
-  andere║                   ╔════════════════════════════════════════╗ ║        
-        ║ > Lokale Benutzer ║ bob_                                   ║ ║        
-    RECH║                   ╚════════════════════════════════════════╝ ║        
-    ────║                   Die Benutzer dieses Rechners, die sich     ║──      
-    verg║                   damit verbinden dürfen, durch Kommas       ║        
-    verg║                   getrennt. Wer den Client verwaltet, darf   ║n!      
-  > erha║                   es ohnehin.                                ║        
+  Wer welchen Dienst dieses Rechners erreichen darf und was dieser Rechner bei  
+  andere╔═ Lokale Benutzer dieses Rechts ══════════════════════════════╗        
+        ║                    ╔═══════════════════════════════════════╗ ║        
+    RECH║ ●> Lokale Benutzer ║ bob_                     vorher: leer ║ ║        
+    ────║                    ╚═══════════════════════════════════════╝ ║──      
+    verg║                    Die Benutzer dieses Rechners, die sich    ║        
+    verg║                    damit verbinden dürfen, durch Kommas      ║n!      
+  > erha║                    getrennt. Wer den Client verwaltet, darf  ║        
+        ║                    es ohnehin.                               ║        
         ║                                                              ║        
         ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
-        ║                                                              ║        
-        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ n Recht geben ] [ c Mein Kontakttext ] [ enter Code ] [ e Lokale Benutzer ]   
+[ t prüfen ] [ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]

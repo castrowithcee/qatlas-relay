@@ -13,12 +13,12 @@ Qa╔═ Actions ═════════════════════
   ║   →     next page      Goes to the next page, or to the next value of a  ║  
   ║                        field.                                            ║  
   ║   m     menu           Shows all pages, to open one of them.             ║  
-  ║   :     commands       Opens the command line to run a command by name.  ║  
+  ║   :     commands       Goes to a page or runs an action by its name.     ║  
   ║   U     update         Checks for a new version and installs it.         ║  
   ║   ?/F9  help           Opens the help with topics and the keys of this   ║  
   ║                        screen.                                           ║  
   ║   q     quit           Quits the program.                                ║  
   ║                                                                          ║  
-  ║ enter run  / search  esc/k close                            ↑ up  ↓ down ║  
-  ╚══════════════════════════════════════════════════════════════════════════╝  
-m menu  : commands  k actions  ? help  q quit                    ←/→ change page
+  ║ enter run  / search  esc/k close                                         ║  
+──╚══════════════════════════════════════════════════════════════════════════╝──
+[ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]                   

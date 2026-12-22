@@ -41,7 +41,7 @@ func (m *model) marks() []kit.StatusMark {
 		if !on {
 			return
 		}
-		mark := kit.StatusMark{Kind: kind, Text: m.text.Lookup(text), Short: []string{m.text.Lookup(short)}, Rank: kit.MarkBeforeBack}
+		mark := kit.StatusMark{Kind: kind, Text: m.text.Lookup(text), Short: []string{m.text.Lookup(short)}, Rank: kit.MarkBeforeNormal}
 		if m.statePage(action) != m.page {
 			mark.Action = action
 		}
@@ -55,7 +55,7 @@ func (m *model) marks() []kit.StatusMark {
 	u := &m.updates
 	if u.newest != "" && !u.outdated() {
 		marks = append(marks, kit.StatusMark{Text: m.text.Lookup(textHeaderNewer, u.newest), Short: []string{m.text.Lookup(textHeaderNewerShort, u.newest)},
-			Rank: kit.MarkBeforeBack, Action: actUpdate})
+			Rank: kit.MarkBeforeNormal, Action: actUpdate})
 	}
 	if u.src != nil {
 		marks = append(marks, kit.StatusMark{Text: u.src.Installed(), Rank: kit.MarkAlways})

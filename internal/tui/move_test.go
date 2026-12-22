@@ -87,7 +87,7 @@ func TestGoldenMoveTheServer(t *testing.T) {
 		press(m, "M")
 		typed(m, tea.KeyTab, "/root/relay.export", tea.KeyTab, "right password")
 		checkGolden(t, "move-form."+code, m)
-		typed(m, tea.KeyUp, tea.KeyUp, tea.KeyRight, tea.KeyF2)
+		typed(m, tea.KeyUp, tea.KeyUp, nextValue, tea.KeyF2)
 		checkGolden(t, "move-ask."+code, m)
 		if strings.Contains(ansi.Strip(m.view), "%!") {
 			t.Fatal("a text misses a value")

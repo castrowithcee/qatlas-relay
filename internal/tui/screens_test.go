@@ -46,6 +46,8 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
 	m.live.src = someLive()
 	m.now = func() time.Time { return time.Date(2026, 5, 4, 10, 20, 30, 0, time.Local) }
+	// A toast stands still and asks for no drawing, so two pictures of one screen are alike.
+	m.clock, m.ticking = m.now, true
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
 		t.Fatal(err)
@@ -158,7 +160,7 @@ func openWindows() []openWindow {
 		{winUpdate, client, pageClientUpdates, []string{"enter"}},
 		{winShare, client, pageShares, []string{"n"}}, {winShareRemove, client, pageShares, []string{"d"}},
 		{winShareConfirm, client, pageShares, []string{"n"}},
-		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "right", "f2"}},
+		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "enter", "down", "enter", "f2"}},
 		{winRightRevoke, client, pageRights, []string{"d"}}, {winRightCode, client, pageRights, []string{"enter"}}, {winContact, client, pageRights, []string{"c"}},
 		{winRightUsers, client, pageRights, []string{"down", "e"}}, {winRightUsersJoin, client, pageRights, []string{"down", "e", "b", "o", "b", "f2"}},
 		{winPort, client, pagePorts, []string{"n"}}, {winPortClose, client, pagePorts, []string{"d"}},

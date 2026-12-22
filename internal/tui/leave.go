@@ -97,13 +97,13 @@ func (m *model) handleLeft(msg leftMsg) tea.Cmd {
 	m.leave.busy = false
 	switch {
 	case msg.err != nil:
-		m.message = &kit.Message{Kind: kit.MessageError, Text: explained(msg.err)}
+		m.tell(kit.MessageError, explained(msg.err))
 	case msg.left.Problem != nil:
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textLeftProblem, msg.left.Problem.Error())}
+		m.tell(kit.MessageWarning, m.text.Lookup(textLeftProblem, msg.left.Problem.Error()))
 	case msg.left.Stays:
-		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textLeftStays)}
+		m.tell(kit.MessageResult, m.text.Lookup(textLeftStays))
 	default:
-		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textLeft)}
+		m.tell(kit.MessageResult, m.text.Lookup(textLeft))
 	}
 	return m.readStatus()
 }

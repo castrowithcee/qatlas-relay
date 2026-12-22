@@ -1,19 +1,18 @@
 Qatlas R╔═ Befehle ════════════════════════════════════════════════════╗  v0.1.0
   [▢ Cli║ : Befehl suchen oder ausführen…                              ║        
 > (Statu║                                                              ║        
-────────║ > go client          Öffnet Client                           ║────────
-        ║   go client status   Öffnet Client › Status                  ║        
-  Hier s║   go client shares   Öffnet Client › Freigaben               ║st.     
-        ║   go client rights   Öffnet Client › Rechte                  ║        
-  System║   go client ports    Öffnet Client › Ports                   ║        
-  Du dar║   go client updates  Öffnet Client › Updates                 ║        
-        ║   go settings        Öffnet Einstellungen                    ║        
-        ║   do join relay      Macht diesen Rechner mit einer Einla… j ║        
-        ║   do leave relay     Nimmt diesen Rechner oder alle deine… L ║        
-        ║   do check machine   Vergleicht den Code eines neuen Rech… N ║        
-        ║   do check service   Prüft einmal, ob der markierte Diens… t ║        
-        ║   do start client    Startet deinen Client jetzt und bei … s ║        
-        ║ 1-12 von 23                                                  ║        
+────────║ > go client          Öffnet Client                          ▐║────────
+        ║   go client status   Öffnet Client › Status                 ▐║        
+  Hier s║   go client shares   Öffnet Client › Freigaben              ▐║st.     
+        ║   go client rights   Öffnet Client › Rechte                 ▐║        
+  System║   go client ports    Öffnet Client › Ports                  ▐║        
+  Du dar║   go client updates  Öffnet Client › Updates                ▐║        
+        ║   go settings        Öffnet Einstellungen                   ▕║        
+        ║   do join relay      Macht diesen Rechner mit einer Einla… j▕║        
+        ║   do leave relay     Nimmt diesen Rechner oder alle deine… L▕║        
+        ║   do check machine   Vergleicht den Code eines neuen Rech… N▕║        
+        ║   do check service   Prüft einmal, ob der markierte Diens… t▕║        
+        ║   do start client    Startet deinen Client jetzt und bei … s▕║        
         ║                                                              ║        
         ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
         ╚══════════════════════════════════════════════════════════════╝        
@@ -21,4 +20,5 @@ Qatlas R╔═ Befehle ═══════════════════
                                                                                 
                                                                                 
                                                                                 
-m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden             ←/→ Seite wechseln
+────────────────────────────────────────────────────────────────────────────────
+[ m Menü ] [ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]               

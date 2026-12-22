@@ -15,10 +15,10 @@ Qatlas Relay                                                              v0.1.0
         ║     Settings                                                 ║        
         ║                                                              ║        
         ║                                                              ║        
-        ║ enter choose  esc back                          ↑ up  ↓ down ║        
+        ║ enter open  esc back                                         ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-m menu  : commands  k actions  ? help  q quit                    ←/→ change page
+────────────────────────────────────────────────────────────────────────────────
+[ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]                   

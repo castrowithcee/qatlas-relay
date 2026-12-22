@@ -11,8 +11,7 @@ Qatlas Relay                                                              v0.1.0
     web ║                                                              ║        
         ║ Nobody can connect to it any more. Open connections go on.   ║        
         ║                                                              ║        
-        ║ [ enter stop sharing ]  [ cancel ]                           ║        
-        ║ enter stop sharing  esc cancel                               ║        
+        ║ [ enter stop sharing ]  [ esc cancel ]                       ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -20,5 +19,6 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n share  enter edit  d stop sharing  t check  k actions  ? help  q quit         
+────────────────────────────────────────────────────────────────────────────────
+[ n share ] [ enter edit ] [ d stop sharing ] [ t check ] [ R reload ]          
+[ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]                   

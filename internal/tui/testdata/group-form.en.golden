@@ -2,23 +2,23 @@ Qatlas Relay                                                              v0.1.0
   [▤ Server]  ✲ Settings                                                        
    Members   Invitations  (Groups)  Connections   Operation   Updates           
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Change the group ═══════════════════════════════════════════╗        
-  Groups║              ╔═════════════════════════════════════════════╗ ║        
-  Member║ > Group      ║ Family_                                     ║ ║        
-        ║              ╚═════════════════════════════════════════════╝ ║        
-    GROU║              Such as customers, family or friends.           ║        
-    ────║              ╭─────────────────────────────────────────────╮ ║        
-    Cust║   Each other │ visible                                   ▾ │ ║        
-  > Fami║              ╰─────────────────────────────────────────────╯ ║        
-        ║              ╭─────────────────────────────────────────────╮ ║        
-        ║   Persons    │  [x] Ada  [x] Bob                           │ ║        
-        ║              ╰─────────────────────────────────────────────╯ ║        
+                                                                                
+  Groups╔═ Change the group ═══════════════════════════════════════════╗        
+  Member║               ╔════════════════════════════════════════════╗ ║        
+        ║  > Group      ║ Family_                                    ║ ║        
+    GROU║               ╚════════════════════════════════════════════╝ ║        
+    ────║               Such as customers, family or friends.          ║        
+    Cust║               ╭────────────────────────────────────────────╮ ║        
+  > Fami║    Each other │ visible                                  ▾ │ ║        
+        ║               ╰────────────────────────────────────────────╯ ║        
+        ║               ╭────────────────────────────────────────────╮ ║        
+        ║    Persons    │  [x] Ada  [x] Bob                          │ ║        
+        ║               ╰────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 save ]  [ esc cancel ]                                  ║        
-        ║                                                              ║        
-        ║ F2 save             tab next field  shift+tab previous field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-n new group  enter change  d remove  R reload  m menu  k actions  ? help  q quit
+────────────────────────────────────────────────────────────────────────────────
+[ n new group ] [ enter change ] [ d remove ] [ R reload ] [ m menu ]           
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

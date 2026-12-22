@@ -13,12 +13,12 @@ Qatlas Relay                                                              v0.1.0
   > erha║ nichts.                                                      ║        
         ║   sudo usermod -aG qrelay-users bob                          ║        
         ║                                                              ║        
-        ║ [ Schließen ]                                                ║        
-        ║ esc Schließen                                                ║        
+        ║ [ esc Schließen ]                                            ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ n Recht geben ] [ c Mein Kontakttext ] [ enter Code ] [ e Lokale Benutzer ]   
+[ t prüfen ] [ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]

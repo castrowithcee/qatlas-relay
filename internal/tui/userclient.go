@@ -112,7 +112,7 @@ func (m *model) answerUserClient(answer kit.ActionID, ok bool) tea.Cmd {
 
 func (m *model) changeUserClient(remove bool) tea.Cmd {
 	m.own.busy = true
-	m.message = nil
+	m.toast = kit.Toast{}
 	change := m.own.src.Install
 	if remove {
 		change = m.own.src.Remove
@@ -123,14 +123,14 @@ func (m *model) changeUserClient(remove bool) tea.Cmd {
 func (m *model) handleUserClient(msg userClientMsg) tea.Cmd {
 	m.own.busy = false
 	if msg.err != nil {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: explained(msg.err)}
+		m.tell(kit.MessageError, explained(msg.err))
 		return m.readStatus()
 	}
 	id := textClientStarted
 	if msg.removed {
 		id = textClientEnded
 	}
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(id)}
+	m.tell(kit.MessageResult, m.text.Lookup(id))
 	return m.readStatus()
 }
 

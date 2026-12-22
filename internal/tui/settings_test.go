@@ -43,8 +43,8 @@ func TestSettingsApplyOnceSavedAndSurviveANewRole(t *testing.T) {
 	if again.prefs.Language != uiprefs.LanguageGerman || again.prefs.Theme != "nord" || again.prefs.MouseEnabled {
 		t.Fatalf("the settings were not kept: %+v", again.prefs)
 	}
-	if again.message != nil || again.page != pageStatus {
-		t.Fatalf("page %s, message %+v", again.page, again.message)
+	if again.toast.Text != "" || again.page != pageStatus {
+		t.Fatalf("page %s, toast %+v", again.page, again.toast)
 	}
 }
 
@@ -55,8 +55,8 @@ func TestSettingsOfAnEarlierVersionLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := modelIn(t, dir, []state.Role{state.RoleClient})
-	if m.message != nil {
-		t.Fatalf("a warning: %s", m.message.Text)
+	if m.toast.Text != "" {
+		t.Fatalf("a warning: %s", m.toast.Text)
 	}
 	if m.prefs.Theme != "nord" || m.prefs.Language != uiprefs.LanguageGerman || m.page != pageRights || !m.prefs.ReleaseCheck {
 		t.Fatalf("page %s, settings %+v", m.page, m.prefs)
@@ -70,9 +70,9 @@ func TestSettingsFormTakesAndLeavesTheFocus(t *testing.T) {
 		show(m, pageSettings)
 		enter(m)
 		was := m.settings.form.Values()[uiprefs.FieldTheme]
-		m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+		typed(m, nextValue)
 		if m.page != pageSettings || m.settings.form.Values()[uiprefs.FieldTheme].Choice == was.Choice {
-			t.Fatal("right does not change the value of the field")
+			t.Fatal("the list does not change the value of the field")
 		}
 		m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 		if m.settings.focused {
@@ -88,6 +88,10 @@ func TestSettingsFormTakesAndLeavesTheFocus(t *testing.T) {
 			t.Fatal("the changed value is gone")
 		}
 		enter(m)
+		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		if m.settings.form.Changed() || !m.settings.focused {
+			t.Fatal("back does not discard the changes")
+		}
 		m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		if m.settings.focused {
 			t.Fatal("back does not leave the form")

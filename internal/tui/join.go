@@ -118,7 +118,7 @@ func (m *model) openJoinForm() {
 	}
 	name, _ := client.MachineName("")
 	form, err := m.newForm(winJoin, kit.FormSpec{
-		Title: textJoinTitle, Lead: textJoinLead,
+		Title: textJoinTitle, Lead: textJoinLead, Creates: true,
 		Fields: []kit.FormField{
 			// Whoever sees the invitation could use it first, so it is not shown.
 			{ID: fieldInvitation, Kind: kit.FieldMasked, Label: textJoinInvitation, Hint: textJoinInvitationHint},
@@ -194,7 +194,7 @@ func (m *model) handleJoin(msg tea.Msg) tea.Cmd {
 		if msg.op == control.OpReject {
 			id = textCheckRejected
 		}
-		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(id)}
+		m.tell(kit.MessageResult, m.text.Lookup(id))
 	}
 	return m.readStatus()
 }
@@ -252,10 +252,14 @@ func (m *model) personText(s client.Status) string {
 	return text
 }
 
-// joinText is what came of a join, behind the text of the page that offered it.
-func (m *model) joinText() string {
+// withJoinNote adds what came of a join to the text of the page that offered it. On the start page it stands
+// first, since the code to compare must not fall off a small screen.
+func (m *model) withJoinNote(text string) string {
 	if m.join.note == "" || m.page != startPage && m.page != pageStatus && m.page != pageOperation {
-		return ""
+		return text
 	}
-	return "\n\n" + m.join.note
+	if m.page == startPage {
+		return m.join.note + "\n\n" + text
+	}
+	return text + "\n\n" + m.join.note
 }

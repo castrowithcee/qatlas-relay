@@ -307,7 +307,7 @@ func formKeys() kit.FormKeys {
 // openInviteForm asks whom to invite.
 func (m *model) openInviteForm() {
 	form, err := m.newForm(winInvite, kit.FormSpec{
-		Title: textInviteTitle,
+		Title: textInviteTitle, Creates: true,
 		Fields: []kit.FormField{
 			{ID: fieldPerson, Kind: kit.FieldText, Label: textMemberPerson, Hint: textInvitePersonHint},
 			{ID: fieldKind, Kind: kit.FieldChoice, Label: textInviteKind, Hint: textInviteKindHint, Value: kit.FormValue{Choice: kindNew},

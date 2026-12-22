@@ -345,7 +345,7 @@ func (m *model) showContact(note string) {
 		return
 	}
 	if rights.Contact == "" {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textContactNone)}
+		m.tell(kit.MessageWarning, m.text.Lookup(textContactNone))
 		return
 	}
 	details := []kit.DialogLine{{Text: rights.Contact, Style: kit.StyleHint}, {Text: m.text.Lookup(textContactCode)}, {Prefix: "  ", Text: rights.Code}}

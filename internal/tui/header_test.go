@@ -140,8 +140,8 @@ func TestReleaseCheckFailsSilently(t *testing.T) {
 		m := newTestModel(t)
 		m.updates.src = src
 		settle(m, m.Init())
-		if m.refresh(); m.message != nil || header(m) != "v0.1.0" {
-			t.Fatalf("message %+v, the header shows %q", m.message, header(m))
+		if m.refresh(); m.toast.Text != "" || header(m) != "v0.1.0" {
+			t.Fatalf("toast %+v, the header shows %q", m.toast, header(m))
 		}
 	}
 }

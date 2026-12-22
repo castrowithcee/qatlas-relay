@@ -47,6 +47,13 @@ func (m *model) rebuildSettings() error {
 	return nil
 }
 
+// discardSettings brings the form back to the values in force.
+func (m *model) discardSettings() {
+	if err := m.rebuildSettings(); err != nil {
+		m.fail(err)
+	}
+}
+
 // startChoices are the pages shown now and the one in force, whose role may be gone.
 func (m *model) startChoices() []kit.Choice {
 	choices := []kit.Choice{{ID: kit.ChoiceID(startPage), Label: textSettingsFirst}}
@@ -74,7 +81,11 @@ func (m *model) settingsDone(action kit.ActionID, handled bool) (cmd tea.Cmd, do
 	case actSave:
 		return m.saveSettings(), true
 	case actBack:
-		m.focusSettings(false)
+		if m.settings.form.Changed() { // the save bar names the key as discard
+			m.discardSettings()
+		} else {
+			m.focusSettings(false)
+		}
 		return nil, true
 	}
 	return nil, handled
@@ -86,7 +97,7 @@ func (m *model) settingsPointer(res kit.MouseResult) tea.Cmd {
 		m.settings.form.Wheel(res.WheelSteps)
 		return nil
 	}
-	m.message = nil
+	m.toast = kit.Toast{}
 	action, handled := m.settings.form.Click(res)
 	if action == "" && handled {
 		m.focusSettings(true)
@@ -106,16 +117,17 @@ func (m *model) saveSettings() tea.Cmd {
 		return nil
 	}
 	if err := uiprefs.Save(uiprefs.Path(m.dir), next, m.schema); err != nil {
-		m.message = &kit.Message{Kind: kit.MessageError, Text: m.text.Lookup(kit.TextSettingsNotSaved) + " " + err.Error()}
+		m.tell(kit.MessageError, m.text.Lookup(kit.TextSettingsNotSaved)+" "+err.Error())
 		return nil
 	}
+	m.settings.form.MarkSaved()
 	m.prefs = next
 	m.restyle()
 	if err := m.rebuildText(); err != nil {
 		m.fail(err)
 		return nil
 	}
-	m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(kit.TextSettingsSaved)}
+	m.tell(kit.MessageResult, m.text.Lookup(kit.TextSettingsSaved))
 	return tea.Batch(m.askColors(), m.checkRelease())
 }
 
@@ -125,8 +137,6 @@ func (m *model) settingsHints() []kit.Hint {
 		return nil
 	case m.settings.focused:
 		return m.settings.form.Hints()
-	case m.settings.form.Changed():
-		return []kit.Hint{{Action: actEnter, Label: textSettingsChange}, {Action: actSave, Label: kit.TextKeySave}}
 	}
 	return []kit.Hint{{Action: actEnter, Label: textSettingsChange}}
 }

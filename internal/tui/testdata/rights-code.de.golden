@@ -15,10 +15,10 @@ Qatlas Relay                                                              v0.1.0
         ║ anderer Rechner bekannt. Vergleiche den Code, bevor du       ║        
         ║ weitermachst.                                                ║        
         ║                                                              ║        
-        ║ [ Gleicher Code ]  [ Später ]                                ║        
-        ║ y Gleicher Code  esc Später                                  ║        
+        ║ [ y Gleicher Code ]  [ esc Später ]                          ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ n Recht geben ] [ c Mein Kontakttext ] [ enter Code ] [ d Entziehen ]         
+[ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]             
