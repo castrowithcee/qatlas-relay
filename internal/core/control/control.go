@@ -54,7 +54,7 @@ func (o Operation) timeout() time.Duration {
 	switch o {
 	case OpJoin, OpExport:
 		return joinTimeout
-	case OpConnect:
+	case OpConnect, OpCheck, OpCheckPort, OpCheckShares:
 		return connectTimeout
 	}
 	return timeout

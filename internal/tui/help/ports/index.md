@@ -11,6 +11,7 @@ Every user of this machine can reach the address, so the client checks for each 
 - Open a port with {new}.
 - Mark a port with {up} and {down}. Above the list you see why it is not open and which connection it turned away last.
 - Close the marked port with {delete}.
+- Check with {test} whether the service behind the marked port takes connections. The result shows above the list with its time.
 - Read the list again with {reload}.
 
 A port stays until you close it and opens again when the client starts. Under Windows a client that runs as a service of the system opens no ports.

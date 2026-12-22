@@ -9,6 +9,7 @@ Jeder Benutzer dieses Rechners erreicht die Adresse, deshalb prüft der Client b
 - Öffne einen Port mit {new}.
 - Markiere einen Port mit {up} und {down}. Über der Liste siehst du, warum er nicht offen ist und welche Verbindung er zuletzt abgewiesen hat.
 - Schließe den markierten Port mit {delete}.
+- Prüfe mit {test}, ob der Dienst hinter dem markierten Port Verbindungen annimmt. Das Ergebnis steht mit Uhrzeit über der Liste.
 - Lies die Liste mit {reload} neu ein.
 
 Ein Port bleibt, bis du ihn schließt, und öffnet sich wieder, wenn der Client startet. Unter Windows öffnet ein Client, der als Systemdienst läuft, keine Ports.

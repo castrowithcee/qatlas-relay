@@ -119,6 +119,14 @@ func TestASocketOfAnotherUserIsNotConnected(t *testing.T) {
 	}
 	_, err = dial(t.Context(), found)
 	wantInvalid(t, err, OtherOwner)
+	// The owner learns the exact reason, the others get the same answer as for a service that is down.
+	list, err := Probe(t.Context(), x.host.Store, "echo")
+	if err != nil || len(list) != 1 || list[0].Reason != OtherOwner {
+		t.Errorf("got %+v, err %v", list, err)
+	}
+	if code := x.checked("echo"); code != protocol.CodeUnreachable {
+		t.Errorf("got %v", code)
+	}
 
 	// Changing the share remembers the owner again.
 	if _, err := Change(t.Context(), x.host.Store, Share{Name: "echo", Target: path}); err != nil {

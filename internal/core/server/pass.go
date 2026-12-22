@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/mux"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
@@ -25,7 +26,13 @@ func (s *Server) passStreams(p *peer) {
 				return
 			}
 			defer f.release()
-			defer s.track(f)()
+			// A check is no connection to show, but it counts for the limits, or data could get around them on its stream.
+			// Its deadline keeps it from holding up an update.
+			if stream.Kind() == protocol.KindCheck {
+				defer time.AfterFunc(protocol.CheckTimeout, func() { stream.Reset(protocol.CodeTimeout) }).Stop()
+			} else {
+				defer s.track(f)()
+			}
 			mux.Pass(stream, onward, &f.count, f.pace)
 		})
 	}
@@ -51,6 +58,9 @@ func (s *Server) onward(p *peer, stream *mux.Stream) (*mux.Stream, *flow, protoc
 	s.mu.Unlock()
 	if target == nil {
 		return nil, nil, protocol.CodeOffline
+	}
+	if stream.Kind() == protocol.KindCheck && target.version < protocol.CheckVersion {
+		return nil, nil, protocol.CodeUnsupported
 	}
 	request.From = p.id
 	body, err := protocol.Encode(request)

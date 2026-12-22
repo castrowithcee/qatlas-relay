@@ -28,12 +28,19 @@ type fakeRighter struct {
 	services []shares.Share
 	asked    []client.GiveRequest
 	err      error
+	check    core.Check
+	checked  []client.Destination
 }
 
 func (f *fakeRighter) Rights(context.Context, state.Mode) (client.Rights, []shares.Share, error) {
 	r := f.rights
 	r.Given = slices.Clone(r.Given)
 	return r, f.services, nil
+}
+
+func (f *fakeRighter) Check(_ context.Context, _ state.Mode, d client.Destination) (core.Check, error) {
+	f.checked = append(f.checked, d)
+	return f.check, nil
 }
 
 func (f *fakeRighter) Give(_ context.Context, _ state.Mode, r client.GiveRequest) (client.Right, error) {

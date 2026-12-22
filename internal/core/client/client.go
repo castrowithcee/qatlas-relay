@@ -55,6 +55,8 @@ type Client struct {
 
 	renamed chan struct{} // holds an entry while the server does not know the latest names
 
+	checkTimeout time.Duration // bounds a check; tests shorten it
+
 	answering sync.Mutex // held while an access request is answered or withdrawn
 
 	mu     sync.Mutex
@@ -67,7 +69,7 @@ type Client struct {
 func New(relay Relay, key protocol.PrivateKey, release string) *Client {
 	last := newView(key.Public().Machine(), relay.Member)
 	return &Client{relay: relay, key: key, last: &last, release: release, versions: protocol.Supported,
-		transport: http.DefaultTransport, pause: pause, renamed: make(chan struct{}, 1),
+		transport: http.DefaultTransport, pause: pause, checkTimeout: protocol.CheckTimeout, renamed: make(chan struct{}, 1),
 		status: Status{Phase: Connecting, Address: relay.Address}}
 }
 
@@ -145,7 +147,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	if err != nil {
 		return since, err
 	}
-	session := mux.New(conn, mux.Config{Client: true, Gate: c.Gate})
+	session := mux.New(conn, mux.Config{Client: true, Gate: c.Gate, Version: res.Version})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()
@@ -163,7 +165,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 		return since, ending(session, opening.Err())
 	}
 	since = time.Now()
-	n := &connection{session: session, control: g.control, person: g.person, view: g.view, told: make(chan struct{}),
+	n := &connection{session: session, version: res.Version, control: g.control, person: g.person, view: g.view, told: make(chan struct{}),
 		changed: make(chan struct{}, 1), open: map[uint32]chan protocol.Message{}}
 	c.mu.Lock()
 	n.view.follows(*c.last)

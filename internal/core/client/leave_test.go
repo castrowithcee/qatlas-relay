@@ -36,6 +36,14 @@ func wantOutside(t *testing.T, r *relay, key protocol.PrivateKey) {
 	}
 }
 
+// waitToConfirm waits until the client knows the machine with this code as one that waits to be confirmed.
+func waitToConfirm(t *testing.T, c *client.Client, code string) {
+	t.Helper()
+	testwait.Until(t, wait, "the request", func() bool {
+		return slices.ContainsFunc(c.Status().Machines, func(m client.Machine) bool { return m.Waiting && m.Code == code })
+	})
+}
+
 func TestOperatorRemovesAPerson(t *testing.T) {
 	r, s := inviting(t)
 	ada, bob, _ := sharing(t, s)
@@ -79,6 +87,7 @@ func TestOperatorRemovesOneMachine(t *testing.T) {
 	r, s := inviting(t)
 	ada, bob, _ := sharing(t, s)
 	phone := partner(t, s, "Bob", "phone", true)
+	waitToConfirm(t, bob.Client, phone.Status().Code)
 	if err := bob.Confirm(t.Context(), phone.Status().Code); err != nil {
 		t.Fatal(err)
 	}
@@ -164,6 +173,7 @@ func TestLeave(t *testing.T) {
 	}
 
 	desk := partner(t, s, "Bob", "desk", true)
+	waitToConfirm(t, bob.Client, desk.Status().Code)
 	if err := bob.Confirm(t.Context(), desk.Status().Code); err != nil {
 		t.Fatal(err)
 	}

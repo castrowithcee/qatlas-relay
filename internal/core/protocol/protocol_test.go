@@ -80,6 +80,16 @@ func TestFrameVectors(t *testing.T) {
 	}
 }
 
+func TestCheckVectors(t *testing.T) {
+	vectors := readVectors(t, CheckVersion)
+	frame, err := AppendFrame(nil, Frame{Type: FrameOpen, Stream: 1, Kind: KindCheck, Payload: []byte("open")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkVector(t, vectors, "frame-open-check", frame)
+	checkVector(t, vectors, "stream-prologue-check", StreamPrologue(KindCheck, testKey(t, 1).Public().Machine(), "ssh"))
+}
+
 func TestIdentityVectors(t *testing.T) {
 	vectors := readVectors(t, 1)
 	key := testKey(t, 1).Public()

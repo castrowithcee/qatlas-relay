@@ -231,9 +231,13 @@ func change(ctx context.Context, store *state.Store, name, query string, args ..
 		}
 		n, err := res.RowsAffected()
 		if err == nil && n == 0 {
-			return &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("no service is shared as %q", name),
-				NextStep: "See the shared services with: qrelay share list"}
+			return unshared(name)
 		}
 		return err
 	})
+}
+
+func unshared(name string) error {
+	return &core.Error{Code: output.CodeNotFound, Message: fmt.Sprintf("no service is shared as %q", name),
+		NextStep: "See the shared services with: qrelay share list"}
 }

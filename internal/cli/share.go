@@ -33,7 +33,8 @@ and the right to manage it, see qrelay status.`,
 	}
 	dial := modeFlag(cmd, "client", service.DialManagedClient, service.DialClient)
 	cmd.AddCommand(newShareListCommand(program, dial), newShareSetCommand(program, dial, control.OpAddShare),
-		newShareSetCommand(program, dial, control.OpChangeShare), newShareRemoveCommand(program, dial))
+		newShareSetCommand(program, dial, control.OpChangeShare), newShareRemoveCommand(program, dial),
+		newShareCheckCommand(program, dial))
 	return cmd
 }
 

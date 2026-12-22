@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"slices"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -63,7 +64,9 @@ type model struct {
 	settings      settingsPage
 	message       *kit.Message
 	mouse         *kit.MouseMap
-	view          string
+	// now is the clock of the times that the pages show.
+	now  func() time.Time
+	view string
 }
 
 // newModel builds the interface with the pages of the roles in infos and the settings kept in dir.
@@ -84,7 +87,7 @@ func newModel(dir string, infos []service.RoleInfo, profile kit.ColorProfile, ch
 	schema := uiprefs.Schema{Themes: themes.Names(), Areas: pageIDs(pages), DefaultArea: string(startPage), ReleaseCheck: true}
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
 	m := &model{dir: dir, prefs: prefs, schema: schema, themes: themes, icons: icons, keys: keys, profile: profile, charset: charset,
-		shown: pagesOf(rolesOf(infos)), infos: infos, mouse: kit.NewMouseMap(nil, false)}
+		shown: pagesOf(rolesOf(infos)), infos: infos, mouse: kit.NewMouseMap(nil, false), now: time.Now}
 	if err := kit.CheckAreas(areasOf(m.shown)); err != nil {
 		return nil, err
 	}
@@ -198,6 +201,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handlePorts(msg)
 	case liveMsg:
 		m.handleLive(msg)
+	case serviceCheckedMsg:
+		m.handleChecked(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case exportedMsg, openedMsg:
@@ -363,7 +368,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 	switch action {
 	case actQuit, actForceQuit:
 		return m.quitNow()
-	case actReload, actEnter, actNew, actDelete, actEdit:
+	case actReload, actEnter, actNew, actDelete, actEdit, actTest:
 		return m.listAction(action)
 	case actLeft:
 		m.step(-1)
@@ -428,6 +433,8 @@ func (m *model) begin(action kit.ActionID) {
 // listAction runs an action for the list of the open page.
 func (m *model) listAction(action kit.ActionID) tea.Cmd {
 	switch {
+	case action == actTest:
+		return m.checkMarked()
 	case m.page == pageSettings:
 		m.focusSettings(m.settings.focused || action == actEnter)
 	case m.page == pageShares:

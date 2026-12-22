@@ -10,6 +10,7 @@ import (
 
 	kit "github.com/castrowithcee/qatlas-kit/tui"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
 	"github.com/castrowithcee/qatlas-relay/internal/core/control"
 	"github.com/castrowithcee/qatlas-relay/internal/core/ports"
@@ -25,6 +26,7 @@ type porter interface {
 	List(ctx context.Context, mode state.Mode, manages bool) ([]ports.Port, []client.Right, error)
 	Open(ctx context.Context, mode state.Mode, r control.PortRequest) (ports.Port, error)
 	Close(ctx context.Context, mode state.Mode, number int) error
+	Check(ctx context.Context, mode state.Mode, number int) (core.Check, error)
 	// Unavailable is why the client of mode opens no ports, or nil.
 	Unavailable(mode state.Mode) error
 }
@@ -48,6 +50,10 @@ func (clientPorts) Open(ctx context.Context, mode state.Mode, r control.PortRequ
 
 func (clientPorts) Close(ctx context.Context, mode state.Mode, number int) error {
 	return control.ClosePort(ctx, service.DialConnectingClient(mode), number)
+}
+
+func (clientPorts) Check(ctx context.Context, mode state.Mode, number int) (core.Check, error) {
+	return control.CheckPort(ctx, service.DialConnectingClient(mode), number)
 }
 
 func (clientPorts) Unavailable(mode state.Mode) error { return service.PortsUnavailable(mode) }
@@ -81,6 +87,8 @@ type portsPage struct {
 
 	ask    *dialogWindow
 	marked ports.Port
+
+	checks serviceChecks
 }
 
 // portsClient is the client whose ports the person opens: the one they manage, or else the service of the system.
@@ -145,6 +153,13 @@ func (m *model) handlePorts(msg tea.Msg) {
 	switch msg := msg.(type) {
 	case portsMsg:
 		p.known, p.items, p.rights, p.err = true, msg.items, msg.rights, msg.err
+		if msg.err == nil {
+			var keys []string
+			for _, o := range msg.items {
+				keys = append(keys, portKey(o))
+			}
+			p.checks.keep(keys)
+		}
 	case portOpenedMsg:
 		p.busy, p.read = false, false
 		switch {
@@ -333,7 +348,7 @@ func (m *model) portsHints() []kit.Hint {
 	if len(m.ports.items) > 0 {
 		hints = append(hints, kit.Hint{Action: actDelete, Label: textPortClose})
 	}
-	return append(hints, reload)
+	return append(append(hints, m.checkHint()...), reload)
 }
 
 // portsText is what stands above the list, with what there is to know about the marked port.
@@ -359,7 +374,7 @@ func (m *model) portsText() string {
 	if l := o.Last; l != nil {
 		text += "\n\n" + m.text.Lookup(textPortLast, o.Address(), l.At.Local().Format("2006-01-02 15:04:05")) + " " + m.refusalText(*l)
 	}
-	return text
+	return text + m.checkText()
 }
 
 func (m *model) refusalText(l ports.Refusal) string {

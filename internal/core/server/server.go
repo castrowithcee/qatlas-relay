@@ -225,7 +225,7 @@ func (s *Server) judge(ctx context.Context, source string, peer protocol.Identit
 func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Result, machine Machine) {
 	var passing sync.WaitGroup
 	defer passing.Wait()
-	session := mux.New(conn, mux.Config{Gate: s.Gate})
+	session := mux.New(conn, mux.Config{Gate: s.Gate, Version: res.Version})
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()

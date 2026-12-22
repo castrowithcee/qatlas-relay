@@ -38,6 +38,7 @@ func TestOwnKeysActOnTheirPagesOnly(t *testing.T) {
 			want[p][key] = id
 		}
 	}
+	add(actTest, "t", string(pageShares), string(pageRights), string(pagePorts))
 	add(actStart, "s", string(pageStatus))
 	add(actStop, "S", string(pageStatus))
 	add(actSwitch, "w", string(pageStatus))

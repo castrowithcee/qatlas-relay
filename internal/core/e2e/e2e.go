@@ -36,6 +36,7 @@ const (
 	recordData   = 0
 	recordEnd    = 1
 	recordReject = 2
+	recordResult = 3 // of a check, on streams of KindCheck alone
 )
 
 // ErrTruncated reports a stream that ended without the other client ending it.
@@ -95,15 +96,9 @@ func Open(raw Transport, local Local, kind protocol.StreamKind, target protocol.
 // named. allow decides on the proven peer and returns 0 or the code of the refusal, which the server can not see.
 func Accept(raw Transport, local Local, kind protocol.StreamKind, service string, from protocol.MachineID,
 	allow func(Peer) protocol.Code) (*Conn, error) {
-	cfg := local.config(kind, local.Key.Public().Machine(), service)
-	res, err := run(raw, local, func(c handshake.Conn) (*handshake.Result, error) { return handshake.Respond(c, cfg) })
-	if err != nil {
+	conn, err := respond(raw, local, kind, service, from)
+	if conn == nil {
 		return nil, err
-	}
-	conn := &Conn{raw: raw, send: res.Send, receive: res.Receive}
-	conn.peer, err = prove(res.Peer, true)
-	if err == nil && conn.peer.Machine != from {
-		err = fmt.Errorf("%w: the server named another machine", protocol.ErrUntrusted)
 	}
 	code := protocol.CodeUntrusted
 	if err == nil {
@@ -114,6 +109,22 @@ func Accept(raw Transport, local Local, kind protocol.StreamKind, service string
 	}
 	conn.reject(code)
 	return nil, err
+}
+
+// respond makes the handshake of the called side. It returns a connection with the error of a peer that could not prove
+// who it is, so the caller can still answer it, and no connection where the handshake failed.
+func respond(raw Transport, local Local, kind protocol.StreamKind, service string, from protocol.MachineID) (*Conn, error) {
+	cfg := local.config(kind, local.Key.Public().Machine(), service)
+	res, err := run(raw, local, func(c handshake.Conn) (*handshake.Result, error) { return handshake.Respond(c, cfg) })
+	if err != nil {
+		return nil, err
+	}
+	conn := &Conn{raw: raw, send: res.Send, receive: res.Receive}
+	conn.peer, err = prove(res.Peer, true)
+	if err == nil && conn.peer.Machine != from {
+		err = fmt.Errorf("%w: the server named another machine", protocol.ErrUntrusted)
+	}
+	return conn, err
 }
 
 // RefusedError reports a proven peer that this machine turned away.
