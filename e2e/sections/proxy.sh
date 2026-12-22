@@ -20,8 +20,10 @@ proxy_run() {
 	for unit in caddy nginx; do
 		if [ "$unit" != "$1" ] && systemctl is-active --quiet "$unit"; then sudo systemctl stop "$unit"; fi
 	done
+	# Where sudo opens a session, as on RHEL 10, it leaves the runtime folder of root in the environment.
 	sudo nsenter --net="$proxy_netns" setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups \
-		env "PATH=$PATH" "TEST_TIME_SCALE=${TEST_TIME_SCALE:-1}" "work=$work" "root=$root" "home=$home" "qrelay=$qrelay" \
+		env -u XDG_RUNTIME_DIR ${XDG_RUNTIME_DIR:+"XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"} \
+		"PATH=$PATH" "TEST_TIME_SCALE=${TEST_TIME_SCALE:-1}" "work=$work" "root=$root" "home=$home" "qrelay=$qrelay" \
 		"standin=$standin" "exe=$exe" "proxy_service=$1" \
 		sh -euc '. "$root/e2e/lib.sh"; . "$root/e2e/sections.sh"; home_use "$home"; "$1"' "$root/e2e/run.sh" "$2" ||
 		fail "the section with $1 failed"
