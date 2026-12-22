@@ -119,6 +119,7 @@ func TestConnectDoubtsAKnownName(t *testing.T) {
 		t.Fatal(err)
 	}
 	bob.waitRights("the right of Eve", received(2))
+	testwait.Until(t, wait, "Bob to reach the service of Eve", func() bool { return bob.reaches(eve, "echo") })
 	// The server gives Eve the names of Ada.
 	ada.stop()
 	bob.stop()

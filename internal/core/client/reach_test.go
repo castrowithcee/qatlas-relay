@@ -56,14 +56,19 @@ func sharing(t *testing.T, s *server.Server) (ada, bob *party, right client.Righ
 		if _, err := bob.Find(t.Context(), "", client.Destination{Service: "echo", Person: "Ada", Machine: "tower"}); err != nil {
 			return false
 		}
-		conn, err := bob.reach(ada, "echo")
-		if err != nil {
-			return false
-		}
-		_ = conn.Close()
-		return true
+		return bob.reaches(ada, "echo")
 	})
 	return ada, bob, right
+}
+
+func (p *party) reaches(target *party, service string) bool {
+	p.t.Helper()
+	conn, err := p.reach(target, service)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 func (p *party) reach(target *party, service string) (*e2e.Conn, error) {
