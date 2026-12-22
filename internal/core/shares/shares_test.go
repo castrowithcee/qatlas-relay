@@ -38,12 +38,12 @@ func wantInvalid(t *testing.T, err error, want Reason) {
 
 func TestNames(t *testing.T) {
 	for _, name := range []string{"ssh", "web-2", "0", strings.Repeat("a", protocol.MaxName)} {
-		if _, err := (Share{name, "22"}).Check(); err != nil {
+		if _, err := (Share{Name: name, Target: "22"}).Check(); err != nil {
 			t.Errorf("%q: %v", name, err)
 		}
 	}
 	for _, name := range []string{"", "SSH", "a b", "a_b", "-a", "a-", "a--b", "ü", "a\n", strings.Repeat("a", protocol.MaxName+1)} {
-		_, err := Share{name, "22"}.Check()
+		_, err := Share{Name: name, Target: "22"}.Check()
 		wantInvalid(t, err, BadName)
 	}
 }
@@ -53,7 +53,7 @@ func TestTargets(t *testing.T) {
 		"22": "localhost:22", ":22": "", "0022": "localhost:22", "LocalHost:80": "localhost:80", "127.0.0.1:22": "127.0.0.1:22",
 		"127.1.2.3:1": "127.1.2.3:1", "[::1]:65535": "[::1]:65535",
 	} {
-		s, err := Share{"a", target}.Check()
+		s, err := Share{Name: "a", Target: target}.Check()
 		if want == "" {
 			wantInvalid(t, err, Elsewhere)
 		} else if err != nil || s.Target != want {
@@ -61,12 +61,12 @@ func TestTargets(t *testing.T) {
 		}
 	}
 	for _, target := range []string{"", "0", "65536", "-1", "ssh", "localhost", "localhost:", "127.0.0.1:ssh", "::1:22", "http://localhost:80"} {
-		_, err := Share{"a", target}.Check()
+		_, err := Share{Name: "a", Target: target}.Check()
 		wantInvalid(t, err, BadTarget)
 	}
 	// 192.0.2.0/24 and 2001:db8::/32 are for documentation and belong to no machine.
 	for _, target := range []string{"192.0.2.1:22", "[2001:db8::1]:22", "example.com:22", "0.0.0.0:22", "[::]:22", "[::ffff:192.0.2.1]:22"} {
-		_, err := Share{"a", target}.Check()
+		_, err := Share{Name: "a", Target: target}.Check()
 		wantInvalid(t, err, Elsewhere)
 	}
 }
@@ -96,28 +96,28 @@ func TestChangesOfTheList(t *testing.T) {
 		}
 	}
 	want() // A new machine shares nothing.
-	for _, s := range []Share{{"web", "8080"}, {"ssh", "127.0.0.1:22"}} {
+	for _, s := range []Share{{Name: "web", Target: "8080"}, {Name: "ssh", Target: "127.0.0.1:22"}} {
 		if _, err := Add(ctx, store, s); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want(Share{"ssh", "127.0.0.1:22"}, Share{"web", "localhost:8080"})
+	want(Share{Name: "ssh", Target: "127.0.0.1:22"}, Share{Name: "web", Target: "localhost:8080"})
 
-	_, err := Add(ctx, store, Share{"ssh", "23"})
+	_, err := Add(ctx, store, Share{Name: "ssh", Target: "23"})
 	wantInvalid(t, err, NameTaken)
-	_, err = Change(ctx, store, Share{"ssh", "192.0.2.1:22"})
+	_, err = Change(ctx, store, Share{Name: "ssh", Target: "192.0.2.1:22"})
 	wantInvalid(t, err, Elsewhere)
-	want(Share{"ssh", "127.0.0.1:22"}, Share{"web", "localhost:8080"})
+	want(Share{Name: "ssh", Target: "127.0.0.1:22"}, Share{Name: "web", Target: "localhost:8080"})
 
-	if got, err := Change(ctx, store, Share{"ssh", "2222"}); err != nil || got.Target != "localhost:2222" {
+	if got, err := Change(ctx, store, Share{Name: "ssh", Target: "2222"}); err != nil || got.Target != "localhost:2222" {
 		t.Fatalf("got %v, err %v", got, err)
 	}
 	if _, err := Remove(ctx, store, Share{Name: "web"}); err != nil {
 		t.Fatal(err)
 	}
-	want(Share{"ssh", "localhost:2222"})
+	want(Share{Name: "ssh", Target: "localhost:2222"})
 
-	_, changeErr := Change(ctx, store, Share{"web", "80"})
+	_, changeErr := Change(ctx, store, Share{Name: "web", Target: "80"})
 	_, removeErr := Remove(ctx, store, Share{Name: "web"})
 	for _, err := range []error{changeErr, removeErr} {
 		var e *core.Error
@@ -130,10 +130,10 @@ func TestChangesOfTheList(t *testing.T) {
 func TestTheListIsBounded(t *testing.T) {
 	ctx, store := t.Context(), newStore(t)
 	for i := range protocol.MaxServices {
-		if _, err := Add(ctx, store, Share{fmt.Sprintf("s%d", i), "22"}); err != nil {
+		if _, err := Add(ctx, store, Share{Name: fmt.Sprintf("s%d", i), Target: "22"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	_, err := Add(ctx, store, Share{"more", "22"})
+	_, err := Add(ctx, store, Share{Name: "more", Target: "22"})
 	wantInvalid(t, err, TooMany)
 }

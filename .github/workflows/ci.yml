@@ -144,10 +144,14 @@ jobs:
         run: sudo apt-get install -y -q caddy nginx
       - name: Dependencies
         run: go mod download
+      - name: Last release
+        if: ${{ !matrix.rhel }}
+        run: e2e/release-fetch.sh "$RUNNER_TEMP/released"
       - name: Scenario
         if: ${{ !matrix.rhel }}
         env:
           SECTIONS: ${{ matrix.sections }}
+          RELEASED: ${{ runner.temp }}/released
           TEST_TIME_SCALE: "4"
         run: just test-e2e $SECTIONS
       - name: Image of Rocky Linux

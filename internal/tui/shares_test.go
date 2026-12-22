@@ -212,3 +212,29 @@ func TestGoldenShares(t *testing.T) {
 		checkGolden(t, "shares-form."+code, m)
 	}
 }
+
+func TestShareAPowerfulSocket(t *testing.T) {
+	src := &fakeSharer{changeErr: &core.Error{Code: output.CodeConfirmationRequired, Reason: string(shares.Powerful)}}
+	m := sharesModel(t, src)
+	press(m, "n")
+	typed(m, "docker", tea.KeyTab, "22", tea.KeyF2)
+	wantScreen(t, m, "Powerful socket", "practically root")
+	typed(m, tea.KeyEnter) // The default is to cancel, and the form stays.
+	if len(src.ops) != 1 || m.shares.ask != nil || m.shares.form == nil {
+		t.Fatalf("asked %v", src.ops)
+	}
+	typed(m, tea.KeyF2)
+	src.changeErr = nil
+	settle(m, press(m, "y"))
+	if len(src.items) != 1 || !src.items[0].Confirmed || m.shares.form != nil {
+		t.Fatalf("shared %v", src.items)
+	}
+}
+
+func TestRefusalsOfASocketAreWorded(t *testing.T) {
+	src := &fakeSharer{changeErr: &core.Error{Code: output.CodeInvalidRequest, Reason: string(shares.Denied)}}
+	m := sharesModel(t, src)
+	press(m, "n")
+	typed(m, "run", tea.KeyTab, "22", tea.KeyF2)
+	wantScreen(t, m, "may not open this socket")
+}

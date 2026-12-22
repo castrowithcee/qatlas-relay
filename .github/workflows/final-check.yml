@@ -60,8 +60,13 @@ jobs:
       - name: Install Caddy and nginx
         if: matrix.part == 'scenario' && runner.os == 'Linux'
         run: sudo apt-get install -y -q caddy nginx
+      - name: Last release
+        if: matrix.part == 'scenario'
+        run: e2e/release-fetch.sh "$RUNNER_TEMP/released"
       - name: Scenario
         if: matrix.part == 'scenario'
+        env:
+          RELEASED: ${{ runner.temp }}/released
         run: just test-e2e
       - name: Image of Rocky Linux
         if: matrix.rhel
