@@ -45,13 +45,14 @@ type Server struct {
 	mu       sync.Mutex
 	peers    map[protocol.MachineID]*peer // the newest connection of each machine
 	open     map[*peer]bool               // every connection, those that a newer one replaced included
+	flows    map[*flow]bool               // the running connections to services
 	stopping bool                         // no connection joins served any more
 	served   sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}}
+	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}}
 }
 
 // Serve takes connections on l until ctx ends, and closes l. With a TLS configuration it speaks HTTPS itself,
@@ -67,6 +68,7 @@ func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) 
 		BaseContext: func(net.Listener) context.Context { return ctx },
 		ErrorLog:    log.New(io.Discard, "", 0)}
 	defer context.AfterFunc(ctx, func() { _ = srv.Close() })()
+	go s.measure(ctx)
 	var err error
 	if config == nil {
 		err = srv.Serve(l)
@@ -216,7 +218,8 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()
-	p := &peer{id: res.Peer.Key.Machine(), member: machine.Member, session: session, changed: make(chan struct{}, 1)}
+	p := &peer{id: res.Peer.Key.Machine(), member: machine.Member, session: session, changed: make(chan struct{}, 1), since: time.Now()}
+	p.party = party(p.id, machine)
 	defer s.register(p)()
 
 	opening, cancel := context.WithTimeout(ctx, link.HandshakeTimeout)

@@ -121,6 +121,7 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 			return control.Status{Format: format}, err
 		},
 		control.OpExport:      taking(s.Export),
+		control.OpLive:        func(context.Context, json.RawMessage) (any, error) { return s.Live(), nil },
 		control.OpMembers:     func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Members(ctx) },
 		control.OpInvitations: func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Invitations(ctx) },
 		control.OpInvite:      taking(s.Invite),
