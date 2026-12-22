@@ -1,0 +1,24 @@
+Qatlas Relay                                                              v0.1.0
+  [▤ Server]  ✲ Einstellungen                                                   
+  (Mitgl╔═ Grenze für alle ════════════════════════════════════════════╗ates    
+────────║                ╔═══════════════════════════════════════════╗ ║────────
+        ║ > Tempo        ║ ein Wert                                ▾ ║ ║        
+  Die Mi║                ╚═══════════════════════════════════════════╝ ║en      
+  sicher║                Auf allen Rechnern zusammen, in beide         ║ mit    
+  enter.║                Richtungen.                                   ║        
+        ║                ╭───────────────────────────────────────────╮ ║        
+    PERS║   Je Sekunde   │ 2.0 MiB/s                                 │ ║        
+    ────║                ╰───────────────────────────────────────────╯ ║────    
+  > Ada ║                ╭───────────────────────────────────────────╮ ║EEEE    
+    Ada ║   Verbindungen │ ohne Grenze                             ▾ │ ║JJJJ    
+    Bob ║                ╰───────────────────────────────────────────╯ ║OOOO    
+        ║                ╭───────────────────────────────────────────╮ ║        
+        ║   Höchstens    │ leer                                      │ ║        
+        ║                ╰───────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
+        ║                                                              ║        
+        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+n Einladen  enter Rechte  d Entfernen  k Aktionen  ? Hilfe  q Beenden           

@@ -30,6 +30,8 @@ type fakeInviter struct {
 	removed     []server.Removal
 	groups      []server.Group
 	changes     []server.GroupChange
+	everybody   server.Limits
+	limited     []server.LimitChange
 	err         error
 }
 

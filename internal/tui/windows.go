@@ -44,6 +44,8 @@ const (
 	winMemberRemove
 	winMemberRightEnd
 	winOperator
+	winLimit
+	winLimitAll
 	winGroup
 	winGroupRemove
 
@@ -61,6 +63,7 @@ var windowNames = [windowCount]string{
 	winPort: "form/port", winPortClose: "dialog/port.close",
 	winInvite: "form/invitation", winInviteCommands: "dialog/invitation.commands", winInviteWithdraw: "dialog/invitation.withdraw",
 	winMemberRemove: "dialog/member.remove", winMemberRightEnd: "dialog/member.right.end", winOperator: "dialog/operator",
+	winLimit: "form/member.limit", winLimitAll: "form/limit.all",
 	winGroup: "form/group", winGroupRemove: "dialog/group.remove",
 }
 
