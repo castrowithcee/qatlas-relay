@@ -18,3 +18,4 @@
 ^(main\.go$|go\.mod$|internal/core/(control|service|state|update)/|internal/cli/(cli|join|leave|service|status|update)\.go$|internal/(helptopics|release)/|e2e/(fakerelease/|standin/|lib\.sh$|run\.sh$|sections/(join|update|user-client))|release\.json$|\.github/workflows/(ci|final-check)\.yml$) user-client
 ^(main\.go$|go\.mod$|internal/core/(service|state)/|internal/cli/(cli|service|switch)\.go$|e2e/(standin/|lib\.sh$|run\.sh$|sections/(user-client|switch))|\.github/workflows/(ci|final-check)\.yml$) switch
 ^(main\.go$|go\.mod$|internal/core/(client|control|link|mux|protocol|server|setup|state)/|internal/cli/(cli|invite|group|move_server|service|status)\.go$|e2e/(standin/|lib\.sh$|sections/(connect|harness|move))) move
+^(go\.mod$|internal/(core/(proxy|service|setup)/|cli/(server|service)\.go$)|e2e/(lib\.sh$|vm\.sh$|sections/(install|proxy))|\.github/workflows/(ci|final-check)\.yml$) install

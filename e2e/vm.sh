@@ -105,11 +105,22 @@ vm 'sudo cloud-init status --wait >/dev/null || [ $? -eq 2 ]' </dev/null || die 
 enforcing() { [ "$(vm getenforce </dev/null)" = Enforcing ]; }
 enforcing || die "SELinux of the machine does not enforce"
 
+# The release of Traefik that the section install serves instead of its vendor, kept beside the image.
+traefik=traefik_v3.8.3_linux_amd64.tar.gz
+traefik_sha256=363fd1d499dd6a17b9acab8650a254f9d3581f115c0d46c8f6ad21fc98743cd1
+if ! printf '%s  %s\n' "$traefik_sha256" "$cache/$traefik" | sha256sum -c --status 2>/dev/null; then
+	curl -fsSL --retry 3 -o "$cache/$traefik.part" "https://github.com/traefik/traefik/releases/download/v3.8.3/$traefik" ||
+		die "cannot download $traefik"
+	printf '%s  %s\n' "$traefik_sha256" "$cache/$traefik.part" | sha256sum -c --status || die "$traefik has the wrong checksum"
+	mv "$cache/$traefik.part" "$cache/$traefik"
+fi
+vm "sudo mkdir -p /var/cache/qrelay-e2e && sudo tee /var/cache/qrelay-e2e/$traefik >/dev/null" <"$cache/$traefik"
+
 # Caddy comes from EPEL. It needs semanage before its installation to label /usr/bin/caddy as httpd_exec_t. Its package
 # also lets the web servers connect anywhere, which a RHEL system does not do by default, so that is taken back.
 vm 'set -e
-sudo dnf install -y -q diffutils findutils firewalld gzip hostname iproute nginx openssl \
-	policycoreutils policycoreutils-python-utils procps-ng tar util-linux /usr/bin/script epel-release
+sudo dnf install -y -q createrepo_c diffutils findutils firewalld gnupg2 gzip hostname iproute nginx openssl \
+	policycoreutils policycoreutils-python-utils procps-ng python3 rpm-build rpm-sign tar util-linux /usr/bin/script epel-release
 sudo dnf install -y -q caddy
 sudo setsebool -P httpd_can_network_connect off
 sudo systemctl enable --quiet --now firewalld
