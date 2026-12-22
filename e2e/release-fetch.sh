@@ -14,7 +14,8 @@ mkdir -p "$dir"
 curl -fsSL --retry 3 -o "$dir/archive.$kind" \
 	"$repository/releases/download/$tag/qrelay_${tag}_$(go env GOOS)_$(go env GOARCH).$kind"
 if [ "$kind" = zip ]; then
-	unzip -q -o "$dir/archive.$kind" bin/qrelay.exe -d "$dir"
+	# Git Bash has no unzip, and only the tar of Windows itself reads archives of this kind.
+	"$(cygpath -S)/tar.exe" -xf "$(cygpath -m "$dir")/archive.$kind" -C "$(cygpath -m "$dir")" bin/qrelay.exe
 else
 	tar -xzf "$dir/archive.$kind" -C "$dir" bin/qrelay
 fi
