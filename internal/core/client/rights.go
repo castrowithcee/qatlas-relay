@@ -295,16 +295,23 @@ func (c *Client) put(ctx context.Context, conn *connection, b *book, g protocol.
 
 // await waits a little until the server has shown the right and who has it, which comes in several messages.
 func (n *connection) await(ctx context.Context, c *Client, g protocol.Grant) {
+	n.until(ctx, c, func() bool {
+		_, grant := n.view.grants[g.ID]
+		_, person := n.view.members[g.Member]
+		_, machine := n.view.machines[g.Machine]
+		return grant && person && (machine || g.Machine == (protocol.MachineID{}))
+	})
+}
+
+// until waits a little until the news of the server make done true, which is called with c.mu held.
+func (n *connection) until(ctx context.Context, c *Client, done func() bool) {
 	limit := time.NewTimer(introduction)
 	defer limit.Stop()
 	for {
 		c.mu.Lock()
-		_, grant := n.view.grants[g.ID]
-		_, person := n.view.members[g.Member]
-		_, machine := n.view.machines[g.Machine]
-		told := n.told
+		ok, told := done(), n.told
 		c.mu.Unlock()
-		if grant && person && (machine || g.Machine == (protocol.MachineID{})) {
+		if ok {
 			return
 		}
 		select {

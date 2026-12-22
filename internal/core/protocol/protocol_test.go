@@ -11,11 +11,11 @@ import (
 	"testing"
 )
 
-// readVectors reads the encodings of version 1. Once a release speaks it, a changed line breaks that release
+// readVectors reads the encodings that a version added. Once a release speaks it, a changed line breaks that release
 // and a new encoding needs a new version.
-func readVectors(t *testing.T) map[string][]byte {
+func readVectors(t *testing.T, version Version) map[string][]byte {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/vectors-v1.txt")
+	raw, err := os.ReadFile(fmt.Sprintf("testdata/vectors-v%d.txt", version))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,6 @@ func checkVector(t *testing.T, vectors map[string][]byte, name string, got []byt
 }
 
 func TestMessageVectors(t *testing.T) {
-	vectors := readVectors(t)
 	covered := map[Type]bool{}
 	for name, m := range samples(t) {
 		covered[m.Type()] = true
@@ -48,7 +47,7 @@ func TestMessageVectors(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		checkVector(t, vectors, name, got)
+		checkVector(t, readVectors(t, Since(m.Type())), name, got)
 		back, err := Decode(got)
 		if err != nil || !reflect.DeepEqual(back, m) {
 			t.Errorf("%s: decoded %+v, want %+v, err %v", name, back, m, err)
@@ -62,7 +61,7 @@ func TestMessageVectors(t *testing.T) {
 }
 
 func TestFrameVectors(t *testing.T) {
-	vectors := readVectors(t)
+	vectors := readVectors(t, 1)
 	covered := 0
 	for name, f := range frameSamples() {
 		got, err := AppendFrame(nil, f)
@@ -82,7 +81,7 @@ func TestFrameVectors(t *testing.T) {
 }
 
 func TestIdentityVectors(t *testing.T) {
-	vectors := readVectors(t)
+	vectors := readVectors(t, 1)
 	key := testKey(t, 1).Public()
 	machine, member := key.Machine(), key.Member()
 	checkVector(t, vectors, "key", key.Encode())
@@ -161,6 +160,8 @@ func TestDecodeRules(t *testing.T) {
 		{"escape sequence in a name", "008a" + "01000400000001" + "02000400021b5b", "name"},
 		{"cut list entry", "008a" + "01000400000001" + "020003000573", "truncated entry"},
 		{"leave without target", "0091" + "01000400000001", "either"},
+		{"unknown state", "0095" + "01000400000001" + "0200100102030000000000000000000000000" + "0" + "0300020005", "state 5"},
+		{"open is no end", "0095" + "01000400000001" + "02001001020300000000000000000000000000" + "0300020001", "state 1"},
 	}
 	for _, c := range cases {
 		b, err := hex.DecodeString(c.hex)
@@ -191,6 +192,16 @@ func TestEncodeRefusesInvalid(t *testing.T) {
 		"too many":       &Services{Request: 1, Names: make([]string, MaxServices+1)},
 		"both targets":   &Leave{Request: 1, Machine: filled(1), Person: true},
 		"missing grant":  &GrantPut{Request: 1},
+		"long reason":    accessAsk(func(m *AccessAsk) { m.Reason = strings.Repeat("a", MaxReason+1) }),
+		"reason lines":   accessAsk(func(m *AccessAsk) { m.Reason = "a\nb" }),
+		"escape reason":  accessAsk(func(m *AccessAsk) { m.Reason = "a\x1b[2Jb" }),
+		"reason no text": accessAsk(func(m *AccessAsk) { m.Reason = "a\xff" }),
+		"long service":   accessAsk(func(m *AccessAsk) { m.Service = strings.Repeat("a", MaxName+1) }),
+		"bidi service":   accessAsk(func(m *AccessAsk) { m.Service = "a\u202eb" }),
+		"no service":     accessAsk(func(m *AccessAsk) { m.Service = "" }),
+		"nobody asked":   accessAsk(func(m *AccessAsk) { m.Asked = MemberID{} }),
+		"open but ended": accessSeen(AccessOpen, 1),
+		"without an end": accessSeen(AccessDeclined, 0),
 	} {
 		if b, err := Encode(m); !errors.Is(err, ErrMalformed) {
 			t.Errorf("%s: %x, %v", name, b, err)
@@ -383,6 +394,19 @@ func TestContact(t *testing.T) {
 	for _, bad := range []string{"", text[:len(text)-1], text[:20] + "x" + text[21:], strings.TrimPrefix(text, contactPrefix), contactPrefix} {
 		if _, err := ParseContact(bad); !errors.Is(err, ErrMalformed) {
 			t.Errorf("%q: got %v", bad, err)
+		}
+	}
+}
+
+// Whatever version 1 does not have is known as such, so no connection that speaks version 1 carries it.
+func TestSince(t *testing.T) {
+	for typ := range messages {
+		want := Version(1)
+		if typ > TypeGroupGone {
+			want = 2
+		}
+		if got := Since(typ); got != want {
+			t.Errorf("message type %d since version %d, want %d", typ, got, want)
 		}
 	}
 }

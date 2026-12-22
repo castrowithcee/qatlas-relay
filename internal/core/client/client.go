@@ -55,6 +55,8 @@ type Client struct {
 
 	renamed chan struct{} // holds an entry while the server does not know the latest names
 
+	answering sync.Mutex // held while an access request is answered or withdrawn
+
 	mu     sync.Mutex
 	status Status
 	conn   *connection // nil while there is no connection
@@ -138,7 +140,7 @@ func (f failure) wait(ceiling time.Duration) time.Duration {
 func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	opening, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
-	conn, _, err := link.Dial(opening, c.relay.Address, c.transport, handshake.Config{Key: c.key,
+	conn, res, err := link.Dial(opening, c.relay.Address, c.transport, handshake.Config{Key: c.key,
 		Intent: protocol.IntentLogin, Release: c.release, Versions: c.versions, CheckPeer: c.relay.check})
 	if err != nil {
 		return since, err
@@ -150,7 +152,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	late := context.AfterFunc(opening, func() { session.Close(protocol.CodeTimeout) })
 	defer late()
 
-	g, err := greet(session, c.key.Public())
+	g, err := greet(session, c.key.Public(), res.Version)
 	if err != nil {
 		return since, ending(session, err)
 	}
@@ -183,7 +185,9 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 		if err != nil {
 			return since, ending(session, err)
 		}
-		c.take(n, m)
+		if n.control.Has(m) {
+			c.take(n, m)
+		}
 	}
 }
 

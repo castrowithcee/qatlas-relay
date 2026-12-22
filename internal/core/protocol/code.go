@@ -5,7 +5,7 @@ import "fmt"
 // Code says why something was refused or ended. The receiver words it for people; no text travels.
 type Code uint16
 
-// Codes of version 1. A receiver treats an unknown code like CodeInternal.
+// Codes, from 19 on since version 2. A receiver treats an unknown code like CodeInternal.
 const (
 	CodeInternal       Code = 1  // the other side failed
 	CodeProtocol       Code = 2  // malformed or unexpected data
@@ -25,6 +25,7 @@ const (
 	CodeUntrusted      Code = 16 // the other client could not prove who it is
 	CodeCanceled       Code = 17 // the side that opened the stream gave up
 	CodeInvitation     Code = 18 // invitation unknown, used, expired or withdrawn; never says which
+	CodeOpenAlready    Code = 19 // the same access request is open already
 )
 
 var codeNames = [...]string{
@@ -34,7 +35,7 @@ var codeNames = [...]string{
 	CodeTooManyStreams: "too many streams", CodeFlowControl: "flow control violated",
 	CodeUnsupported: "not supported", CodeRefused: "refused", CodeOffline: "offline",
 	CodeUnreachable: "service unreachable", CodeUntrusted: "identity not proven", CodeCanceled: "canceled",
-	CodeInvitation: "invitation not valid",
+	CodeInvitation: "invitation not valid", CodeOpenAlready: "asked already",
 }
 
 func (c Code) String() string {

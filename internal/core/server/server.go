@@ -34,6 +34,8 @@ type Server struct {
 	KeepFrom protocol.Version
 	// Local allows invitations to a server that has no domain and that only this machine reaches.
 	Local bool
+	// Now is the clock of the access requests and of the brake; only tests replace it, before Serve.
+	Now func() time.Time
 	// Gate counts the streams that run through the server, if it is not nil.
 	Gate mux.Gate
 
@@ -52,7 +54,9 @@ type Server struct {
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}}
+	s := &Server{Now: time.Now, settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}}
+	s.brake.now = func() time.Time { return s.Now() }
+	return s
 }
 
 // Serve takes connections on l until ctx ends, and closes l. With a TLS configuration it speaks HTTPS itself,
@@ -68,6 +72,7 @@ func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) 
 		BaseContext: func(net.Listener) context.Context { return ctx },
 		ErrorLog:    log.New(io.Discard, "", 0)}
 	defer context.AfterFunc(ctx, func() { _ = srv.Close() })()
+	s.served.Go(func() { s.sweepAccess(ctx) })
 	go s.measure(ctx)
 	var err error
 	if config == nil {
@@ -218,7 +223,7 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 	defer func() { <-conn.Closed() }()
 	defer session.Close(protocol.CodeShutdown)
 	defer context.AfterFunc(ctx, func() { session.Close(protocol.CodeShutdown) })()
-	p := &peer{id: res.Peer.Key.Machine(), member: machine.Member, session: session, changed: make(chan struct{}, 1), since: time.Now()}
+	p := &peer{id: res.Peer.Key.Machine(), member: machine.Member, version: res.Version, session: session, changed: make(chan struct{}, 1), since: time.Now()}
 	p.party = party(p.id, machine)
 	defer s.register(p)()
 
@@ -235,6 +240,7 @@ func (s *Server) attend(ctx context.Context, conn *link.Conn, res *handshake.Res
 	}
 	passing.Go(func() { s.passStreams(p) })
 	p.control = link.NewControl(stream)
+	p.control.Version = p.version
 	switch err := s.control(ctx, p, machine, s.neededRelease(res.Version)); {
 	case errors.Is(err, protocol.ErrMalformed):
 		session.Close(protocol.CodeProtocol)
@@ -304,13 +310,18 @@ func (s *Server) request(ctx context.Context, p *peer, m protocol.Message) (uint
 	case *protocol.GrantRevoke:
 		member, err := revokeGrant(ctx, s.store, p.id, m.Grant)
 		return m.Request, s.settled(err, p.member, member)
+	case *protocol.AccessAsk:
+		return m.Request, s.settled(s.askAccess(ctx, p, m), p.member, m.Asked)
+	case *protocol.AccessEnd:
+		other, err := s.endAccess(ctx, p, m)
+		return m.Request, s.settled(err, p.member, other)
 	case *protocol.Leave:
 		return m.Request, codeOf(s.leave(ctx, p.id, m))
 	}
 	return 0, 0
 }
 
-// settled tells the members that a grant connects about its change, unless err prevented it.
+// settled tells the members that a grant or an access request connects about its change, unless err prevented it.
 func (s *Server) settled(err error, members ...protocol.MemberID) protocol.Code {
 	if err == nil {
 		s.announce(members...)
@@ -325,6 +336,12 @@ func codeOf(err error) protocol.Code {
 		return 0
 	case errors.Is(err, errRefused):
 		return protocol.CodeRefused
+	case errors.Is(err, errUnsupported):
+		return protocol.CodeUnsupported
+	case errors.Is(err, errTooOften):
+		return protocol.CodeSlowDown
+	case errors.Is(err, errOpenAlready):
+		return protocol.CodeOpenAlready
 	}
 	return protocol.CodeInternal
 }
