@@ -216,7 +216,7 @@ func TestOperatorTakesARightButGivesNone(t *testing.T) {
 	ada.waitRights("the right to go", func(r client.Rights) bool { return len(r.Given) == 0 })
 
 	// A right that the server made up, or that it signed itself, opens nothing.
-	forged := func(signer protocol.PrivateKey, id byte) {
+	forged := func(signer protocol.PrivateKey, id byte) string {
 		t.Helper()
 		g, owner := protocol.Grant{ID: protocol.GrantID{id}, Owner: signer.Public().Machine(), Service: "ssh", Member: bob.key.Public().Member(), Created: 1},
 			ada.key.Public().Machine()
@@ -228,15 +228,16 @@ func TestOperatorTakesARightButGivesNone(t *testing.T) {
 			g.ID[:], owner[:], g.Member[:], signed.Body, signed.Signature); err != nil {
 			t.Fatal(err)
 		}
+		return g.ID.String()
 	}
 	forged(newKey(t), 1)
 	// An old right that was taken back on the owner's side is as good as none, even with its signature.
-	forged(ada.key, 2)
+	old := forged(ada.key, 2)
 	ada.stop()
 	ada.start()
 	testwait.Until(t, wait, "the owner to end the right it does not know", func() bool {
 		list, err := s.Rights(t.Context())
-		return err == nil && !slices.ContainsFunc(list, func(r server.Right) bool { return strings.HasPrefix(r.ID, "02") })
+		return err == nil && !slices.ContainsFunc(list, func(r server.Right) bool { return r.ID == old })
 	})
 	if ada.lets(bob.key, bob.key) || len(ada.rights().Given) != 0 {
 		t.Fatal("the server opened the machine")
