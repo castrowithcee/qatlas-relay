@@ -1,6 +1,6 @@
 # shares-release: a share that the last published release made works unchanged after the client was updated.
 section_shares_release() {
-	release_fetch
+	release_find
 	relay_setup
 	service_addr=127.0.0.1:$(free_ports 1)
 	node_start echo "$standin" echo "$service_addr"
@@ -35,23 +35,15 @@ section_shares_release() {
 	relay_stop
 }
 
-# release_fetch downloads the program of the newest version tag, which is the last published release, into released.
-release_fetch() {
-	repository=https://github.com/castrowithcee/qatlas-relay
-	tag=$(git -c versionsort.suffix=-rc ls-remote --tags --refs --sort=-v:refname "$repository.git" 'v*' |
-		sed -n '1s|.*refs/tags/||p')
-	[ -n "$tag" ] || fail "no release tag"
-	mkdir -p "$work/released"
-	kind=tar.gz
-	if [ "$system" = windows ]; then kind=zip; fi
-	archive=$work/released/qrelay.$kind
-	curl -fsSL --retry 3 -o "$archive" "$repository/releases/download/$tag/qrelay_${tag}_$(go env GOOS)_$(go env GOARCH).$kind" ||
-		fail "the release $tag could not be downloaded"
-	if [ "$system" = windows ]; then
-		unzip -q "$archive" bin/qrelay.exe -d "$work/released"
-	else
-		tar -xzf "$archive" -C "$work/released" bin/qrelay
-	fi
-	released=$work/released/bin/qrelay$exe
-	[ "$("$released" version)" = "qrelay $tag" ] || fail "$released is not the release $tag"
+# release_find finds what release-fetch.sh got of the last published release: its program in released and its stand-in in
+# released_standin.
+release_find() {
+	[ -f "${RELEASED:-}/tag" ] || fail "RELEASED names no folder that e2e/release-fetch.sh filled"
+	released=$RELEASED
+	# Windows programs need a path they understand.
+	if [ "$system" = windows ]; then released=$(cygpath -m "$RELEASED"); fi
+	released_standin=$released/bin/standin$exe
+	released=$released/bin/qrelay$exe
+	tag=$(cat "$RELEASED/tag")
+	[ "$("$released" version | tr -d '\r')" = "qrelay $tag" ] || fail "$released is not the release $tag"
 }
