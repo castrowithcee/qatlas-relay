@@ -51,12 +51,15 @@ type Connection struct {
 }
 
 // flow is a running connection. Only count changes without Server.mu.
+// It holds one of the connections of its person until release, and pace holds it to their speed.
 type flow struct {
 	from, to     Party
 	service      string
 	since        time.Time
 	count        mux.Count
 	older, newer mark // the last two notes of how far it got
+	pace         mux.Pace
+	release      func()
 }
 
 type mark struct {
