@@ -55,11 +55,14 @@ off again when the server is removed or takes port 443, but only if it turned it
 on itself. Where firewalld closes port 80 or 443 there, the command tells how to
 open it; qrelay never changes the firewall.
 
-Where no reverse proxy runs, --install brings one on Debian and Ubuntu: Caddy from
-the package source of its vendor, which the system keeps up to date, or the newest
-Traefik 3 from the releases of its vendor, which you update yourself. It gets the
-certificate for the domain from Let's Encrypt, other services can use it as well,
-and it stays when the server is removed.
+Where no reverse proxy runs, --install brings one on Debian, Ubuntu, and RHEL 9
+and 10 with related systems: Caddy from the package source of its vendor, which
+the system keeps up to date, or the newest Traefik 3 from the releases of its
+vendor, which you update yourself. It gets the certificate for the domain from
+Let's Encrypt, other services can use it as well, and it stays when the server is
+removed. On RHEL, the source of Caddy has no packages for architectures other
+than x86_64 and aarch64, and its package turns httpd_can_network_connect on for
+good.
 
 nginx needs a certificate for the domain: one of certbot is found, others are
 named with --certificate and --key. Traefik needs a folder of the file provider.

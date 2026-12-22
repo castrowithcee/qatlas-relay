@@ -17,7 +17,7 @@ Verbietet SELinux dem Reverse Proxy die Verbindung zum Relay, schaltet der Plan 
 Das wirst du gefragt, wenn hier kein Reverse Proxy läuft oder wenn du einen eingerichteten Server änderst.
 
 - **Reverse Proxy nutzen:** Der Proxy, der hier läuft, behält den Port und bekommt eine Route zum Relay.
-- **Caddy installieren**, **Traefik installieren:** installiert den Proxy von seinem Hersteller. Auch andere Dienste können ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Traefik aktualisiert das System nicht, das machst du.
+- **Caddy installieren**, **Traefik installieren:** installiert den Proxy von seinem Hersteller, unter Debian, Ubuntu sowie RHEL 9 und 10 mit verwandten Systemen. Unter RHEL mit SELinux im Modus enforcing schaltet das Paket von Caddy den Schalter dauerhaft ein. Auch andere Dienste können ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Traefik aktualisiert das System nicht, das machst du.
 - **Port 443 für das Relay:** Das Relay belegt den Port selbst und holt sein Zertifikat von Let's Encrypt. Kein anderer Dienst kann den Port dann nutzen.
 
 Ein Proxy, der den Port verliert, wird beendet. Jede andere Seite dahinter ist dann offline.
