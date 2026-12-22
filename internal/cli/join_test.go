@@ -149,6 +149,21 @@ func TestLeaveTellsWhatItDid(t *testing.T) {
 	}
 }
 
+func TestRemovalTellsTheMachinesInEveryFormat(t *testing.T) {
+	done := server.Removed{Person: "Ada", Whole: true, Machines: []string{"laptop", "phone"}}
+	for format, want := range map[output.Format]string{
+		output.FormatTable:   "Ada is removed with: laptop, phone.",
+		output.FormatCompact: "laptop, phone",
+		output.FormatJSON:    `"machines":["laptop","phone"]`,
+		output.FormatTOON:    "machines[2]: laptop,phone",
+	} {
+		var b strings.Builder
+		if err := writeRemoved(&b, format, done); err != nil || !strings.Contains(b.String(), want) {
+			t.Errorf("%s: got %q, err %v, want %q", format, b.String(), err, want)
+		}
+	}
+}
+
 // testRights gives rights between machines of one person, which need no second client.
 func testRights(t *testing.T, says func(string, ...string)) {
 	says("gave no right", "right", "list")
