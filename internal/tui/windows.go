@@ -45,6 +45,11 @@ const (
 	winOperator
 	winGroup
 	winGroupRemove
+	winHistoryOn
+	winHistoryShorten
+	winHistoryDelete
+	winHistoryKeep
+	winHistoryFilter
 
 	windowCount // the last one, so that a window without a help page fails the test
 )
@@ -61,6 +66,8 @@ var windowNames = [windowCount]string{
 	winInvite: "form/invitation", winInviteCommands: "dialog/invitation.commands", winInviteWithdraw: "dialog/invitation.withdraw",
 	winMemberRemove: "dialog/member.remove", winMemberRightEnd: "dialog/member.right.end", winOperator: "dialog/operator",
 	winGroup: "form/group", winGroupRemove: "dialog/group.remove",
+	winHistoryOn: "dialog/history.on", winHistoryShorten: "dialog/history.shorten", winHistoryDelete: "dialog/history.delete",
+	winHistoryKeep: "form/history.keep", winHistoryFilter: "form/history.filter",
 }
 
 // String is the screen ID of the window, or empty for one without a name.

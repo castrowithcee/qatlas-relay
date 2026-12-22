@@ -28,6 +28,7 @@ const (
 	actStart     = kit.ActionStart
 	actStop      = kit.ActionStop
 	actReject    = kit.ActionReject
+	actFilter    = kit.ActionFilter
 
 	actLeft     kit.ActionID = "left"
 	actRight    kit.ActionID = "right"
@@ -55,6 +56,10 @@ const (
 	actConfirm  kit.ActionID = "machine.confirm"
 	actOperator kit.ActionID = "member.operator"
 	actMove     kit.ActionID = "server.move"
+	actHistory  kit.ActionID = "history.show"
+	// The actions of the view of the past connections.
+	actHistorySwitch kit.ActionID = "history.switch"
+	actHistoryKeep   kit.ActionID = "history.keep"
 	// actCopyWindows copies the command for PowerShell, actCopy the one for the other systems.
 	actCopyWindows kit.ActionID = "copy.windows"
 )
@@ -69,12 +74,15 @@ func actionPages() map[kit.ActionID][]string {
 	role := []string{string(startPage), string(pageStatus), string(pageOperation)}
 	updates := []string{string(pageClientUpdates), string(pageServerUpdates)}
 	return map[kit.ActionID][]string{
-		actNew: lists, actDelete: append(slices.Clone(lists), dialogPage), actReload: append(append(slices.Clone(lists), updates...), string(pageConnections)),
+		actNew: lists, actDelete: append(slices.Clone(lists), dialogPage, string(pageConnections)), actReload: append(append(slices.Clone(lists), updates...), string(pageConnections)),
 		actEdit: {string(pageRights)}, actCopy: {string(pageRights), dialogPage},
 
 		actJoin: role, actServer: role, actMove: role,
 		actStart: {string(pageStatus)}, actStop: {string(pageStatus)}, actSwitch: {string(pageStatus)}, actLeave: {string(pageStatus)},
 		actCheck: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
+
+		actHistory: {string(pageConnections)}, actHistorySwitch: {string(pageConnections)},
+		actHistoryKeep: {string(pageConnections)}, actFilter: {string(pageConnections)},
 
 		actConfirm: {dialogPage}, actReject: {dialogPage}, actProxy: {dialogPage}, actCaddy: {dialogPage}, actTraefik: {dialogPage},
 		actDirect: {dialogPage}, actCopyWindows: {dialogPage},
@@ -107,7 +115,7 @@ func keyTable() []kit.Action {
 	act := func(id kit.ActionID, level kit.KeyLevel, help, explain kit.TextID, keys ...string) kit.Action {
 		return kit.Action{ID: id, Level: level, DefaultKeys: keys, Help: help, Explain: explain}
 	}
-	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave, actCopy, actEdit, actUpdate,
+	shared := []kit.ActionID{actQuit, actForceQuit, actHelp, actHelpF9, actBack, actSearch, actReload, actNew, actDelete, actSave, actCopy, actEdit, actUpdate, actFilter,
 		actActions, actActionsF4, actCommand, actMenu}
 	var table []kit.Action
 	for _, a := range kit.StandardActions() {
@@ -146,6 +154,9 @@ func keyTable() []kit.Action {
 		act(actMove, kit.LevelLetter, textMoveTitle, textExplainMove, "M"),
 		act(actOperator, kit.LevelLetter, textOperatorTitle, textExplainOperator, "o"),
 		act(actCopyWindows, kit.LevelLetter, textInviteCopyPowerShell, textExplainCopyWindows, "w"),
+		act(actHistory, kit.LevelLetter, textHistoryShow, textExplainHistory, "h"),
+		act(actHistorySwitch, kit.LevelLetter, textHistoryTurnOn, textExplainHistorySwitch, "w"),
+		act(actHistoryKeep, kit.LevelLetter, textHistoryKeep, textExplainHistoryKeep, "K"),
 		act(actOutline, kit.LevelHelp, kit.TextHelpOutline, textExplainOutline, "o"),
 	)
 	pages := actionPages()

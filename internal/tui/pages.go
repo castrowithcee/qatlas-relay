@@ -114,6 +114,7 @@ func (m *model) open(id kit.TabID) {
 	if id != m.page {
 		m.shares.read, m.members.read, m.rights.read, m.ports.read = false, false, false, false
 		m.live.read, m.live.known = false, false
+		m.live.history.close()
 		m.members.showRights = false
 		m.settings.focused = false
 	}

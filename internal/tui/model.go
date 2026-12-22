@@ -198,6 +198,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handlePorts(msg)
 	case liveMsg:
 		m.handleLive(msg)
+	case historyMsg, historyChangedMsg, historyDeletedMsg:
+		m.handleHistory(msg)
 	case planMsg, setupMsg:
 		return m.handleSetup(msg)
 	case exportedMsg, openedMsg:
@@ -256,7 +258,7 @@ func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.
 	case m.mode.ask != nil:
 		return m.mode.ask, m.mode.ask.Input(), m.answerSwitch
 	}
-	return m.firstOpen(m.setup.modal, m.members.modal, m.rights.modal, m.ports.modal)
+	return m.firstOpen(m.setup.modal, m.members.modal, m.rights.modal, m.ports.modal, m.live.history.modal)
 }
 
 func (m *model) paste(text string) {
@@ -363,7 +365,7 @@ func (m *model) run(action kit.ActionID) tea.Cmd {
 	switch action {
 	case actQuit, actForceQuit:
 		return m.quitNow()
-	case actReload, actEnter, actNew, actDelete, actEdit:
+	case actReload, actEnter, actNew, actDelete, actEdit, actHistory, actHistorySwitch, actHistoryKeep, actFilter:
 		return m.listAction(action)
 	case actLeft:
 		m.step(-1)
@@ -414,6 +416,7 @@ func (m *model) begin(action kit.ActionID) {
 		m.askOperator()
 	case actBack:
 		m.members.showRights = false
+		m.live.history.close()
 	case actShowClient, actShowServer, actShowRestart:
 		m.open(m.statePage(action))
 	case actDown, actNext:
@@ -439,9 +442,7 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 	case m.page == pagePorts:
 		m.portsAction(action)
 	case m.page == pageConnections:
-		if action == actReload {
-			m.live.read = false
-		}
+		return m.connectionsAction(action)
 	default:
 		return m.updatesAction(action)
 	}

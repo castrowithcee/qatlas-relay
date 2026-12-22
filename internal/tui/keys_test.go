@@ -48,6 +48,8 @@ func TestOwnKeysActOnTheirPagesOnly(t *testing.T) {
 	add(actMove, "M", role...)
 	add(actOperator, "o", string(pageMembers))
 	add(actAuto, "a", string(pageClientUpdates), string(pageServerUpdates))
+	add(actHistory, "h", string(pageConnections))
+	add(actHistorySwitch, "w", string(pageConnections))
 	for key, id := range map[string]kit.ActionID{"a": actCaddy, "t": actTraefik, "p": actProxy, "P": actDirect, "x": actReject,
 		"y": actConfirm, "w": actCopyWindows} {
 		add(id, key, dialogPage)

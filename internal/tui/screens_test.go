@@ -42,7 +42,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	}
 	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
-	m.live.src = someLive()
+	m.live.src, m.live.history.src = someLive(), someHistory(true)
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
 		t.Fatal(err)
@@ -132,6 +132,9 @@ func (w openWindow) start(t testing.TB, env tuitest.Env) *tuitest.Program {
 		m := p.Model().(*model)
 		m.infos[0].Mode = state.ModeSystem // only a service of the system has local users
 	}
+	if w.id == winHistoryOn {
+		p.Model().(*model).live.history.src = someHistory(false)
+	}
 	p.Press(w.keys...)
 	part, _, _ := p.Model().(*model).modal()
 	if o, ok := part.(window); !ok || o.window() != w.id {
@@ -159,6 +162,9 @@ func openWindows() []openWindow {
 		{winMemberRemove, server, pageMembers, []string{"d"}}, {winMemberRightEnd, server, pageMembers, []string{"enter", "d"}},
 		{winOperator, server, pageMembers, []string{"o"}},
 		{winGroup, server, pageGroups, []string{"n"}}, {winGroupRemove, server, pageGroups, []string{"d"}},
+		{winHistoryOn, server, pageConnections, []string{"h", "w"}}, {winHistoryDelete, server, pageConnections, []string{"h", "d"}},
+		{winHistoryKeep, server, pageConnections, []string{"h", "K"}}, {winHistoryFilter, server, pageConnections, []string{"h", "f"}},
+		{winHistoryShorten, server, pageConnections, []string{"h", "K", "backspace", "backspace", "7", "f2"}},
 	}
 }
 

@@ -47,12 +47,15 @@ func (m *model) screen() []string {
 	if m.showsMemberRights() {
 		ids = append(ids, memberRights)
 	}
+	if m.page == pageConnections && m.live.history.show {
+		ids = append(ids, historyScreen)
+	}
 	return append(ids, string(m.page))
 }
 
 // screenIDs are the IDs of everything the interface can show.
 func screenIDs() []string {
-	ids := append(pageIDs(pages), memberRights)
+	ids := append(pageIDs(pages), memberRights, historyScreen)
 	for id := range windowCount {
 		ids = append(ids, id.String())
 	}

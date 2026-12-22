@@ -61,13 +61,17 @@ type livePage struct {
 	machines    *kit.List
 	connections *kit.List
 	second      bool // the keys act on the connections
+	history     historyPage
 }
 
 // loadLive asks when the page opens and with every look at the roles.
 func (m *model) loadLive() tea.Cmd {
 	p := &m.live
+	if p.history.show {
+		return m.loadHistory()
+	}
 	mode, ok := m.managedServer()
-	if m.page != pageConnections || p.read || p.loading || p.src == nil || !ok {
+	if m.page != pageConnections || p.read || p.loading || p.history.loading || p.src == nil || !ok {
 		return nil
 	}
 	p.read, p.loading = true, true
@@ -108,17 +112,23 @@ func (m *model) rebuildLive() error {
 	p.machines, errMachines = m.newList(p.machines, textLiveNoMachine, machines, textMemberPerson, textMemberMachine, textLiveSince)
 	p.connections, errConnections = m.newList(p.connections, textLiveNoConnection, connections,
 		textLiveFrom, textLiveTo, textRightService, textLiveSent, textLiveReceived, textLiveSince)
-	return errors.Join(errMachines, errConnections)
+	return errors.Join(errMachines, errConnections, m.rebuildHistory())
 }
 
 // liveActive reports whether the page shows its lists.
 func (m *model) liveActive() bool {
 	_, ok := m.managedServer()
+	if m.live.history.show {
+		return m.page == pageConnections && ok && m.historyListed()
+	}
 	return m.page == pageConnections && ok && m.live.known && m.live.err == nil
 }
 
 // liveList is the list the keys and the wheel act on.
 func (m *model) liveList() *kit.List {
+	if m.live.history.show {
+		return m.live.history.list
+	}
 	if m.live.second {
 		return m.live.connections
 	}
@@ -134,21 +144,33 @@ func (m *model) focusLive(id kit.ItemID) *kit.List {
 }
 
 func (m *model) liveHints() []kit.Hint {
-	if _, ok := m.managedServer(); m.page != pageConnections || !ok || !m.live.known {
+	_, ok := m.managedServer()
+	switch {
+	case m.page != pageConnections || !ok:
 		return nil
+	case m.live.history.show:
+		return m.historyHints()
 	}
-	return []kit.Hint{{Action: actReload, Label: kit.TextKeyReload}}
+	hints := []kit.Hint{{Action: actHistory, Label: textHistoryShow}}
+	if m.live.known {
+		hints = append(hints, kit.Hint{Action: actReload, Label: kit.TextKeyReload})
+	}
+	return hints
 }
 
 // liveView is the sentence of the page and below it the two lists, each with its label.
 func (m *model) liveView(room kit.Rect) (string, []kit.Target) {
 	p := &m.live
+	if p.history.show {
+		return m.historyView(room)
+	}
 	text := m.text.Lookup(textServerConnections)
 	if _, ok := m.managedServer(); !ok {
 		text += "\n\n" + m.noServerText(textLiveNoServer)
 	} else if p.known && p.err != nil {
 		text += "\n\n" + m.text.Lookup(textLiveFailed, p.err.Error())
 	}
+	text += m.historyLine()
 	text = m.wrapped(text, room.Width)
 	top := strings.Count(text, "\n") + 1
 	// Two labels, each with a blank line above it.
