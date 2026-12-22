@@ -25,7 +25,7 @@ func areaIcons() []kit.Icon {
 
 // pageHints are the actions that act on the open page now, the main ones first.
 func (m *model) pageHints() []kit.Hint {
-	return slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.setupHints(), m.moveHints(), m.updatesHints(),
+	return slices.Concat(m.joinHints(), m.userClientHints(), m.switchHints(), m.leaveHints(), m.atBootHints(), m.setupHints(), m.moveHints(), m.updatesHints(),
 		m.sharesHints(), m.membersHints(), m.rightsHints(), m.portsHints(), m.liveHints(), m.settingsHints())
 }
 

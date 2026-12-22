@@ -21,7 +21,8 @@ const statusLong = `Show the roles set up on this machine, with the version of t
 
 The mode "user" runs for the signed-in user, the mode "system" as a service of
 the system. The column service says whether it runs, the column start what starts
-it: "sign-in" of its user, "boot" of the machine, or "manual". The state of a
+it: "sign-in" of its user, "boot" of the machine, which under Linux also a
+client of a user with lingering does, or "manual". The state of a
 service of the system is readable for its own user and the administrator only; for anyone
 else the column error says so.
 

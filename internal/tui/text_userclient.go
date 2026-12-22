@@ -17,6 +17,20 @@ const (
 	textClientEndAsk       kit.TextID = "relay.client.end.ask"
 	textClientEndEffect    kit.TextID = "relay.client.end.effect"
 	textClientEnd          kit.TextID = "relay.client.end"
+
+	textKeyClientBoot       kit.TextID = "relay.key.client.boot"
+	textClientAtBoot        kit.TextID = "relay.client.boot"
+	textClientBootOffer     kit.TextID = "relay.client.boot.offer"
+	textClientStartedAtBoot kit.TextID = "relay.client.started.boot"
+	textClientBootTitle     kit.TextID = "relay.client.boot.title"
+	textClientBootAsk       kit.TextID = "relay.client.boot.ask"
+	textClientBootEffect    kit.TextID = "relay.client.boot.effect"
+	textClientBoot          kit.TextID = "relay.client.boot.confirm"
+	textClientLingerTitle   kit.TextID = "relay.client.linger.title"
+	textClientLingerAsk     kit.TextID = "relay.client.linger.ask"
+	textClientLingerEffect  kit.TextID = "relay.client.linger.effect"
+	textClientRefusedAsk    kit.TextID = "relay.client.refused.ask"
+	textClientRefusedEffect kit.TextID = "relay.client.refused.effect"
 )
 
 func englishUserClient() map[kit.TextID]string {
@@ -31,9 +45,23 @@ func englishUserClient() map[kit.TextID]string {
 		textClientStarted:      "The client runs and starts whenever you sign in.",
 		textClientEnded:        "The client is stopped and does not start any more.",
 		textClientEndTitle:     "Stop the client",
-		textClientEndAsk:       "Stop the client and no longer start it when you sign in?",
+		textClientEndAsk:       "Stop the client and no longer start it by itself?",
 		textClientEndEffect:    "This machine is not connected to its relay until you start the client again. Its key and its membership stay.",
 		textClientEnd:          "Stop",
+
+		textKeyClientBoot:       "start at boot",
+		textClientAtBoot:        "It starts when the machine boots.",
+		textClientBootOffer:     "Start it when the machine boots with {client.boot}.",
+		textClientStartedAtBoot: "The client runs and starts whenever the machine boots.",
+		textClientBootTitle:     "Start at boot",
+		textClientBootAsk:       "Start your client when the machine boots, also while you are not signed in?",
+		textClientBootEffect:    "This enables lingering for your user. It applies to all your services: they start at boot and keep running after you sign out.",
+		textClientBoot:          "Enable",
+		textClientLingerTitle:   "Lingering",
+		textClientLingerAsk:     "Lingering stays enabled for your user, because other services of yours may need it.",
+		textClientLingerEffect:  "To switch it off, run:",
+		textClientRefusedAsk:    "The system did not let you enable lingering, so the client keeps starting when you sign in.",
+		textClientRefusedEffect: "An administrator can enable it with:",
 	}
 }
 
@@ -49,8 +77,22 @@ func germanUserClient() map[kit.TextID]string {
 		textClientStarted:      "Der Client läuft und startet bei jeder Anmeldung.",
 		textClientEnded:        "Der Client ist angehalten und startet nicht mehr.",
 		textClientEndTitle:     "Client anhalten",
-		textClientEndAsk:       "Den Client anhalten und bei der Anmeldung nicht mehr starten?",
+		textClientEndAsk:       "Den Client anhalten und nicht mehr von selbst starten?",
 		textClientEndEffect:    "Dieser Rechner ist dann nicht mehr mit seinem Relay verbunden, bis du den Client wieder startest. Schlüssel und Mitgliedschaft bleiben.",
 		textClientEnd:          "Anhalten",
+
+		textKeyClientBoot:       "Ab dem Hochfahren starten",
+		textClientAtBoot:        "Er startet, wenn der Rechner hochfährt.",
+		textClientBootOffer:     "Ab dem Hochfahren starten: {client.boot}.",
+		textClientStartedAtBoot: "Der Client läuft und startet bei jedem Hochfahren.",
+		textClientBootTitle:     "Ab dem Hochfahren starten",
+		textClientBootAsk:       "Deinen Client beim Hochfahren starten, auch während du nicht angemeldet bist?",
+		textClientBootEffect:    "Das schaltet Linger für deinen Benutzer ein. Es gilt für alle deine Dienste: Sie starten beim Hochfahren und laufen nach dem Abmelden weiter.",
+		textClientBoot:          "Einschalten",
+		textClientLingerTitle:   "Linger",
+		textClientLingerAsk:     "Linger bleibt für deinen Benutzer eingeschaltet, weil andere deiner Dienste es brauchen können.",
+		textClientLingerEffect:  "Zum Ausschalten:",
+		textClientRefusedAsk:    "Das System hat dir nicht erlaubt, Linger einzuschalten. Der Client startet weiter bei der Anmeldung.",
+		textClientRefusedEffect: "Ein Administrator kann es einschalten mit:",
 	}
 }

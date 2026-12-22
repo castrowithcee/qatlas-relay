@@ -41,6 +41,7 @@ func TestOwnKeysActOnTheirPagesOnly(t *testing.T) {
 	add(actTest, "t", string(pageShares), string(pageRights), string(pagePorts))
 	add(actStart, "s", string(pageStatus))
 	add(actStop, "S", string(pageStatus))
+	add(actBoot, "a", string(pageStatus))
 	add(actSwitch, "w", string(pageStatus))
 	add(actLeave, "L", string(pageStatus))
 	add(actCheck, "N", string(pageStatus))

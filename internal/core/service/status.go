@@ -36,6 +36,8 @@ type RoleInfo struct {
 	Start Start
 	// Access says whether the person who asks may manage the role over its local channel.
 	Access Access
+	// Lingers says for the client of the signed-in user that the services of that user start at boot.
+	Lingers bool
 	// Connection is the connection of a client that runs and answers the person who asks.
 	Connection *client.Status
 	// Server says how a server is reached.
@@ -94,7 +96,7 @@ func (h host) status(ctx context.Context) ([]RoleInfo, error) {
 		if role == state.RoleClient && !hasUser {
 			// The client that was set up but never came up has no state.
 			r := RoleInfo{Info: state.Info{Role: role, Mode: state.ModeUser}}
-			if h.askUserManager(ctx, &r); r.Start == AtSignIn {
+			if h.askUserManager(ctx, &r); r.Start == AtSignIn || r.Start == AtBoot {
 				out = append(out, r)
 			}
 		}

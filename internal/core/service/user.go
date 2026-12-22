@@ -23,6 +23,8 @@ type userManager interface {
 	Restart(ctx context.Context) error
 	Remove(ctx context.Context) error
 	Status(ctx context.Context) (userservice.Status, error)
+	Linger(ctx context.Context) (bool, error)
+	EnableLinger(ctx context.Context) error
 }
 
 // signedIn returns the manager of the user who runs this process.
@@ -63,8 +65,8 @@ func (h host) defaultClientMode(ctx context.Context) state.Mode {
 	return state.ModeSystem
 }
 
-// InstallForUser sets the client up to run for the signed-in user from sign-in to sign-out, or renews that, and starts
-// it. It needs no administrator rights.
+// InstallForUser sets the client up to run for the signed-in user from sign-in to sign-out, or from boot where the
+// user lingers, or renews that, and starts it. It needs no administrator rights.
 func InstallForUser(ctx context.Context) (Installed, error) { return thisHost().installForUser(ctx) }
 
 func (h host) installForUser(ctx context.Context) (Installed, error) {
@@ -97,7 +99,11 @@ func (h host) installForUser(ctx context.Context) (Installed, error) {
 	if err := h.awaitUserClient(ctx); err != nil {
 		return Installed{}, err
 	}
-	return Installed{Name: program, Mode: state.ModeUser, Program: p.Program, Unit: p.Definition, State: dir}, nil
+	start := AtSignIn
+	if lingers(ctx, m) {
+		start = AtBoot
+	}
+	return Installed{Name: program, Mode: state.ModeUser, Program: p.Program, Unit: p.Definition, State: dir, Start: start}, nil
 }
 
 // setUpForUser writes what starts the client at sign-in, and starts it.
@@ -185,7 +191,7 @@ func (h host) removeForUser(ctx context.Context) (string, error) {
 	})
 }
 
-// UserClientInstalled reports whether the client starts when the user signs in.
+// UserClientInstalled reports whether the client starts by itself for the signed-in user.
 func UserClientInstalled(ctx context.Context) bool {
 	_, s := thisHost().userClient(ctx, "")
 	return s.Installed
@@ -248,7 +254,13 @@ func (h host) askUserManager(ctx context.Context, r *RoleInfo) {
 			r.Start, r.Err = "", errors.Join(r.Err, err)
 		}
 		return
-	case s.Installed:
+	}
+	r.Lingers = lingers(ctx, m)
+	switch {
+	case !s.Installed:
+	case r.Lingers:
+		r.Start = AtBoot
+	default:
 		r.Start = AtSignIn
 	}
 	if s.Running {

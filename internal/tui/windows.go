@@ -23,6 +23,8 @@ const (
 	winJoin
 	winMachine
 	winClientStop
+	winClientBoot
+	winClientLinger
 	winMode
 	winLeave
 	winUpdate
@@ -55,7 +57,8 @@ const (
 var windowNames = [windowCount]string{
 	winActions: "overview/actions", winCommands: "overview/commands", winMenu: "overview/menu",
 	winSetupDomain: "dialog/setup.domain", winSetupWay: "dialog/setup.way", winSetupPlan: "dialog/setup.plan", winMove: "form/server.move",
-	winJoin: "form/relay.join", winMachine: "dialog/machine.check", winClientStop: "dialog/client.stop", winMode: "dialog/client.mode",
+	winJoin: "form/relay.join", winMachine: "dialog/machine.check", winClientStop: "dialog/client.stop", winClientBoot: "dialog/client.boot",
+	winClientLinger: "dialog/client.linger", winMode: "dialog/client.mode",
 	winLeave: "dialog/relay.leave", winUpdate: "dialog/update.install",
 	winShare: "form/share", winShareRemove: "dialog/share.remove", winShareConfirm: "dialog/share.confirm",
 	winRightGive: "form/right.give", winRightGroup: "dialog/right.group", winRightRevoke: "dialog/right.revoke", winRightCode: "dialog/right.code",

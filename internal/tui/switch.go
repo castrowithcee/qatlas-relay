@@ -56,7 +56,7 @@ func (m *model) offersSwitch() (state.Mode, bool) {
 		switch {
 		case i.Role != state.RoleClient:
 		case i.Mode == state.ModeUser:
-			own = i.Start == service.AtSignIn || i.Service == service.Running
+			own = i.Start == service.AtSignIn || i.Start == service.AtBoot || i.Service == service.Running
 		default:
 			system = i.Service != service.NotInstalled
 		}
@@ -124,6 +124,9 @@ func (m *model) handleSwitch(msg switchedMsg) tea.Cmd {
 	text := m.text.Lookup(textSwitchedToSystem)
 	if msg.done.Mode == state.ModeUser {
 		text = m.text.Lookup(textSwitchedToUser)
+		if msg.done.AtBoot {
+			text = m.text.Lookup(textClientStartedAtBoot)
+		}
 		if msg.done.Another {
 			text += " " + m.text.Lookup(textSwitchedProgram, msg.done.Program)
 		}
@@ -134,5 +137,8 @@ func (m *model) handleSwitch(msg switchedMsg) tea.Cmd {
 		text += " " + m.text.Lookup(textSwitchedLeft, msg.done.Left.Error())
 	}
 	m.tell(kind, text)
+	if msg.done.DisableLinger != "" {
+		m.noteLingerStays(msg.done.DisableLinger)
+	}
 	return m.readStatus()
 }

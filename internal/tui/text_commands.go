@@ -15,6 +15,7 @@ const (
 	textIdleCheck    kit.TextID = "relay.command.idle.check"
 	textIdleStart    kit.TextID = "relay.command.idle.start"
 	textIdleStop     kit.TextID = "relay.command.idle.stop"
+	textIdleBoot     kit.TextID = "relay.command.idle.boot"
 	textIdleSwitch   kit.TextID = "relay.command.idle.switch"
 	textIdleServer   kit.TextID = "relay.command.idle.server"
 	textIdleOperator kit.TextID = "relay.command.idle.operator"
@@ -35,6 +36,7 @@ func englishCommands() map[kit.TextID]string {
 		textIdleLeave:    "This needs a connected client that you may manage.",
 		textIdleCheck:    "No new machine of yours waits for you.",
 		textIdleStart:    "Your client runs already, or the client is a service of the system.",
+		textIdleBoot:     "Your client starts at boot already, the system cannot do that, or the client is a service of the system.",
 		textIdleStop:     "Your client does not run, or the client is a service of the system.",
 		textIdleSwitch:   "This needs a client that is set up to start by itself.",
 		textIdleServer:   "A setup of the server is under way.",
@@ -57,6 +59,7 @@ func germanCommands() map[kit.TextID]string {
 		textIdleLeave:    "Das braucht einen verbundenen Client, den du verwalten darfst.",
 		textIdleCheck:    "Kein neuer Rechner von dir wartet auf dich.",
 		textIdleStart:    "Dein Client läuft schon, oder der Client ist ein Systemdienst.",
+		textIdleBoot:     "Dein Client startet schon beim Hochfahren, das System kann das nicht, oder der Client ist ein Systemdienst.",
 		textIdleStop:     "Dein Client läuft nicht, oder der Client ist ein Systemdienst.",
 		textIdleSwitch:   "Das braucht einen Client, der von selbst startet.",
 		textIdleServer:   "Eine Einrichtung des Servers läuft gerade.",

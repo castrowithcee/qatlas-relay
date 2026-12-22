@@ -8,7 +8,7 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Client für dich: läuft                                                        
   Er startet, wenn du dich anmeldest.                                           
-                                                                                
+  Ab dem Hochfahren starten: a.                                                 
                                                                                 
                                                                                 
                                                                                 
@@ -20,5 +20,5 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
 ────────────────────────────────────────────────────────────────────────────────
-[ S Client anhalten ] [ L Relay verlassen ] [ m Menü ] [ : Befehle ]            
-[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        
+[ S Client anhalten ] [ L Relay verlassen ] [ a Ab dem Hochfahren starten ]     
+[ m Menü ] [ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]               

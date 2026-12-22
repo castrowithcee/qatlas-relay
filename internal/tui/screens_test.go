@@ -42,7 +42,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	if env.Language == i18n.German {
 		m.prefs.Language = uiprefs.LanguageGerman
 	}
-	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
+	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{linger: "loginctl disable-linger 1000"}
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
 	m.live.src = someLive()
 	m.now = func() time.Time { return time.Date(2026, 5, 4, 10, 20, 30, 0, time.Local) }
@@ -156,6 +156,7 @@ func openWindows() []openWindow {
 		{winSetupDomain, server, pageOperation, []string{"u"}}, {winSetupWay, server, pageOperation, []string{"u", "enter"}},
 		{winSetupPlan, server, pageOperation, []string{"u", "enter", "p"}}, {winMove, server, pageOperation, []string{"M"}},
 		{winJoin, nil, startPage, []string{"j"}}, {winMachine, client, pageStatus, []string{"N"}}, {winClientStop, client, pageStatus, []string{"S"}},
+		{winClientBoot, client, pageStatus, []string{"a"}}, {winClientLinger, client, pageStatus, []string{"S", "y"}},
 		{winMode, client, pageStatus, []string{"w"}}, {winLeave, client, pageStatus, []string{"L"}},
 		{winUpdate, client, pageClientUpdates, []string{"enter"}},
 		{winShare, client, pageShares, []string{"n"}}, {winShareRemove, client, pageShares, []string{"d"}},

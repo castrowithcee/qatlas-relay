@@ -29,6 +29,7 @@ const (
 	textExplainDirect      kit.TextID = "relay.explain.direct"
 	textExplainStart       kit.TextID = "relay.explain.start"
 	textExplainStop        kit.TextID = "relay.explain.stop"
+	textExplainBoot        kit.TextID = "relay.explain.boot"
 	textExplainReject      kit.TextID = "relay.explain.reject"
 	textExplainSwitch      kit.TextID = "relay.explain.switch"
 	textExplainJoin        kit.TextID = "relay.explain.join"
@@ -68,7 +69,8 @@ func englishExplain() map[kit.TextID]string {
 		textExplainTraefik:     "Installs Traefik as the reverse proxy of the relay.",
 		textExplainDirect:      "Lets the relay itself serve port 443, without a reverse proxy.",
 		textExplainStart:       "Starts your client now and at every sign-in.",
-		textExplainStop:        "Stops your client, which then no longer starts at sign-in, after asking.",
+		textExplainBoot:        "Starts your client whenever the machine boots, after asking.",
+		textExplainStop:        "Stops your client, which then no longer starts by itself, after asking.",
 		textExplainReject:      "Turns the new machine away, so it uses none of your rights.",
 		textExplainSwitch:      "Lets the client run without anybody signed in, or only while you are signed in.",
 		textExplainJoin:        "Makes this machine a client of a relay, with an invitation.",
@@ -109,7 +111,8 @@ func germanExplain() map[kit.TextID]string {
 		textExplainTraefik:     "Installiert Traefik als Reverse Proxy des Relays.",
 		textExplainDirect:      "Lässt das Relay selbst Port 443 bedienen, ohne Reverse Proxy.",
 		textExplainStart:       "Startet deinen Client jetzt und bei jeder Anmeldung.",
-		textExplainStop:        "Hält deinen Client an, der dann auch bei der Anmeldung nicht mehr startet, nach einer Rückfrage.",
+		textExplainBoot:        "Startet deinen Client bei jedem Hochfahren, nach einer Rückfrage.",
+		textExplainStop:        "Hält deinen Client an, der dann nicht mehr von selbst startet, nach einer Rückfrage.",
 		textExplainReject:      "Weist den neuen Rechner ab, er nutzt dann keines deiner Rechte.",
 		textExplainSwitch:      "Lässt den Client ohne Anmeldung laufen oder nur, während du angemeldet bist.",
 		textExplainJoin:        "Macht diesen Rechner mit einer Einladung zum Client eines Relays.",

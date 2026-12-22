@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,10 +19,22 @@ import (
 type fakeUserClient struct {
 	installs, removals int
 	err                error
+	linger             string // what Remove returns
+	boots              []bool // setUp of every StartAtBoot
+	refused            string
+	elsewhere          bool // a system that cannot start anything at boot
 }
 
 func (f *fakeUserClient) Install(context.Context) error { f.installs++; return f.err }
-func (f *fakeUserClient) Remove(context.Context) error  { f.removals++; return f.err }
+func (f *fakeUserClient) AtBootSupported() bool         { return !f.elsewhere }
+func (f *fakeUserClient) Remove(context.Context) (string, error) {
+	f.removals++
+	return f.linger, f.err
+}
+func (f *fakeUserClient) StartAtBoot(_ context.Context, setUp bool) (string, error) {
+	f.boots = append(f.boots, setUp)
+	return f.refused, f.err
+}
 
 // withUserClient is the status page of the client of the signed-in user.
 func withUserClient(t *testing.T, language string, src userClientSource, start service.Start, running bool) *model {
@@ -86,5 +99,44 @@ func TestGoldenUserClient(t *testing.T) {
 		checkGolden(t, "user-client."+code, m)
 		press(m, "S")
 		checkGolden(t, "user-client-stop."+code, m)
+	}
+}
+
+func TestStartTheClientAtBoot(t *testing.T) {
+	src := &fakeUserClient{}
+	m := withUserClient(t, uiprefs.LanguageEnglish, src, service.AtSignIn, true)
+	press(m, "a")
+	typed(m, tea.KeyEnter)
+	if m.own.ask != nil || len(src.boots) != 0 {
+		t.Fatal("enter enabled lingering")
+	}
+	press(m, "a")
+	wantScreen(t, m, "enables lingering")
+	settle(m, press(m, "y"))
+	wantScreen(t, m, "starts whenever the machine boots")
+
+	src.refused = "loginctl enable-linger 1000"
+	m = withUserClient(t, uiprefs.LanguageEnglish, src, service.ByHand, false)
+	press(m, "a")
+	settle(m, press(m, "y"))
+	wantScreen(t, m, "loginctl enable-linger 1000")
+	typed(m, tea.KeyEscape)
+	if m.own.note != nil || !slices.Equal(src.boots, []bool{false, true}) || src.installs != 0 {
+		t.Fatalf("got %+v", src)
+	}
+
+	m = withUserClient(t, uiprefs.LanguageEnglish, src, service.AtBoot, true)
+	wantScreen(t, m, "It starts when the machine boots.")
+	if press(m, "a"); m.own.ask != nil {
+		t.Fatal("it starts at boot already")
+	}
+	src.linger = "loginctl disable-linger 1000"
+	press(m, "S")
+	settle(m, press(m, "y"))
+	wantScreen(t, m, "loginctl disable-linger 1000")
+
+	m = withUserClient(t, uiprefs.LanguageEnglish, &fakeUserClient{elsewhere: true}, service.AtSignIn, true)
+	if press(m, "a"); m.own.ask != nil {
+		t.Fatal("a system without lingering offers it")
 	}
 }

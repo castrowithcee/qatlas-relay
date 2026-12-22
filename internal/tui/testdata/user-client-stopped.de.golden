@@ -7,7 +7,7 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Client für dich: angehalten                                                   
   Er startet nicht von selbst.                                                  
-                                                                                
+  Ab dem Hochfahren starten: a.                                                 
                                                                                 
                                                                                 
                                                                                 
@@ -20,5 +20,5 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
 ────────────────────────────────────────────────────────────────────────────────
-[ s Bei der Anmeldung starten ] [ m Menü ] [ : Befehle ] [ k Aktionen ]         
-[ ? Hilfe ] [ q Beenden ]                                                       
+[ s Bei der Anmeldung starten ] [ a Ab dem Hochfahren starten ] [ m Menü ]      
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

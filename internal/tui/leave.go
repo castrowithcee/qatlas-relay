@@ -105,6 +105,9 @@ func (m *model) handleLeft(msg leftMsg) tea.Cmd {
 	default:
 		m.tell(kit.MessageResult, m.text.Lookup(textLeft))
 	}
+	if msg.left.DisableLinger != "" {
+		m.noteLingerStays(msg.left.DisableLinger)
+	}
 	return m.readStatus()
 }
 

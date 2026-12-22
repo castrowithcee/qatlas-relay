@@ -264,6 +264,8 @@ func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:
 		return m.join.ask, m.join.ask.Input(), m.answerMachine
+	case m.own.note != nil:
+		return m.own.note, m.own.note.Input(), m.answerLingerNote
 	case m.own.ask != nil:
 		return m.own.ask, m.own.ask.Input(), m.answerUserClient
 	case m.leave.ask != nil:
@@ -415,8 +417,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.openJoinForm()
 	case actCheck:
 		m.askMachine()
-	case actStop:
-		m.askUserClientEnd()
+	case actStop, actBoot:
+		m.askUserClient(action)
 	case actSwitch:
 		m.askSwitch()
 	case actLeave:

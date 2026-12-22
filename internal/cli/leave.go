@@ -37,6 +37,8 @@ This machine has to be connected, so the server learns of it. Then the client
 is removed from this machine with its key, the list of its shared services and
 everything else it kept. A client that runs as a service of the system is
 removed only with administrator rights; without them it runs on without a relay.
+Lingering of your user stays enabled, and the command that switches it off is
+shown.
 On your other machines the client stays and says that it was removed.`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -70,7 +72,8 @@ func writeLeft(w io.Writer, format output.Format, left service.Left) error {
 			problem = left.Problem.Error()
 		}
 		return output.Encode(w, format, output.Object{Fields: []output.Field{{Name: "mode", Value: string(left.Mode)},
-			{Name: "client_removed", Value: !left.Stays && left.Problem == nil}, {Name: "problem", Value: problem}}})
+			{Name: "client_removed", Value: !left.Stays && left.Problem == nil}, {Name: "problem", Value: problem},
+			{Name: "disable_linger", Value: left.DisableLinger}}})
 	}
 	text := "This machine left the relay, and its client is removed."
 	switch {
@@ -84,6 +87,9 @@ func writeLeft(w io.Writer, format output.Format, left service.Left) error {
 			service.AsAdmin("qrelay") + " service remove client --mode system"
 	case left.Stays:
 		text = "This machine left the relay. The client that you started yourself still runs, without a relay."
+	}
+	if left.DisableLinger != "" {
+		text += "\n" + lingerStays(left.DisableLinger)
 	}
 	_, err := fmt.Fprintln(w, text)
 	return err

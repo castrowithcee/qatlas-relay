@@ -8,7 +8,7 @@ Qatlas Relay                                                              v0.1.0
         ╔═ Run without sign-in ════════════════════════════════════════╗        
   Client║ ⚠ Make the client a service of the system, which starts with ║        
   It sta║   the machine?                                               ║        
-        ║                                                              ║        
+  Start ║                                                              ║        
         ║ It then works while nobody is signed in. This needs          ║        
         ║ administrator rights, so the system asks for a password or a ║        
         ║ permission. The machine stays the same one in its relay.     ║        
@@ -20,5 +20,5 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
 ────────────────────────────────────────────────────────────────────────────────
-[ S stop the client ] [ w run without sign-in ] [ L leave the relay ] [ m menu ]
-[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              
+[ S stop the client ] [ w run without sign-in ] [ L leave the relay ]           
+[ a start at boot ] [ m menu ] [ k actions ] [ ? help ] [ q quit ]              
