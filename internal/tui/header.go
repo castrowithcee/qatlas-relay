@@ -12,9 +12,10 @@ import (
 
 // The targets of the states in the header. They open the page where the person deals with the state and have no key.
 const (
-	actShowClient  kit.ActionID = "show.client"
-	actShowServer  kit.ActionID = "show.server"
-	actShowRestart kit.ActionID = "show.restart"
+	actShowClient   kit.ActionID = "show.client"
+	actShowServer   kit.ActionID = "show.server"
+	actShowRestart  kit.ActionID = "show.restart"
+	actShowRequests kit.ActionID = "show.requests"
 )
 
 // statePage is the page that a state in the header leads to.
@@ -24,6 +25,8 @@ func (m *model) statePage(action kit.ActionID) kit.TabID {
 		return pageStatus
 	case actShowServer:
 		return pageOperation
+	case actShowRequests:
+		return pageRequests
 	}
 	if i := slices.IndexFunc(m.shown, func(p page) bool { return showsUpdates(p.id) }); i >= 0 && !showsUpdates(m.page) {
 		return m.shown[i].id
@@ -50,6 +53,7 @@ func (m *model) marks() []kit.StatusMark {
 	state(slices.ContainsFunc(m.infos, removedClient), kit.StatusFail, textHeaderRemoved, textHeaderRemovedShort, actShowClient)
 	state(slices.ContainsFunc(m.infos, lostClient), kit.StatusFail, textHeaderOffline, textHeaderOfflineShort, actShowClient)
 	state(slices.ContainsFunc(m.infos, asksAboutMachine), kit.StatusWarn, textHeaderMachine, textHeaderMachineShort, actShowClient)
+	state(slices.ContainsFunc(m.infos, askedForAccess), kit.StatusWarn, textHeaderRequests, textHeaderRequestsShort, actShowRequests)
 	state(slices.ContainsFunc(m.infos, stoppedServer), kit.StatusFail, textHeaderServer, textHeaderServerShort, actShowServer)
 	state(m.updates.outdated(), kit.StatusWarn, textHeaderRestart, textHeaderRestartShort, actShowRestart)
 	u := &m.updates
@@ -82,6 +86,10 @@ func lostClient(i service.RoleInfo) bool {
 func asksAboutMachine(i service.RoleInfo) bool {
 	return i.Access == service.Manage && i.Connection != nil &&
 		slices.ContainsFunc(i.Connection.Machines, func(o client.Machine) bool { return o.Waiting })
+}
+
+func askedForAccess(i service.RoleInfo) bool {
+	return i.Access == service.Manage && i.Connection != nil && i.Connection.WaitingRequests > 0
 }
 
 func stoppedServer(i service.RoleInfo) bool {

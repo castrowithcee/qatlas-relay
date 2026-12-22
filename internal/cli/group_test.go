@@ -11,16 +11,17 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
 
-// admitBob lets Bob join from a machine of his own.
-func admitBob(t *testing.T) {
+// admitBob lets Bob join from a machine of his own and returns where that machine keeps its state.
+func admitBob(t *testing.T) (root string) {
 	t.Helper()
 	command, _ := object(t, "invite", "add", "Bob")["shell"].(string)
 	invitation, err := client.ParseInvitation(command)
 	if err != nil {
 		t.Fatal(err)
 	}
+	root = t.TempDir()
 	t.Run("join", func(t *testing.T) {
-		t.Setenv(state.RootEnv, t.TempDir())
+		t.Setenv(state.RootEnv, root)
 		store, err := state.Open(state.RoleClient, state.ModeSystem)
 		if err != nil {
 			t.Fatal(err)
@@ -30,11 +31,12 @@ func admitBob(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+	return root
 }
 
 // testGroups sorts Ada, whose client runs, and Bob into groups. Ada shares ssh. Then the server moves.
 func testGroups(t *testing.T, says func(string, ...string)) {
-	admitBob(t)
+	bob := admitBob(t)
 	says("There is no group", "group", "list")
 	says("You see nobody", "right", "people")
 	says("no group by this name that you can choose", "right", "give-group", "ssh", "Family", "--yes")
@@ -58,6 +60,7 @@ func testGroups(t *testing.T, says func(string, ...string)) {
 	if strings.Contains(people, "Ada") || !strings.Contains(people, `"operator":false`) {
 		t.Errorf("got %s", people)
 	}
+	testRequests(t, says, bob)
 	says("explicit answer", "right", "give-group", "ssh", "The family")
 	_, out, _ := run(t, "--output", "json", "right", "give-group", "ssh", "The family", "--yes")
 	var given []map[string]any

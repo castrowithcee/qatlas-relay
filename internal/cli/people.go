@@ -108,16 +108,20 @@ and asks before it gives anything. You yourself are left out.`,
 func groupQuestion(service string, g client.Group) string {
 	var b strings.Builder
 	for _, p := range g.People {
-		note := "code not compared"
-		switch {
-		case p.Suspicious:
-			note = "careful: somebody else was known by this name before"
-		case p.Compared:
-			note = "code compared"
-		}
-		fmt.Fprintf(&b, "  %s  %s  %s\n", p.Name, p.Code, note)
+		fmt.Fprintf(&b, "  %s  %s  %s\n", p.Name, p.Code, codeNote(p.Compared, p.Suspicious))
 	}
 	return fmt.Sprintf("These persons are in the group %s now:\n\n%s\nGive each of them the right to reach %s?", g.Name, b.String(), service)
+}
+
+// codeNote says whether the security code of a party was compared.
+func codeNote(compared, suspicious bool) string {
+	switch {
+	case suspicious:
+		return "careful: somebody else was known by this name before"
+	case compared:
+		return "code compared"
+	}
+	return "code not compared"
 }
 
 func showGiven(c *cobra.Command, program *cobracli.Program, service string, given []client.Right) error {

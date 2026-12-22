@@ -80,9 +80,12 @@ var accessStates = map[protocol.AccessState]string{protocol.AccessOpen: "open", 
 // AccessRequests lists the requests that this person made or got, the oldest first. There are some only as long as
 // this machine is connected.
 func (c *Client) AccessRequests(ctx context.Context) ([]AccessRequest, error) {
-	_, b, err := c.look(ctx)
+	conn, b, err := c.look(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if conn != nil && !conn.control.Has(&protocol.AccessAsk{}) {
+		return nil, ErrServerNeedsUpdate
 	}
 	out := []AccessRequest{}
 	for _, m := range b.access {
