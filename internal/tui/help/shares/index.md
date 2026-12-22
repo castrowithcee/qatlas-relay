@@ -4,7 +4,7 @@ order: 6
 keywords: [share, service, target, port, ssh]
 screens: [client-shares]
 ---
-A shared service has a name that others see and a target on this machine, such as the name ssh and the target 127.0.0.1:22. The target stays on this machine. A new machine shares nothing.
+A shared service has a name that others see and a target on this machine, such as the name ssh and the target 127.0.0.1:22. Under Linux and macOS the target can also be a Unix socket. The target stays on this machine. A new machine shares nothing.
 
 Sharing a service lets nobody in yet. Only someone you give a right to can reach it.
 
