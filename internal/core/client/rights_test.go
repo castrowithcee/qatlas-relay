@@ -288,6 +288,7 @@ func TestRightsOfSeveralMachines(t *testing.T) {
 	_, err = ada.Give(t.Context(), client.GiveRequest{Service: "ssh", Person: "Bob", Only: true, Machine: "laptop"})
 	wantCode(t, err, output.CodeNotFound)
 	ada.give(client.GiveRequest{Person: "Bob"})
+	testwait.Until(t, wait, "Ada to see the laptop again", func() bool { return ada.Sees(bob.key.Public().Machine()) })
 	if named := ada.give(client.GiveRequest{Person: bob.rights().Code, Only: true, Machine: "laptop"}); named.Machine.Name != "laptop" {
 		t.Fatalf("got %+v", named)
 	}
