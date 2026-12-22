@@ -36,6 +36,12 @@ const (
 	winContact
 	winRightUsers
 	winRightUsersJoin
+	winRequestAsk
+	winRequestConfirm
+	winRequestGrant
+	winRequestPowerful
+	winRequestEnd
+	winRequestShow
 	winPort
 	winPortClose
 	winInvite
@@ -65,6 +71,8 @@ var windowNames = [windowCount]string{
 	winShare: "form/share", winShareRemove: "dialog/share.remove", winShareConfirm: "dialog/share.confirm",
 	winRightGive: "form/right.give", winRightGroup: "dialog/right.group", winRightRevoke: "dialog/right.revoke", winRightCode: "dialog/right.code",
 	winContact: "dialog/contact", winRightUsers: "form/right.users", winRightUsersJoin: "dialog/right.users.join",
+	winRequestAsk: "form/request.ask", winRequestConfirm: "form/request.confirm", winRequestGrant: "dialog/request.confirm",
+	winRequestPowerful: "dialog/request.powerful", winRequestEnd: "dialog/request.end", winRequestShow: "dialog/request.show",
 	winPort: "form/port", winPortClose: "dialog/port.close",
 	winInvite: "form/invitation", winInviteCommands: "dialog/invitation.commands", winInviteWithdraw: "dialog/invitation.withdraw",
 	winMemberRemove: "dialog/member.remove", winMemberRightEnd: "dialog/member.right.end", winOperator: "dialog/operator",

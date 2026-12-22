@@ -7,6 +7,7 @@ harness:
 connect: harness
 shares: harness
 relay: shares
+access: relay
 ssh: relay
 ports: relay
 shares-release: ports
@@ -25,11 +26,13 @@ auto-update: update
 user-client:
 switch:
 history: harness
+install:
 '
 
 # The sections that also run on RHEL and related systems, in a virtual machine of vm.sh; the sections they need come
-# with them. It lists those of the server, its move and updates, and the client as a system service.
-scenario_rhel='service proxy nginx switch local-users update-service auto-update move'
+# with them. It lists those of the server, its move and updates, the installation of a proxy, and the client as a
+# system service.
+scenario_rhel='service proxy nginx switch local-users update-service auto-update move install'
 
 for f in "$(dirname "$0")"/sections/*.sh; do . "$f"; done
 

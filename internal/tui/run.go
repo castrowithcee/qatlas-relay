@@ -37,6 +37,7 @@ func Run(out io.Writer, environ []string) error {
 	m.load, m.updates.src, m.shares.src = service.Status, update.New(host), clientShares{}
 	m.setup.src, m.members.src, m.join.src, m.rights.src, m.ports.src, m.own.src = thisServer{}, serverMembers{}, thisClient{}, clientRights{}, clientPorts{}, ownClient{}
 	m.live.src, m.live.history.src = serverLive{}, serverHistory{}
+	m.requests.src = clientRequests{}
 	m.mode.run = switchClient
 	filter := kit.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))

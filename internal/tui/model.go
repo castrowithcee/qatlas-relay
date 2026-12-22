@@ -56,6 +56,7 @@ type model struct {
 	members       membersPage
 	join          joining
 	rights        rightsPage
+	requests      requestsPage
 	ports         portsPage
 	live          livePage
 	own           userClient
@@ -112,7 +113,7 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text = text
-	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildPorts(), m.rebuildLive(), m.rebuildSettings())
+	return errors.Join(m.rebuildUpdates(), m.rebuildShares(), m.rebuildMembers(), m.rebuildRights(), m.rebuildRequests(), m.rebuildPorts(), m.rebuildLive(), m.rebuildSettings())
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -148,7 +149,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // loadPage asks for what the open page shows and does not know yet.
 func (m *model) loadPage() tea.Cmd {
-	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights(), m.loadPorts(), m.loadLive())
+	return tea.Batch(m.loadUpdates(), m.loadShares(), m.loadMembers(), m.loadRights(), m.loadRequests(), m.loadPorts(), m.loadLive())
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {
@@ -197,6 +198,8 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		m.handleMembers(msg)
 	case rightsMsg, usersMsg, givenMsg, groupGivenMsg, rightChangedMsg:
 		m.handleRights(msg)
+	case requestsMsg, askedMsg, answeredMsg, endedMsg:
+		m.handleRequests(msg)
 	case portsMsg, portOpenedMsg, portClosedMsg:
 		m.handlePorts(msg)
 	case liveMsg:
@@ -263,7 +266,7 @@ func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.
 	case m.mode.ask != nil:
 		return m.mode.ask, m.mode.ask.Input(), m.answerSwitch
 	}
-	return m.firstOpen(m.setup.modal, m.members.modal, m.rights.modal, m.ports.modal, m.live.history.modal)
+	return m.firstOpen(m.setup.modal, m.members.modal, m.rights.modal, m.requests.modal, m.ports.modal, m.live.history.modal)
 }
 
 func (m *model) paste(text string) {
@@ -289,6 +292,8 @@ func (m *model) rows() (list *kit.List, open func(kit.ItemID) tea.Cmd) {
 		return m.membersList(), func(kit.ItemID) tea.Cmd { m.membersAction(actEnter); return nil }
 	case m.rightsActive():
 		return m.rights.list, func(kit.ItemID) tea.Cmd { m.rightsAction(actEnter); return nil }
+	case m.requestsActive():
+		return m.requests.list, func(kit.ItemID) tea.Cmd { m.requestsAction(actEnter); return nil }
 	case m.portsActive():
 		return m.ports.list, func(kit.ItemID) tea.Cmd { return nil }
 	case m.liveActive():
@@ -422,7 +427,7 @@ func (m *model) begin(action kit.ActionID) {
 	case actBack:
 		m.members.showRights = false
 		m.live.history.close()
-	case actShowClient, actShowServer, actShowRestart:
+	case actShowClient, actShowServer, actShowRestart, actShowRequests:
 		m.open(m.statePage(action))
 	case actDown, actNext:
 		if m.liveActive() {
@@ -446,6 +451,8 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 		m.membersAction(action)
 	case m.page == pageRights:
 		m.rightsAction(action)
+	case m.page == pageRequests:
+		m.requestsAction(action)
 	case m.page == pagePorts:
 		m.portsAction(action)
 	case m.page == pageConnections:

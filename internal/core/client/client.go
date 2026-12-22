@@ -86,7 +86,15 @@ func pause(ctx context.Context, d time.Duration) {
 func (c *Client) Status() Status {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.status
+	s := c.status
+	if c.conn != nil && c.conn.view.confirmed() {
+		for _, m := range c.conn.view.access {
+			if m.Asked.Member == c.conn.view.member && m.State == protocol.AccessOpen {
+				s.WaitingRequests++
+			}
+		}
+	}
+	return s
 }
 
 func (c *Client) set(change func(*Status)) {

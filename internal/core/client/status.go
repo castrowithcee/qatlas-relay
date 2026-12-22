@@ -44,6 +44,8 @@ type Status struct {
 	Unconfirmed bool `json:"unconfirmed,omitempty"`
 	// Machines are the machines of the person, as long as this one is connected and confirmed.
 	Machines []Machine `json:"machines,omitempty"`
+	// WaitingRequests counts the open access requests that ask the person, as long as this one is connected.
+	WaitingRequests int `json:"waiting_requests,omitempty"`
 	// Problem is why there is no connection.
 	Problem *Problem `json:"problem,omitempty"`
 }

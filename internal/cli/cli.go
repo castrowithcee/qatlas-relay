@@ -44,7 +44,7 @@ Without a command, qrelay opens its interface in a terminal.`,
 		return 1
 	}
 	root.AddCommand(newStatusCommand(program), newJoinCommand(program), newLeaveCommand(program), newMachineCommand(program), newShareCommand(program),
-		newRightCommand(program), newContactCommand(program), newConnectCommand(program), newPortCommand(program), newServerCommand(program), newInviteCommand(program), newMemberCommand(program), newGroupCommand(program), newServiceCommand(program),
+		newRightCommand(program), newRequestCommand(program), newContactCommand(program), newConnectCommand(program), newPortCommand(program), newServerCommand(program), newInviteCommand(program), newMemberCommand(program), newGroupCommand(program), newServiceCommand(program),
 		newUpdateCommand(program),
 		newVersionCommand(program), newManpageCommand(program))
 	return program.Execute(args, stdout, stderr)

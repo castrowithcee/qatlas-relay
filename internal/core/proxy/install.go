@@ -27,6 +27,10 @@ type Installation struct {
 	Version string
 	// Files are what qrelay writes besides the program.
 	Files []Change
+	// Allows says that the package turns the SELinux switch on that lets web servers connect.
+	Allows bool
+
+	repo string // ID of the dnf source, empty elsewhere
 }
 
 // Updated reports whether the system updates the proxy with its other packages.
@@ -50,7 +54,8 @@ func (s Steps) Back(ctx context.Context) error {
 	return err
 }
 
-// The package source of Caddy. Its key is part of qrelay, so apt accepts only packages that the vendor signed.
+// The package source of Caddy for Debian and Ubuntu. Its key is part of qrelay, so apt accepts only packages that the
+// vendor signed.
 const (
 	caddySource  = "https://dl.cloudsmith.io/public/caddy/stable/deb/debian"
 	caddyRelease = "any-version" // its suite; naming it keeps apt from taking the package of another source
@@ -73,14 +78,11 @@ func (h Host) PlanInstallation(ctx context.Context, kind Kind, r Route) (Plan, e
 	if err := h.installable(ctx, kind); err != nil {
 		return Plan{}, err
 	}
-	plan := Plan{Proxy: Proxy{Kind: kind, Listen: "127.0.0.1", Sources: loopback}, Install: &Installation{Kind: kind, Source: caddySource}}
+	plan := Plan{Proxy: Proxy{Kind: kind, Listen: "127.0.0.1", Sources: loopback}, Install: &Installation{Kind: kind}}
 	var routes []Change
 	if kind == Caddy {
-		if known, err := h.knowsCaddySource(); err != nil {
+		if err := h.findCaddy(ctx, plan.Install); err != nil {
 			return Plan{}, err
-		} else if !known {
-			plan.Install.Files = []Change{{Path: h.path(caddyKeyring), After: caddyKey},
-				{Path: h.path(caddyList), After: fmt.Appendf(nil, "deb [signed-by=%s] %s %s main\n", caddyKeyring, caddySource, caddyRelease)}}
 		}
 		routes = []Change{{Path: h.path("/etc/caddy/" + caddyFile), After: []byte(caddyText(r))},
 			{Path: h.path("/etc/caddy/Caddyfile"), Before: []byte{}, After: []byte(caddyImport)}}
@@ -98,6 +100,24 @@ func (h Host) PlanInstallation(ctx context.Context, kind Kind, r Route) (Plan, e
 	return plan, nil
 }
 
+// findCaddy completes the installation with the package source of the system.
+func (h Host) findCaddy(ctx context.Context, i *Installation) error {
+	release, err := read(h.path("/etc/os-release"))
+	if err != nil {
+		return err
+	}
+	if major := rhelMajor(string(release)); major != "" {
+		return h.findCaddyDNF(ctx, major, i)
+	}
+	i.Source = caddySource
+	if known, err := h.knowsCaddySource(); err != nil || known {
+		return err
+	}
+	i.Files = []Change{{Path: h.path(caddyKeyring), After: caddyKey},
+		{Path: h.path(caddyList), After: fmt.Appendf(nil, "deb [signed-by=%s] %s %s main\n", caddyKeyring, caddySource, caddyRelease)}}
+	return nil
+}
+
 // remains are the places a proxy uses. What is there belongs to somebody else, and an undone installation would
 // delete it.
 var remains = map[Kind][]string{
@@ -112,9 +132,15 @@ func (h Host) installable(ctx context.Context, kind Kind) error {
 	if err != nil {
 		return err
 	}
-	if !isDebian(string(release)) {
-		return &core.Error{Code: output.CodeInvalidRequest, Message: "qrelay installs a reverse proxy only on Debian and Ubuntu",
+	major := rhelMajor(string(release))
+	if !isDebian(string(release)) && major == "" {
+		return &core.Error{Code: output.CodeInvalidRequest, Message: "qrelay installs a reverse proxy only on Debian, Ubuntu and RHEL 9 or 10 with related systems",
 			NextStep: "Install and start Caddy, Traefik or nginx yourself, then repeat the command without --install."}
+	}
+	if kind == Caddy && major != "" {
+		if err := h.checkCoprArch(major); err != nil {
+			return err
+		}
 	}
 	for _, port := range []string{"443", "80"} {
 		if owners := h.Owners(ctx, port); len(owners) > 0 {
@@ -135,19 +161,26 @@ func (h Host) installable(ctx context.Context, kind Kind) error {
 	return nil
 }
 
-func isDebian(release string) bool {
-	for _, line := range strings.Split(release, "\n") {
-		key, value, _ := strings.Cut(strings.TrimSpace(line), "=")
-		if key != "ID" && key != "ID_LIKE" {
-			continue
-		}
-		for _, id := range strings.Fields(strings.Trim(value, `"'`)) {
-			if id == "debian" || id == "ubuntu" {
-				return true
-			}
+func isDebian(release string) bool { return hasID(release, "debian", "ubuntu") }
+
+// hasID reports whether ID or ID_LIKE of os-release names one of ids.
+func hasID(release string, ids ...string) bool {
+	for _, id := range strings.Fields(osValue(release, "ID") + " " + osValue(release, "ID_LIKE")) {
+		if slices.Contains(ids, id) {
+			return true
 		}
 	}
 	return false
+}
+
+// osValue returns a value of os-release without its quotes.
+func osValue(release, name string) string {
+	for _, line := range strings.Split(release, "\n") {
+		if key, value, _ := strings.Cut(strings.TrimSpace(line), "="); key == name {
+			return strings.Trim(value, `"'`)
+		}
+	}
+	return ""
 }
 
 // occupied reports whether there is something at path. An empty folder is nothing.
@@ -252,6 +285,9 @@ func (h Host) do(ctx context.Context, argv ...string) error {
 }
 
 func (h Host) installCaddy(ctx context.Context, i Installation, done *Steps) error {
+	if i.repo != "" {
+		return h.installCaddyDNF(ctx, i, done)
+	}
 	update := []string{"update"}
 	if len(i.Files) > 0 {
 		// Only the new source, so that another one that does not answer is no obstacle.
