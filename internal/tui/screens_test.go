@@ -45,6 +45,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
 	m.live.src = someLive()
+	m.now = func() time.Time { return time.Date(2026, 5, 4, 10, 20, 30, 0, time.Local) }
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
 		t.Fatal(err)

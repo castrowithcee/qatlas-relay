@@ -31,6 +31,7 @@ type righter interface {
 	Compared(ctx context.Context, mode state.Mode, code string) error
 	// SetUsers makes users those of the machine who may use r, by name.
 	SetUsers(ctx context.Context, mode state.Mode, r client.Right, users []string) ([]client.LocalUser, error)
+	Check(ctx context.Context, mode state.Mode, d client.Destination) (core.Check, error)
 }
 
 // clientRights asks the client over its local channel.
@@ -56,6 +57,10 @@ func (clientRights) Revoke(ctx context.Context, mode state.Mode, id string) erro
 func (clientRights) Compared(ctx context.Context, mode state.Mode, code string) error {
 	_, err := control.Compared(ctx, service.DialClient(mode), code)
 	return err
+}
+
+func (clientRights) Check(ctx context.Context, mode state.Mode, d client.Destination) (core.Check, error) {
+	return control.CheckService(ctx, service.DialClient(mode), d)
 }
 
 type (
@@ -96,6 +101,8 @@ type rightsPage struct {
 	users usersPart
 
 	contact *dialogWindow
+
+	checks serviceChecks
 }
 
 // modal returns the part of the page that is open over it.
@@ -186,6 +193,13 @@ func (m *model) handleRights(msg tea.Msg) {
 	switch msg := msg.(type) {
 	case rightsMsg:
 		p.known, p.rights, p.services, p.err = true, msg.rights, msg.services, msg.err
+		if msg.err == nil {
+			var keys []string
+			for _, r := range msg.rights.Received {
+				keys = append(keys, rightKey(r))
+			}
+			p.checks.keep(keys)
+		}
 		if err := m.rebuildRights(); err != nil {
 			m.fail(err)
 		}
@@ -383,7 +397,7 @@ func (m *model) rightsHints() []kit.Hint {
 	case ok && m.servesUsers():
 		hints = append(hints, kit.Hint{Action: actEdit, Label: textUsers})
 	}
-	return append(hints, reload)
+	return append(append(hints, m.checkHint()...), reload)
 }
 
 // rightsText is the sentence above the list, or instead of it.
@@ -395,5 +409,5 @@ func (m *model) rightsText() string {
 	if m.rights.known && m.rights.err != nil {
 		return text + "\n\n" + m.text.Lookup(textRightsFailed, m.rights.err.Error())
 	}
-	return text
+	return text + m.checkText()
 }

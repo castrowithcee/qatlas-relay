@@ -23,6 +23,7 @@ var deeds = []deed{
 	{"join relay", actJoin, textExplainJoin, textIdleJoin},
 	{"leave relay", actLeave, textExplainLeave, textIdleLeave},
 	{"check machine", actCheck, textExplainCheck, textIdleCheck},
+	{"check service", actTest, textExplainService, textIdleService},
 	{"start client", actStart, textExplainStart, textIdleStart},
 	{"stop client", actStop, textExplainStop, textIdleStop},
 	{"switch mode", actSwitch, textExplainSwitch, textIdleSwitch},

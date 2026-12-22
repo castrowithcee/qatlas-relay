@@ -28,6 +28,7 @@ const (
 	actStart     = kit.ActionStart
 	actStop      = kit.ActionStop
 	actReject    = kit.ActionReject
+	actTest      = kit.ActionTest
 
 	actLeft     kit.ActionID = "left"
 	actRight    kit.ActionID = "right"
@@ -73,6 +74,7 @@ func actionPages() map[kit.ActionID][]string {
 		actEdit: {string(pageRights)}, actCopy: {string(pageRights), dialogPage},
 
 		actJoin: role, actServer: role, actMove: role,
+		actTest:  {string(pageShares), string(pageRights), string(pagePorts)},
 		actStart: {string(pageStatus)}, actStop: {string(pageStatus)}, actSwitch: {string(pageStatus)}, actLeave: {string(pageStatus)},
 		actCheck: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
 
@@ -87,7 +89,7 @@ func (m *model) answerKeys() *kit.Keymap { return m.keys.Page(dialogPage) }
 
 // suggested are the actions whose keys the kit suggests. Its texts for them are about an entry of a list.
 func suggested() []kit.Action {
-	table := kit.SuggestedActions(map[kit.ActionID][]string{actStart: nil, actStop: nil, actReject: nil})
+	table := kit.SuggestedActions(map[kit.ActionID][]string{actStart: nil, actStop: nil, actReject: nil, actTest: nil})
 	for i := range table {
 		switch a := &table[i]; a.ID {
 		case actStart:
@@ -96,6 +98,8 @@ func suggested() []kit.Action {
 			a.Help, a.Explain = textKeyClientEnd, textExplainStop
 		case actReject:
 			a.Explain = textExplainReject
+		case actTest:
+			a.Help, a.Explain = textKeyService, textExplainService
 		}
 	}
 	return table

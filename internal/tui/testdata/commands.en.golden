@@ -11,9 +11,9 @@ Qatlas R╔═ Commands ══════════════════�
         ║   do join relay      Makes this machine a client of a rel… j ║        
         ║   do leave relay     Takes this machine or all of yours o… L ║        
         ║   do check machine   Compares the code of a new machine, … N ║        
+        ║   do check service   Checks once whether the marked servi… t ║        
         ║   do start client    Starts your client now and at every … s ║        
-        ║   do stop client     Stops your client, which then no lon… S ║        
-        ║ 1-12 of 20                                                   ║        
+        ║ 1-12 of 21                                                   ║        
         ║                                                              ║        
         ║ enter open or confirm  esc back                              ║        
         ╚══════════════════════════════════════════════════════════════╝        
