@@ -208,7 +208,7 @@ needs no administrator rights, for a service of the system it does.
 
 The state folder with the keys of this machine stays, closed to everyone but you
 or, for a service of the system, administrators. A later install continues with it. For the server this also removes
-its route from the reverse proxy.`,
+its route from the reverse proxy and turns off the SELinux switch that its setup turned on.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			role, err := service.ParseRole(args[0])

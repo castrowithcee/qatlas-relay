@@ -82,8 +82,9 @@ jobs:
         run: test "$RESULT" = success
 
   # Targeted scenario sections: Linux runs those of the changed paths in e2e/paths.txt, macOS and Windows those whose
-  # own file changed. Without a match "scenarios" is skipped, which counts as green; it is not part of the required
-  # check.
+  # own file changed. Rocky Linux 9 and 10 run those of the changed paths that are in scenario_rhel of
+  # e2e/sections.sh, in a virtual machine of e2e/vm.sh. Without a match "scenarios" is skipped, which counts as green;
+  # it is not part of the required check.
   plan:
     name: plan
     if: ${{ github.event_name == 'pull_request' }}
@@ -102,18 +103,20 @@ jobs:
           files=$(git diff --name-only HEAD^1 HEAD)
           sections=$(printf '%s\n' "$files" | e2e/plan.sh)
           changed=$(printf '%s\n' "$files" | e2e/plan.sh --changed)
-          parts=$(jq -cn --arg sections "$sections" --arg changed "$changed" \
-            '[{os: "ubuntu-latest", sections: $sections}, {os: ("macos-latest", "windows-latest"), sections: $changed}]
+          rhel=$(printf '%s\n' "$files" | e2e/plan.sh --rhel)
+          parts=$(jq -cn --arg sections "$sections" --arg changed "$changed" --arg rhel "$rhel" \
+            '[{os: "ubuntu-latest", sections: $sections}, {os: ("macos-latest", "windows-latest"), sections: $changed},
+              {os: "ubuntu-latest", rhel: ("9", "10"), sections: $rhel}]
               | map(select(.sections != ""))')
           echo "parts=$parts" >>"$GITHUB_OUTPUT"
           echo "parts: $parts"
 
   scenario:
-    name: scenario (${{ matrix.os }})
+    name: scenario (${{ matrix.rhel && format('rocky-{0}', matrix.rhel) || matrix.os }})
     needs: plan
     if: ${{ needs.plan.outputs.parts != '[]' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.rhel && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -136,19 +139,34 @@ jobs:
             macOS) brew install just ;;
             Windows) choco install just -y --no-progress ;;
           esac
-      - name: Install Caddy
-        if: runner.os == 'Linux'
-        run: sudo apt-get install -y -q caddy
+      - name: Install Caddy and nginx
+        if: runner.os == 'Linux' && !matrix.rhel
+        run: sudo apt-get install -y -q caddy nginx
       - name: Dependencies
         run: go mod download
       - name: Last release
+        if: ${{ !matrix.rhel }}
         run: e2e/release-fetch.sh "$RUNNER_TEMP/released"
       - name: Scenario
+        if: ${{ !matrix.rhel }}
         env:
           SECTIONS: ${{ matrix.sections }}
           RELEASED: ${{ runner.temp }}/released
           TEST_TIME_SCALE: "4"
         run: just test-e2e $SECTIONS
+      - name: Image of Rocky Linux
+        if: matrix.rhel
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/qrelay-vm
+          key: rocky-${{ matrix.rhel }}-${{ hashFiles('e2e/vm.sh') }}
+      - name: Scenario on Rocky Linux
+        if: matrix.rhel
+        env:
+          RHEL: ${{ matrix.rhel }}
+          SECTIONS: ${{ matrix.sections }}
+          TEST_TIME_SCALE: "4"
+        run: e2e/vm.sh "$RHEL" $SECTIONS
 
   scenarios:
     name: scenarios

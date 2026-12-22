@@ -90,7 +90,7 @@ func (m *machine) leaveProxy(ctx context.Context, p *Plan) error {
 		return err
 	}
 	p.Stops = &stopped
-	p.Config.Parked = &server.Parked{Proxy: stopped, Domain: p.old.Domain, Listen: p.old.Listen, Sources: p.old.Proxies, Entry: running.Entry, Route: *p.old.Route}
+	p.Config.Parked = &server.Parked{Proxy: stopped, Domain: p.old.Domain, Listen: p.old.Listen, Sources: p.old.Proxies, Entry: running.Entry, Route: *p.old.Route, Confined: m.proxies.Confined(running)}
 	m.proxies.Leaving = append(m.proxies.Leaving, string(stopped.Kind))
 	if stopped.Container != "" {
 		m.proxies.Leaving = append(m.proxies.Leaving, "docker-proxy")
@@ -130,6 +130,9 @@ func (m machine) chooseParked(ctx context.Context, p *Plan) error {
 // Preview shows every change to a person.
 func (p Plan) Preview() string {
 	var parts []string
+	if p.Revokes {
+		parts = append(parts, "Turns off the SELinux switch that qrelay turned on: "+proxy.ConnectCommand(false))
+	}
 	if p.Import != nil {
 		parts = append(parts, fmt.Sprintf("Goes on with the server %q as exported on %s, with its key, members, groups and rights.",
 			p.Import.Relay, p.Import.Created.Local().Format("2006-01-02 15:04")))
@@ -148,6 +151,10 @@ func (p Plan) Preview() string {
 	default:
 		parts = append(parts, p.Route.Preview())
 	}
+	if p.Allows {
+		parts = append(parts, fmt.Sprintf("SELinux keeps %s from reaching the relay. Allows it for good, for every web server of this machine: %s",
+			p.Way(), proxy.ConnectCommand(true)))
+	}
 	return strings.Join(parts, "\n\n")
 }
 
@@ -162,11 +169,23 @@ func (p Plan) Way() string {
 	return p.Route.Proxy.String()
 }
 
+// kind is the proxy that serves the relay after the plan.
+func (p Plan) kind() proxy.Kind {
+	if p.Starts != nil {
+		return p.Starts.Kind
+	}
+	return p.Route.Proxy.Kind
+}
+
 // enter makes the way to the relay that the plan names, after whoever had port 443 gave it up.
 func (m machine) enter(ctx context.Context, p Plan, done *proxy.Steps) (Plan, error) {
 	if p.Config.Direct {
 		p.entry = directEntry
-		return p, nil
+		return m.revoke(ctx, p, done)
+	}
+	p, err := m.allow(ctx, p, done)
+	if err != nil {
+		return Plan{}, err
 	}
 	if p.Starts != nil {
 		// One that fails to start is enabled and would try again.
@@ -178,7 +197,6 @@ func (m machine) enter(ctx context.Context, p Plan, done *proxy.Steps) (Plan, er
 		return p, nil
 	}
 	if p.Route.Install != nil {
-		var err error
 		if p, err = m.bringProxy(ctx, p, done); err != nil {
 			return Plan{}, err
 		}
