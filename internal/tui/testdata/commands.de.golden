@@ -1,18 +1,18 @@
 Qatlas R╔═ Befehle ════════════════════════════════════════════════════╗  v0.1.0
   [▢ Cli║ : Befehl suchen oder ausführen…                              ║        
 > (Statu║                                                              ║        
-────────║ > go client          Öffnet Client                          ▐║────────
-        ║   go client status   Öffnet Client › Status                 ▐║        
-  Hier s║   go client shares   Öffnet Client › Freigaben              ▐║st.     
-        ║   go client rights   Öffnet Client › Rechte                 ▐║        
-  System║   go client ports    Öffnet Client › Ports                  ▐║        
-  Du dar║   go client updates  Öffnet Client › Updates                ▐║        
-        ║   go settings        Öffnet Einstellungen                   ▕║        
-        ║   do join relay      Macht diesen Rechner mit einer Einla… j▕║        
-        ║   do leave relay     Nimmt diesen Rechner oder alle deine… L▕║        
-        ║   do check machine   Vergleicht den Code eines neuen Rech… N▕║        
-        ║   do check service   Prüft einmal, ob der markierte Diens… t▕║        
-        ║   do start client    Startet deinen Client jetzt und bei … s▕║        
+────────║ > go client           Öffnet Client                         ▐║────────
+        ║   go client status    Öffnet Client › Status                ▐║        
+  Hier s║   go client shares    Öffnet Client › Freigaben             ▐║st.     
+        ║   go client rights    Öffnet Client › Rechte                ▐║        
+  System║   go client requests  Öffnet Client › Anfragen              ▐║        
+  Du dar║   go client ports     Öffnet Client › Ports                 ▐║        
+        ║   go client updates   Öffnet Client › Updates               ▕║        
+        ║   go settings         Öffnet Einstellungen                  ▕║        
+        ║   do join relay       Macht diesen Rechner mit einer Einl… j▕║        
+        ║   do leave relay      Nimmt diesen Rechner oder alle dein… L▕║        
+        ║   do check machine    Vergleicht den Code eines neuen Rec… N▕║        
+        ║   do check service    Prüft einmal, ob der markierte Dien… t▕║        
         ║                                                              ║        
         ║ enter Öffnen oder bestätigen  esc Zurück                     ║        
         ╚══════════════════════════════════════════════════════════════╝        

@@ -69,7 +69,8 @@ const dialogPage = "dialog"
 // actionPages are the pages an action acts on; one that is not listed acts on every page. Two actions may share a key
 // where no page has both.
 func actionPages() map[kit.ActionID][]string {
-	lists := []string{string(pageShares), string(pageMembers), string(pageInvites), string(pageGroups), string(pageRights), string(pagePorts)}
+	lists := []string{string(pageShares), string(pageMembers), string(pageInvites), string(pageGroups), string(pageRights), string(pagePorts),
+		string(pageRequests)}
 	role := []string{string(startPage), string(pageStatus), string(pageOperation)}
 	updates := []string{string(pageClientUpdates), string(pageServerUpdates)}
 	return map[kit.ActionID][]string{

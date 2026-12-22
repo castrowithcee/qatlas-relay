@@ -1,18 +1,18 @@
 Qatlas R╔═ Commands ═══════════════════════════════════════════════════╗  v0.1.0
   [▢ Cli║ : search or run a command…                                   ║        
 > (Statu║                                                              ║        
-────────║ > go client          Opens Client                           ▐║────────
-        ║   go client status   Opens Client › Status                  ▐║        
-  Here y║   go client shares   Opens Client › Shared services         ▐║        
-        ║   go client rights   Opens Client › Rights                  ▐║        
-  System║   go client ports    Opens Client › Ports                   ▐║        
-  You ma║   go client updates  Opens Client › Updates                 ▐║        
-        ║   go settings        Opens Settings                         ▕║        
-        ║   do join relay      Makes this machine a client of a rel… j▕║        
-        ║   do leave relay     Takes this machine or all of yours o… L▕║        
-        ║   do check machine   Compares the code of a new machine, … N▕║        
-        ║   do check service   Checks once whether the marked servi… t▕║        
-        ║   do start client    Starts your client now and at every … s▕║        
+────────║ > go client           Opens Client                          ▐║────────
+        ║   go client status    Opens Client › Status                 ▐║        
+  Here y║   go client shares    Opens Client › Shared services        ▐║        
+        ║   go client rights    Opens Client › Rights                 ▐║        
+  System║   go client requests  Opens Client › Requests               ▐║        
+  You ma║   go client ports     Opens Client › Ports                  ▐║        
+        ║   go client updates   Opens Client › Updates                ▕║        
+        ║   go settings         Opens Settings                        ▕║        
+        ║   do join relay       Makes this machine a client of a re… j▕║        
+        ║   do leave relay      Takes this machine or all of yours … L▕║        
+        ║   do check machine    Compares the code of a new machine,… N▕║        
+        ║   do check service    Checks once whether the marked serv… t▕║        
         ║                                                              ║        
         ║ enter open or confirm  esc back                              ║        
         ╚══════════════════════════════════════════════════════════════╝        

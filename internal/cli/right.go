@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"time"
@@ -32,7 +33,8 @@ reach on others.
 
 A right is for one person and one service, and for this direction only. You give
 it on the machine that shares the service. It holds at once. You can take it
-back, and so can the operator of the relay, who cannot give one.
+back, and so can the operator of the relay, who cannot give one. To ask somebody
+for a right, see "qrelay request --help".
 
 Every person has a security code. If both of you compare it over another
 channel, such as a call, you can be sure whom you deal with. Until then the list
@@ -161,22 +163,27 @@ right. A machine that its person has not confirmed yet never uses a right.`,
 			if err != nil {
 				return failure(err)
 			}
-			if program.Format() != output.FormatTable {
-				row := rightRow(right, "given", false)
-				var fields []output.Field
-				for _, name := range []string{"id", "service", "person", "person_code", "compared", "machine", "machine_code", "suspicious"} {
-					fields = append(fields, output.Field{Name: name, Value: row[name]})
-				}
-				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: fields})
-			}
-			_, err = fmt.Fprint(c.OutOrStdout(), givenText(right))
-			return err
+			return writeGivenRight(c.OutOrStdout(), program.Format(), right)
 		},
 	}
 	cmd.Flags().StringVar(&r.Machine, "machine", "", "Only for this machine of the person, by name or security code")
 	cmd.Flags().BoolVar(&contactMachine, "contact-machine", false, "Only for the machine that showed the contact text")
 	cmd.MarkFlagsMutuallyExclusive("machine", "contact-machine")
 	return cmd
+}
+
+// writeGivenRight tells about a right that was just given.
+func writeGivenRight(w io.Writer, format output.Format, right client.Right) error {
+	if format != output.FormatTable {
+		row := rightRow(right, "given", false)
+		var fields []output.Field
+		for _, name := range []string{"id", "service", "person", "person_code", "compared", "machine", "machine_code", "suspicious"} {
+			fields = append(fields, output.Field{Name: name, Value: row[name]})
+		}
+		return output.Encode(w, format, output.Object{Fields: fields})
+	}
+	_, err := fmt.Fprint(w, givenText(right))
+	return err
 }
 
 func givenText(r client.Right) string {

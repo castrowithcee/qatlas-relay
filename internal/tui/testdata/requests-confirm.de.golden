@@ -1,0 +1,24 @@
+Qatlas Relay                                            ● Anfrage wartet  v0.1.0
+  [▢ Client]  ✲ Einstellungen                                                   
+   Status   Freigaben   Rechte  (Anfragen)  Ports   Updates                     
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Anfrage bestätigen ═════════════════════════════════════════╗        
+  Frage ║ ⚠ Bob den Dienst ssh öffnen?                                 ║agt.    
+        ║                                                              ║        
+    ANFR║ Das Recht gilt für alle Rechner der Person und sofort.       ║        
+    ────║ Angefragt von: Bob                                           ║──────  
+  > frag║ Recht für: Bob, nicht verglichen                             ║ long…  
+    gest║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
+    gest║ Dienst: ssh auf 127.0.0.1:22                                 ║        
+        ║ Auf diesem Rechner: tower                                    ║        
+        ║   AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                              ║        
+        ║ Gewünscht: „a very long wish for a service that goes on and  ║        
+        ║ on and on“                                                   ║        
+        ║ Grund: „to look at it“                                       ║        
+        ║                                                              ║        
+        ║ [ y Recht geben ]  [ esc/enter Abbrechen ]                   ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+[ n Anfragen ] [ enter Beantworten ] [ d Ablehnen ] [ R Neu laden ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

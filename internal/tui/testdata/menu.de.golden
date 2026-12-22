@@ -1,15 +1,15 @@
 Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Einstellungen                                                   
-> (Status)  Freigaben   Rechte   Ports   Updates                                
+> (Status)  Freigaben   Rechte   Anfragen   Ports   Updates                     
 ────────────────────────────────────────────────────────────────────────────────
-                                                                                
-  Hier s╔═ Alle Bereiche ══════════════════════════════════════════════╗st.     
-        ║       ZIEL                                                   ║        
-  System║       ───────────                                            ║        
-  Du dar║   ▾ Client                                                   ║        
-        ║ >     Status                                                 ║        
+        ╔═ Alle Bereiche ══════════════════════════════════════════════╗        
+  Hier s║       ZIEL                                                   ║st.     
+        ║       ───────────                                            ║        
+  System║   ▾ Client                                                   ║        
+  Du dar║ >     Status                                                 ║        
         ║       Freigaben                                              ║        
         ║       Rechte                                                 ║        
+        ║       Anfragen                                               ║        
         ║       Ports                                                  ║        
         ║       Updates                                                ║        
         ║     Einstellungen                                            ║        

@@ -1,0 +1,24 @@
+Qatlas Relay                                      ● access request waits  v0.1.0
+  [▢ Client]  ✲ Settings                                                        
+   Status   Shared services   Rights  (Requests)  Ports   Updates               
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  Ask others for access to a service, and answer who asks you.                  
+                                                                                
+    REQUEST    PERSON  FOR  STATE                    EXPIRES  SERVICE           
+    ──────────────────────────────────────────────────────────────────────────  
+  > asks you   Bob     Bob  open                     03-04    a very long wis…  
+    you asked  Bob     Ada  new under a known name!  03-04    ssh               
+    you asked  Bob     Ada  declined                          files             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+[ n ask ] [ enter answer ] [ d decline ] [ R reload ] [ m menu ] [ : commands ] 
+[ k actions ] [ ? help ] [ q quit ]                                             

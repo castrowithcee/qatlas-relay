@@ -43,7 +43,8 @@ version of this machine, and "soon" when a coming release of the server will.
 The columns person and code name the member this machine belongs to and its
 security code. The column unconfirmed says that this machine waits until the
 person confirms it on another one, and waiting_machines counts those that wait
-for your confirmation, see "qrelay help machine".
+for your confirmation, see "qrelay help machine". The column waiting_requests
+counts the requests for access that wait for your answer, see "qrelay request".
 
 It also tells about an update that is available: in JSON in the columns update,
 auto_update, update_waiting_since, while streams run through this machine, and
@@ -69,7 +70,7 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 			list := output.Collection{Columns: []string{"role", "mode", "service", "start", "manage", "format", "database", "error"}}
 			if program.Format() != output.FormatTable {
 				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
-					"person", "code", "unconfirmed", "waiting_machines",
+					"person", "code", "unconfirmed", "waiting_machines", "waiting_requests",
 					"update_needed", "update", "auto_update", "update_waiting_since", "update_problem",
 					"domain", "port_443", "proxy", "listen")
 			}
@@ -149,6 +150,7 @@ func addConnection(row output.Row, s *client.Status) {
 	}
 	if s.Person != "" {
 		row["person"], row["code"], row["unconfirmed"], row["waiting_machines"] = s.Person, s.Code, s.Unconfirmed, int64(waitingMachines(s))
+		row["waiting_requests"] = int64(s.WaitingRequests)
 	}
 	if s.Problem != nil {
 		row["problem"] = string(s.Problem.Reason)
@@ -156,6 +158,13 @@ func addConnection(row output.Row, s *client.Status) {
 			row["needed_release"] = s.Problem.Release
 		}
 	}
+}
+
+func waitingRequestsText(n int) string {
+	if n == 1 {
+		return "1 request for access waits for your answer. See it with: qrelay request list"
+	}
+	return fmt.Sprintf("%d requests for access wait for your answer. See them with: qrelay request list", n)
 }
 
 // waitingMachines counts the machines that wait for the confirmation of the person.
@@ -190,6 +199,9 @@ func writeConnections(w io.Writer, infos []service.RoleInfo) error {
 		}
 		if waitingMachines(s) > 0 {
 			text += "\nA machine waits for your confirmation. See it with: qrelay machine list"
+		}
+		if n := s.WaitingRequests; n > 0 {
+			text += "\n" + waitingRequestsText(n)
 		}
 		if s.Problem != nil {
 			text += "\n" + s.Problem.String()

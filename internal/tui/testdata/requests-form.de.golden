@@ -1,0 +1,24 @@
+Qatlas Relay                                            ● Anfrage wartet  v0.1.0
+  [▢ Client]  ✲ Einstellungen                                                   
+   Status   Freigaben   Rechte  (Anfragen)  Ports   Updates                     
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Anfrage bestätigen ═════════════════════════════════════════╗        
+  Frage ║          ╔═════════════════════════════════════════════════╗ ║agt.    
+        ║ > Dienst ║ Dienst wählen                                 ▾ ║ ║        
+    ANFR║          ╚═════════════════════════════════════════════════╝ ║        
+    ────║          Eine Freigabe dieses Rechners oder eine neue mit    ║──────  
+  > frag║          Name und Ziel darunter.                             ║ long…  
+    gest║          ╭─────────────────────────────────────────────────╮ ║        
+    gest║   Name   │ leer                                            │ ║        
+        ║          ╰─────────────────────────────────────────────────╯ ║        
+        ║          ╭─────────────────────────────────────────────────╮ ║        
+        ║   Ziel   │ leer                                            │ ║        
+        ║          ╰─────────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 Weiter ]  [ esc Abbrechen ]                             ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+[ n Anfragen ] [ enter Beantworten ] [ d Ablehnen ] [ R Neu laden ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

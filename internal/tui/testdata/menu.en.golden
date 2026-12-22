@@ -1,15 +1,15 @@
 Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Settings                                                        
-> (Status)  Shared services   Rights   Ports   Updates                          
+> (Status)  Shared services   Rights   Requests   Ports   Updates               
 ────────────────────────────────────────────────────────────────────────────────
-                                                                                
-  Here y╔═ All areas ══════════════════════════════════════════════════╗        
-        ║       PLACE                                                  ║        
-  System║       ───────────────                                        ║        
-  You ma║   ▾ Client                                                   ║        
-        ║ >     Status                                                 ║        
+        ╔═ All areas ══════════════════════════════════════════════════╗        
+  Here y║       PLACE                                                  ║        
+        ║       ───────────────                                        ║        
+  System║   ▾ Client                                                   ║        
+  You ma║ >     Status                                                 ║        
         ║       Shared services                                        ║        
         ║       Rights                                                 ║        
+        ║       Requests                                               ║        
         ║       Ports                                                  ║        
         ║       Updates                                                ║        
         ║     Settings                                                 ║        

@@ -1,0 +1,24 @@
+Qatlas Relay                                      ● access request waits  v0.1.0
+  [▢ Client]  ✲ Settings                                                        
+   Status   Shared services   Rights  (Requests)  Ports   Updates               
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Confirm a request ══════════════════════════════════════════╗        
+  Ask ot║           ╔════════════════════════════════════════════════╗ ║        
+        ║ > Service ║ choose a service                             ▾ ║ ║        
+    REQU║           ╚════════════════════════════════════════════════╝ ║        
+    ────║           A service that this machine shares, or a new one   ║──────  
+  > asks║           with the name and target below.                    ║g wis…  
+    you ║           ╭────────────────────────────────────────────────╮ ║        
+    you ║   Name    │ empty                                          │ ║        
+        ║           ╰────────────────────────────────────────────────╯ ║        
+        ║           ╭────────────────────────────────────────────────╮ ║        
+        ║   Target  │ empty                                          │ ║        
+        ║           ╰────────────────────────────────────────────────╯ ║        
+        ║                                                              ║        
+        ║ [ F2 continue ]  [ esc cancel ]                              ║        
+        ╚══════════════════════════════════════════════════════════════╝        
+                                                                                
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+[ n ask ] [ enter answer ] [ d decline ] [ R reload ] [ m menu ] [ : commands ] 
+[ k actions ] [ ? help ] [ q quit ]                                             
