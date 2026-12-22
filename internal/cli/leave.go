@@ -136,13 +136,18 @@ confirm another one.
 }
 
 func writeRemoved(w io.Writer, format output.Format, done server.Removed) error {
+	names := strings.Join(done.Machines, ", ")
 	if format != output.FormatTable {
+		var machines any = done.Machines
+		if format == output.FormatCompact {
+			machines = names // compact cannot hold a list
+		}
 		return output.Encode(w, format, output.Object{Fields: []output.Field{{Name: "person", Value: done.Person},
-			{Name: "person_removed", Value: done.Whole}, {Name: "machines", Value: done.Machines}}})
+			{Name: "person_removed", Value: done.Whole}, {Name: "machines", Value: machines}}})
 	}
-	text := fmt.Sprintf("The machine %s of %s is removed.", strings.Join(done.Machines, ", "), done.Person)
+	text := fmt.Sprintf("The machine %s of %s is removed.", names, done.Person)
 	if done.Whole {
-		text = fmt.Sprintf("%s is removed with: %s.", done.Person, strings.Join(done.Machines, ", "))
+		text = fmt.Sprintf("%s is removed with: %s.", done.Person, names)
 	}
 	_, err := fmt.Fprintln(w, text)
 	return err
