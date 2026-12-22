@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
 )
 
@@ -23,4 +24,11 @@ func (c *Client) Sees(id protocol.MachineID) bool {
 	defer c.mu.Unlock()
 	_, ok := c.last.machines[id]
 	return ok
+}
+
+func (c *Client) SetCheckTimeout(d time.Duration) { c.checkTimeout = d }
+
+// Probe checks without looking for a right first, so the server alone decides.
+func (c *Client) Probe(ctx context.Context, target protocol.MachineID, service string) (core.Check, error) {
+	return c.probe(ctx, "", Destination{Service: service}, target)
 }

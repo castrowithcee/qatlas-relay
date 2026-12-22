@@ -68,9 +68,9 @@ type target struct {
 func newTarget(t *testing.T) *target {
 	t.Helper()
 	a, b, closed, once := make(chan []byte), make(chan []byte), make(chan struct{}), new(sync.Once)
-	atClient := mux.New(&pipeEnd{a, b, closed, once}, mux.Config{Client: true})
+	atClient := mux.New(&pipeEnd{a, b, closed, once}, mux.Config{Client: true, Version: protocol.Supported.Max})
 	x := &target{t: t, host: &Host{Store: newStore(t), Local: newLocal(t)}, caller: newLocal(t), stopped: make(chan struct{}),
-		server: mux.New(&pipeEnd{b, a, closed, once}, mux.Config{})}
+		server: mux.New(&pipeEnd{b, a, closed, once}, mux.Config{Version: protocol.Supported.Max})}
 	x.host.Allow = func(_ context.Context, peer e2e.Peer, _ string) (bool, error) {
 		return peer.Machine == x.caller.Key.Public().Machine(), nil
 	}

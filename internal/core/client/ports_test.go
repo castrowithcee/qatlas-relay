@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"net"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -251,4 +253,34 @@ func TestClientWithoutPorts(t *testing.T) {
 	wantCode(t, err, output.CodeInvalidRequest)
 	h.seen(manager, 1)
 	wantClosed(t, p)
+}
+
+// Checking a port follows the rules of connecting to it, also for a port of another user.
+func TestCheckThroughAPort(t *testing.T) {
+	_, s := inviting(t)
+	_, bob, right := sharing(t, s)
+	h := portsOf(bob)
+	p := h.opened(manager)
+	check := func(who ports.Caller, number int) (core.Check, error) { return h.Check(t.Context(), who, number) }
+	denied := func(number int) string {
+		t.Helper()
+		_, err := check(other, number)
+		wantCode(t, err, output.CodePermission)
+		return err.Error()
+	}
+	if got, err := check(manager, p.Number); err != nil || got != reachable {
+		t.Fatalf("got %+v, err %v", got, err)
+	}
+	// The refusal names neither the service nor the machine, and a port that does not exist gets the same one.
+	number := strconv.Itoa(p.Number)
+	if got := denied(p.Number); strings.Contains(got, "echo") || strings.Contains(got, "tower") || !strings.Contains(got, number) {
+		t.Errorf("got %q", got)
+	}
+	denied(p.Number + 1)
+	bob.assign(right, "other")
+	if got, err := check(other, p.Number); err != nil || got != reachable {
+		t.Fatalf("got %+v, err %v", got, err)
+	}
+	_, err := check(manager, p.Number+1)
+	wantCode(t, err, output.CodeNotFound)
 }

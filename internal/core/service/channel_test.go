@@ -155,10 +155,14 @@ func TestUsersOnlyConnect(t *testing.T) {
 	defer cancel()
 	served := make(chan error, 1)
 	go func() { served <- control.Serve(ctx, l, h.usersHandlers(&membership{})) }()
-	for _, op := range []control.Operation{control.OpStatus, control.OpRights, control.OpAddShare, control.OpAssign, control.OpLive} {
+	for _, op := range []control.Operation{control.OpStatus, control.OpRights, control.OpAddShare, control.OpAssign, control.OpLive, control.OpCheckShares} {
 		wantCode(t, control.Call(ctx, dial, op, nil, new(any)), output.CodeInvalidRequest)
 	}
 	err = control.Connect(ctx, dial, client.Destination{Service: "ssh"}, strings.NewReader(""), io.Discard, func() error { return nil })
+	if wantCode(t, err, output.CodeInvalidRequest); err.Error() != errNoRelay.Message {
+		t.Fatal(err)
+	}
+	_, err = control.CheckService(ctx, dial, client.Destination{Service: "ssh"})
 	if wantCode(t, err, output.CodeInvalidRequest); err.Error() != errNoRelay.Message {
 		t.Fatal(err)
 	}

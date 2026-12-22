@@ -236,6 +236,10 @@ func clientHandlers(store *state.Store, m *membership) control.Handlers {
 		control.OpRevokeRight: deciding((*client.Client).Revoke),
 		control.OpCompared:    asking(m, (*client.Client).Compared),
 		control.OpConnect:     asking(m, (*client.Client).Connect),
+		control.OpCheck:       asking(m, (*client.Client).Check),
+		control.OpCheckShares: taking(func(ctx context.Context, name string) ([]shares.Health, error) {
+			return shares.Probe(ctx, store, name)
+		}),
 	}
 	addAccessHandlers(handlers, m)
 	return handlers

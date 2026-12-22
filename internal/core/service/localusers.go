@@ -38,8 +38,8 @@ func (h host) listenUsers() (net.Listener, error) {
 	return control.Listen(e)
 }
 
-// usersHandlers answer the users who do not manage the client. They connect, also over ports of their own, and nothing
-// else.
+// usersHandlers answer the users who do not manage the client. They connect and check, also over ports, and
+// nothing else.
 func (h host) usersHandlers(m *membership) control.Handlers {
 	handlers := control.Handlers{control.OpConnect: asking(m, func(c *client.Client, ctx context.Context, d client.Destination) (client.Service, error) {
 		id, err := control.Caller(ctx)
@@ -48,6 +48,13 @@ func (h host) usersHandlers(m *membership) control.Handlers {
 		}
 		return c.ConnectAs(ctx, id, d)
 	})}
+	handlers[control.OpCheck] = asking(m, func(c *client.Client, ctx context.Context, d client.Destination) (core.Check, error) {
+		id, err := control.Caller(ctx)
+		if err != nil {
+			return core.Check{}, err
+		}
+		return c.CheckAs(ctx, id, d)
+	})
 	h.handlePorts(handlers, m.ports, false)
 	return handlers
 }
