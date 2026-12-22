@@ -145,6 +145,53 @@ func TestJoinOnThisMachine(t *testing.T) {
 	}
 }
 
+// The requests of an invitation are waiting once the new person has joined.
+func TestJoinFindsWaitingRequests(t *testing.T) {
+	relay := testRelay(t)
+	ctx := t.Context()
+	bobs, err := state.OpenIn(t.TempDir(), state.RoleClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bobs.Close()
+	bob, err := client.ParseInvitation(invite(t, relay, "Bob").Invitation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Join(ctx, bobs, bob, "desk", "v0.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	r := server.Request{Person: "Ada", Requests: []server.InvitationRequest{{Service: "ssh", Reason: "Backups"}}}
+	var refused *core.Error
+	if _, err := control.Invite(ctx, relay, r); !errors.As(err, &refused) || refused.Code != output.CodeConfigMissing {
+		t.Fatalf("without the person of the operator: %v", err)
+	}
+	if err := control.SetOperator(ctx, relay, "Bob"); err != nil {
+		t.Fatal(err)
+	}
+	i, err := control.Invite(ctx, relay, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runRole(t, state.RoleClient)
+	joined, err := Join(ctx, state.ModeUser, control.JoinRequest{Invitation: i.Shell, Name: "laptop"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := WaitingRequests(ctx, state.ModeUser, joined)
+	if err != nil || len(got) != 1 || got[0].Service != "ssh" || got[0].Asker.Name != "Bob" {
+		t.Fatalf("got %+v, err %v", got, err)
+	}
+}
+
+func TestNoRequestsWhereNoneCanArrive(t *testing.T) {
+	for _, joined := range []Joined{{Idle: errors.New("stopped")}, {Joined: client.Joined{Unconfirmed: true}}} {
+		if got, err := WaitingRequests(t.Context(), state.ModeUser, joined); got != nil || err != nil {
+			t.Fatalf("got %+v, err %v", got, err)
+		}
+	}
+}
+
 func TestServerWithoutADomainInvitesNobody(t *testing.T) {
 	t.Setenv(state.RootEnv, t.TempDir())
 	store, err := state.Open(state.RoleServer, state.ModeSystem)

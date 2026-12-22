@@ -9,6 +9,12 @@ keywords: [einladen, Person, Rechner, Befehl, kopieren, zurückziehen]
 
 „Einladen“ macht die Einladung und zeigt ihren Befehl. „Abbrechen“ macht keine.
 
+# Um Zugriff bitten
+
+Eine neue Person lässt sich gleich um Zugriff bitten. **Bittet um** nennt die Dienste, durch Kommas getrennt, mit einem Grund. **Zugriff für** sagt, wer das Recht bekommt: der Betreiber oder ein anderes Mitglied. Die Anfragen öffnen sich, wenn die Person beitritt, und nichts ist offen, bis sie sie bestätigt. Der Befehl der Einladung erwähnt sie nicht.
+
+Für je Dienst einen anderen Grund oder ein anderes Mitglied nutze `qrelay invite add` mit `--ask` in der Shell.
+
 # Der Befehl
 
 Schicke der Person den Befehl für ihr System. Er installiert qrelay, wo es fehlt, und tritt bei. Kopiere ihn mit {copy} für Linux, macOS und WSL oder mit {copy.windows} für Windows.

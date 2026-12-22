@@ -60,6 +60,9 @@ func newExported(t *testing.T) *Server {
 		&protocol.AccessAsk{Access: protocol.AccessID{1}, Asked: ada.Public().Member(), For: bob.Public().Member(), Service: "web"}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.Invite(t.Context(), Request{Person: "Cleo", Requests: []InvitationRequest{{For: "Ada", Service: "ssh"}}}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := store.SQL().Exec("INSERT INTO removed (id) VALUES (x'01')"); err != nil {
 		t.Fatal(err)
 	}

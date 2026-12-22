@@ -210,7 +210,7 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		return m.handleSetup(msg)
 	case exportedMsg, openedMsg:
 		return m.handleMove(msg)
-	case joinedMsg, decidedMsg:
+	case joinedMsg, waitingMsg, decidedMsg:
 		return m.handleJoin(msg)
 	case userClientMsg:
 		return m.handleUserClient(msg)
