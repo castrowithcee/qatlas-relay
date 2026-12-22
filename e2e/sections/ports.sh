@@ -39,7 +39,8 @@ section_ports() {
 }
 
 # ports_live holds a connection to echo open: the server tells who takes part and how much passed, and nothing of it
-# afterwards. The writer gives up on its own, so a failed run leaves nothing behind.
+# afterwards. A limit of one connection turns a second one away in the meantime. The writer gives up on its own, so a
+# failed run leaves nothing behind.
 ports_live() {
 	live=$work/live
 	mkdir -p "$live"
@@ -51,12 +52,20 @@ ports_live() {
 	} | node_run client-a "$qrelay" connect echo client-b client-b >"$live/out" &
 	live_pid=$!
 	wait_for 30 "the server to show the connection" ports_live_shown
+	ports_live_limited
 	before=$(ports_live_sent)
 	: >"$live/more"
 	wait_for 30 "the amount of the connection to grow" ports_live_grew "$before"
 	: >"$live/end"
 	wait "$live_pid" || fail "the held connection failed"
 	wait_for 30 "the ended connection to leave" ports_live_gone
+}
+
+ports_live_limited() {
+	node_run server "$qrelay" member limit client-a --connections 1 || fail "the limit was not set"
+	out=$(node_run client-a "$qrelay" connect echo client-b client-b </dev/null 2>&1) && fail "a second connection gets past the limit: $out"
+	case $out in *'limit of connections'*) ;; *) fail "the refusal does not name the limit: $out" ;; esac
+	node_run server "$qrelay" member limit client-a --connections default || fail "the limit was not lifted"
 }
 
 ports_live_await() {

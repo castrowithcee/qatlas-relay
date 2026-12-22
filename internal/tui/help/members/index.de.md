@@ -11,6 +11,7 @@ Ein wartender Rechner ist mit einer Einladung für einen weiteren Rechner beiget
 - Lade mit {new} eine Person ein oder einen weiteren Rechner einer Person.
 - Entferne mit {delete} den markierten Rechner oder seine Person.
 - Lege mit {member.operator} fest, ob die Person des markierten Rechners der Betreiber ist.
+- Begrenze mit {member.limit} Tempo und Verbindungen der markierten Person, mit {member.limit.all} die aller.
 - Öffne mit {enter} die Rechte aller Mitglieder.
 - Lies die Liste mit {reload} neu ein.
 

@@ -190,7 +190,7 @@ func (m *model) handleAnswer(msg tea.Msg) tea.Cmd {
 		return m.handleUpdates(msg)
 	case sharesMsg, shareChangedMsg:
 		m.handleShares(msg)
-	case membersMsg, invitedMsg, withdrawnMsg, groupSavedMsg:
+	case membersMsg, invitedMsg, withdrawnMsg, groupSavedMsg, limitSavedMsg:
 		m.handleMembers(msg)
 	case rightsMsg, usersMsg, givenMsg, groupGivenMsg, rightChangedMsg:
 		m.handleRights(msg)
@@ -410,8 +410,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.showContact("")
 	case actMove:
 		m.openMoveForm()
-	case actOperator:
-		m.askOperator()
+	case actOperator, actLimit, actLimitAll:
+		m.personAction(action)
 	case actBack:
 		m.members.showRights = false
 	case actShowClient, actShowServer, actShowRestart:
