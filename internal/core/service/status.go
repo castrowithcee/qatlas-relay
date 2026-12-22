@@ -40,6 +40,8 @@ type RoleInfo struct {
 	Connection *client.Status
 	// Server says how a server is reached.
 	Server *server.Config
+	// History is the history of a server that runs and answers the person who asks.
+	History *server.HistoryState
 }
 
 // Start is what starts a role.
@@ -116,6 +118,7 @@ func (r *RoleInfo) answered(s control.Status) {
 	if r.Role == state.RoleClient {
 		r.Connection = &s.Connection
 	}
+	r.History = s.History
 }
 
 func (r *RoleInfo) addConfig() {

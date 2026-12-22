@@ -167,7 +167,7 @@ func (c *Client) connect(ctx context.Context) (since time.Time, err error) {
 	n.view.follows(*c.last)
 	c.conn, c.last = n, &n.view
 	c.status = Status{Phase: Connected, Address: c.status.Address, Relay: g.welcome.Relay, ServerRelease: g.welcome.Release,
-		NeededRelease: g.welcome.NeededRelease, Person: g.welcome.MemberName, Code: c.key.Public().Machine().SecurityCode()}
+		NeededRelease: g.welcome.NeededRelease, HistoryDays: g.welcome.HistoryDays, Person: g.welcome.MemberName, Code: c.key.Public().Machine().SecurityCode()}
 	n.person.show(&c.status)
 	c.mu.Unlock()
 	defer c.forget()
@@ -200,6 +200,9 @@ func (c *Client) take(n *connection, m protocol.Message) {
 		n.person.take(m)
 		n.person.show(&c.status)
 		n.view.take(m)
+		if w, ok := m.(*protocol.Welcome); ok {
+			c.status.HistoryDays = w.HistoryDays
+		}
 		close(n.told)
 		n.told = make(chan struct{})
 		n.wake()
@@ -210,7 +213,7 @@ func (c *Client) take(n *connection, m protocol.Message) {
 func (c *Client) forget() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.conn, c.status.Unconfirmed, c.status.Machines = nil, false, nil
+	c.conn, c.status.Unconfirmed, c.status.Machines, c.status.HistoryDays = nil, false, nil, 0
 }
 
 // tellNames tells the server which services this machine shares: at once, and after every change.

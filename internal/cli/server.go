@@ -32,7 +32,8 @@ their machines without seeing any content. Only Linux is supported.
 machine, use "qrelay server export" here and "qrelay server import" there.`,
 	}
 	cmd.AddCommand(newServerSetupCommand(program), newServerExportCommand(program), newServerImportCommand(program),
-		newServerConnectionsCommand(program))
+		newServerConnectionsCommand(program),
+		newServerHistoryCommand(program))
 	return cmd
 }
 

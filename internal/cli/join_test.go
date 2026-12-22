@@ -107,6 +107,7 @@ func TestInviteAndJoin(t *testing.T) {
 func testMembership(t *testing.T, says func(string, ...string)) {
 	testRights(t, says)
 	testGroups(t, says)
+	testHistory(t, says)
 	testLeave(t, says)
 }
 

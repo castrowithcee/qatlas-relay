@@ -47,12 +47,13 @@ type Server struct {
 	open     map[*peer]bool               // every connection, those that a newer one replaced included
 	flows    map[*flow]bool               // the running connections to services
 	stopping bool                         // no connection joins served any more
+	history  historian
 	served   sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
-	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}}
+	return &Server{settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{}, history: newHistorian()}
 }
 
 // Serve takes connections on l until ctx ends, and closes l. With a TLS configuration it speaks HTTPS itself,
@@ -60,6 +61,15 @@ func New(settings Settings, store *state.Store, release string) *Server {
 func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	stopHistory, err := s.keepHistory(ctx)
+	if err != nil {
+		return errors.Join(err, l.Close())
+	}
+	// Runs once the connections have ended, so that their records are written.
+	defer func() {
+		cancel()
+		stopHistory()
+	}()
 	// The upgrade to WebSocket exists only in HTTP/1.1.
 	var protocols http.Protocols
 	protocols.SetHTTP1(true)
@@ -69,7 +79,6 @@ func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) 
 		ErrorLog:    log.New(io.Discard, "", 0)}
 	defer context.AfterFunc(ctx, func() { _ = srv.Close() })()
 	go s.measure(ctx)
-	var err error
 	if config == nil {
 		err = srv.Serve(l)
 	} else {

@@ -118,9 +118,15 @@ func serverHandlers(store *state.Store, s *server.Server) control.Handlers {
 	return control.Handlers{
 		control.OpStatus: func(ctx context.Context, _ json.RawMessage) (any, error) {
 			format, err := store.Format(ctx)
-			return control.Status{Format: format}, err
+			history := s.HistoryState()
+			return control.Status{Format: format, History: &history}, err
 		},
-		control.OpExport:      taking(s.Export),
+		control.OpExport:     taking(s.Export),
+		control.OpHistory:    taking(s.History),
+		control.OpSetHistory: taking(s.SetHistory),
+		control.OpDeleteHistory: func(ctx context.Context, _ json.RawMessage) (any, error) {
+			return s.DeleteHistory(ctx)
+		},
 		control.OpLive:        func(context.Context, json.RawMessage) (any, error) { return s.Live(), nil },
 		control.OpMembers:     func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Members(ctx) },
 		control.OpInvitations: func(ctx context.Context, _ json.RawMessage) (any, error) { return s.Invitations(ctx) },

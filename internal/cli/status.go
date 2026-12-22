@@ -48,6 +48,13 @@ It also tells about an update that is available: in JSON in the columns update,
 auto_update, update_waiting_since, while streams run through this machine, and
 update_problem. "qrelay update auto" switches the automatic updates.
 
+While the server of a relay keeps a history of connections, the client says so:
+who connected which machine to which service, when and how much data, kept for
+the number of days named. In JSON this is in the columns history and
+history_days. It is the word of the server, which a member cannot check, and it
+is known while the client is connected. For a server these columns say whether
+its history is on, and history_problem why it is incomplete.
+
 For a server it tells how the clients reach it, in JSON in the columns domain,
 port_443, proxy and listen. port_443 is relay or proxy.`
 
@@ -69,6 +76,7 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 			if program.Format() != output.FormatTable {
 				list.Columns = append(list.Columns, "connection", "relay", "problem", "needed_release",
 					"person", "code", "unconfirmed", "waiting_machines",
+					"history", "history_days", "history_problem",
 					"update_needed", "update", "auto_update", "update_waiting_since", "update_problem",
 					"domain", "port_443", "proxy", "listen")
 			}
@@ -77,6 +85,7 @@ func newStatusCommand(program *cobracli.Program) *cobra.Command {
 				if program.Format() != output.FormatTable {
 					addConnection(row, i.Connection)
 					addServer(row, i.Server)
+					addHistory(row, i)
 					if err := addUpdates(row, i); err != nil {
 						return err
 					}
@@ -190,6 +199,10 @@ func writeConnections(w io.Writer, infos []service.RoleInfo) error {
 		if waitingMachines(s) > 0 {
 			text += "\nA machine waits for your confirmation. See it with: qrelay machine list"
 		}
+		if s.HistoryDays > 0 {
+			text += "\nThe server keeps a history of connections: who connected to which service, when and how much data.\n" +
+				"It keeps each entry for " + days(int(s.HistoryDays)) + "."
+		}
 		if s.Problem != nil {
 			text += "\n" + s.Problem.String()
 		}
@@ -219,6 +232,36 @@ func addServer(row output.Row, s *server.Config) {
 	}
 }
 
+func addHistory(row output.Row, i service.RoleInfo) {
+	if s := i.Connection; s != nil && s.Phase == client.Connected {
+		row["history"] = s.HistoryDays > 0
+		if s.HistoryDays > 0 {
+			row["history_days"] = int64(s.HistoryDays)
+		}
+	}
+	if h := i.History; h != nil {
+		row["history"], row["history_days"] = h.Enabled, int64(h.Days)
+		if h.Problem != "" {
+			row["history_problem"] = h.Problem
+		}
+	}
+}
+
+// historyNote is what a person reads about the history of a server, or empty.
+func historyNote(h *server.HistoryState) string {
+	if h == nil {
+		return ""
+	}
+	var text string
+	if h.Enabled {
+		text = "\nThe server keeps a history of connections for " + days(h.Days) + "."
+	}
+	if h.Problem != "" {
+		text += "\nThe history is incomplete: " + h.Problem
+	}
+	return text
+}
+
 // writeServers tells a person how each server is reached.
 func writeServers(w io.Writer, infos []service.RoleInfo) error {
 	for _, i := range infos {
@@ -231,6 +274,7 @@ func writeServers(w io.Writer, infos []service.RoleInfo) error {
 		} else if s.Domain != "" && s.Route != nil {
 			text = fmt.Sprintf("Clients reach the server at https://%s through %s. It listens on %s.", s.Domain, s.Route.Kind, s.Listen)
 		}
+		text += historyNote(i.History)
 		if _, err := fmt.Fprintf(w, "\n%s\n", text); err != nil {
 			return err
 		}

@@ -25,7 +25,7 @@ type Party struct {
 	MachineCode string             `json:"machine_code"`
 }
 
-// Live is what runs through the server now. Nothing of it is stored.
+// Live is what runs through the server now.
 type Live struct {
 	Machines    []ConnectedMachine `json:"machines"`
 	Connections []Connection       `json:"connections"`
@@ -57,6 +57,7 @@ type flow struct {
 	since        time.Time
 	count        mux.Count
 	older, newer mark // the last two notes of how far it got
+	recorded     mark // where the history of it starts; zero while it is not recorded
 }
 
 type mark struct {
@@ -76,10 +77,12 @@ func (s *Server) track(f *flow) func() {
 	f.since = time.Now()
 	f.older, f.newer = mark{at: f.since}, mark{at: f.since}
 	s.flows[f] = true
+	s.begun(f)
 	return func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		delete(s.flows, f)
+		s.ended(f)
 	}
 }
 
