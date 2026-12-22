@@ -17,6 +17,10 @@ import (
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 )
 
+// powerfulTarget is what the fake takes for a socket that gives practically root. It is a port, because a Unix socket is
+// no target under Windows.
+const powerfulTarget = "2375"
+
 // fakeRequester is a client that keeps what it was asked for.
 type fakeRequester struct {
 	data      requestsData
@@ -44,7 +48,7 @@ func (f *fakeRequester) Confirm(_ context.Context, _ state.Mode, r client.Confir
 
 func (f *fakeRequester) ConfirmSharing(_ context.Context, _ state.Mode, r client.ConfirmRequest, s shares.Share) error {
 	f.confirmed, f.shared = append(f.confirmed, r), append(f.shared, s)
-	if !s.Confirmed && s.Target == "/var/run/docker.sock" {
+	if !s.Confirmed && s.Target == powerfulTarget {
 		return &core.Error{Message: "powerful", Reason: string(shares.Powerful)}
 	}
 	return f.refuse
@@ -166,8 +170,8 @@ func TestConfirmSharingAPowerfulSocket(t *testing.T) {
 	src.data.services = src.data.services[:1]
 	typed(m, tea.KeyEscape)
 	settle(m, press(m, "R"))
-	typed(m, tea.KeyEnter, tea.KeyRight, tea.KeyRight, tea.KeyTab, tea.KeyTab, "/var/run/docker.sock", tea.KeyF2)
-	wantScreen(t, m, "Service: web, shared now", "/var/run/docker.sock")
+	typed(m, tea.KeyEnter, tea.KeyRight, tea.KeyRight, tea.KeyTab, tea.KeyTab, powerfulTarget, tea.KeyF2)
+	wantScreen(t, m, "Service: web, shared now", powerfulTarget)
 	settle(m, press(m, "y"))
 	if m.requests.powerful == nil || src.shared[0].Confirmed {
 		t.Fatalf("no question of its own: %+v", src.shared)
@@ -179,7 +183,7 @@ func TestConfirmSharingAPowerfulSocket(t *testing.T) {
 	typed(m, tea.KeyF2)
 	settle(m, press(m, "y"))
 	settle(m, press(m, "y"))
-	want := shares.Share{Name: "web", Target: "/var/run/docker.sock", Confirmed: true}
+	want := shares.Share{Name: "web", Target: powerfulTarget, Confirmed: true}
 	if len(src.shared) != 3 || src.shared[2] != want || src.confirmed[2].Service != "web" || m.requests.answer != nil {
 		t.Fatalf("got %+v", src.shared)
 	}
