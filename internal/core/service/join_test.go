@@ -34,7 +34,12 @@ func userHome(t *testing.T) {
 // runRole runs a role for the signed-in user until the returned function is called.
 func runRole(t *testing.T, role state.Role) (stop func()) {
 	t.Helper()
-	ctx, cancel := context.WithCancel(context.Background())
+	return runRoleIn(context.Background(), t, role)
+}
+
+func runRoleIn(ctx context.Context, t *testing.T, role state.Role) (stop func()) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
 	go func() { done <- Run(ctx, role, state.ModeUser) }()
 	stop = func() {
@@ -68,12 +73,13 @@ func testRelayHere(t *testing.T) control.Dialer {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = l.Close() })
 	config := server.DefaultConfig()
 	config.Listen = l.Addr().String()
-	if err := errors.Join(l.Close(), server.SaveConfig(state.ModeUser, config)); err != nil {
+	if err := server.SaveConfig(state.ModeUser, config); err != nil {
 		t.Fatal(err)
 	}
-	runRole(t, state.RoleServer)
+	runRoleIn(WithListener(context.Background(), l), t, state.RoleServer)
 	return DialServer(state.ModeUser)
 }
 

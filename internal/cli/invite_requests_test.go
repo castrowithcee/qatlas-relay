@@ -1,29 +1,17 @@
 package cli
 
 import (
-	"errors"
-	"net"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 	"github.com/castrowithcee/qatlas-relay/internal/core/state"
 	"github.com/castrowithcee/qatlas-relay/internal/testwait"
 )
 
 func TestInviteWithRequests(t *testing.T) {
 	userHome(t)
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	config := server.DefaultConfig()
-	config.Listen = l.Addr().String()
-	if err := errors.Join(l.Close(), server.SaveConfig(state.ModeUser, config)); err != nil {
-		t.Fatal(err)
-	}
-	runRole(t, state.RoleServer)
+	runRelay(t)
 	says := func(want string, args ...string) {
 		t.Helper()
 		if _, out, errOut := run(t, args...); !strings.Contains(out+errOut, want) {

@@ -21,7 +21,28 @@ import (
 // runRole runs a role for the signed-in user until the test ends.
 func runRole(t *testing.T, role state.Role) {
 	t.Helper()
-	ctx, cancel := context.WithCancel(context.Background())
+	runRoleIn(context.Background(), t, role)
+}
+
+// runRelay runs a server on a free port of loopback for the signed-in user until the test ends.
+func runRelay(t *testing.T) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	config := server.DefaultConfig()
+	config.Listen = l.Addr().String()
+	if err := server.SaveConfig(state.ModeUser, config); err != nil {
+		t.Fatal(err)
+	}
+	runRoleIn(service.WithListener(context.Background(), l), t, state.RoleServer)
+}
+
+func runRoleIn(ctx context.Context, t *testing.T, role state.Role) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
 	go func() { done <- service.Run(ctx, role, state.ModeUser) }()
 	t.Cleanup(func() {
@@ -44,16 +65,7 @@ func object(t *testing.T, args ...string) map[string]any {
 
 func TestInviteAndJoin(t *testing.T) {
 	userHome(t)
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	config := server.DefaultConfig()
-	config.Listen = l.Addr().String()
-	if err := errors.Join(l.Close(), server.SaveConfig(state.ModeUser, config)); err != nil {
-		t.Fatal(err)
-	}
-	runRole(t, state.RoleServer)
+	runRelay(t)
 	says := func(want string, args ...string) {
 		t.Helper()
 		if _, out, errOut := run(t, args...); !strings.Contains(out+errOut, want) {
