@@ -44,7 +44,7 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	}
 	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
-	m.live.src, m.requests.src = someLive(), someRequests()
+	m.live.src, m.live.history.src, m.requests.src = someLive(), someHistory(true), someRequests()
 	m.now = func() time.Time { return time.Date(2026, 5, 4, 10, 20, 30, 0, time.Local) }
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
@@ -135,6 +135,9 @@ func (w openWindow) start(t testing.TB, env tuitest.Env) *tuitest.Program {
 		m := p.Model().(*model)
 		m.infos[0].Mode = state.ModeSystem // only a service of the system has local users
 	}
+	if w.id == winHistoryOn {
+		p.Model().(*model).live.history.src = someHistory(false)
+	}
 	p.Press(w.keys...)
 	if w.id == winShareConfirm { // the client's refusal asks, and a form cannot be saved on the smallest screen
 		p.Send(shareChangedMsg{shares.Share{Name: "docker", Target: "/var/run/docker.sock"},
@@ -174,6 +177,9 @@ func openWindows() []openWindow {
 		{winOperator, server, pageMembers, []string{"o"}},
 		{winLimit, server, pageMembers, []string{"l"}}, {winLimitAll, server, pageMembers, []string{"L"}},
 		{winGroup, server, pageGroups, []string{"n"}}, {winGroupRemove, server, pageGroups, []string{"d"}},
+		{winHistoryOn, server, pageConnections, []string{"h", "w"}}, {winHistoryDelete, server, pageConnections, []string{"h", "d"}},
+		{winHistoryKeep, server, pageConnections, []string{"h", "K"}}, {winHistoryFilter, server, pageConnections, []string{"h", "f"}},
+		{winHistoryShorten, server, pageConnections, []string{"h", "K", "backspace", "backspace", "7", "f2"}},
 	}
 }
 

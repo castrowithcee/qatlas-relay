@@ -107,6 +107,7 @@ func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
 		return nil, err
 	}
 	welcome := p.welcome
+	welcome.HistoryDays = s.announcedHistory()
 	out := []news{{subject{kind: theRelay}, &welcome}}
 	if self := own.machine(p.id); self == nil || !self.confirmed {
 		return out, nil

@@ -24,6 +24,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-relay/internal/core"
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
+	"github.com/castrowithcee/qatlas-relay/internal/core/server"
 )
 
 const (
@@ -66,6 +67,8 @@ type Status struct {
 	Format int `json:"format"`
 	// Connection is what a client does about its connection to the relay.
 	Connection client.Status `json:"connection"`
+	// History is the history of a server, and nil for a client.
+	History *server.HistoryState `json:"history,omitempty"`
 }
 
 type request struct {

@@ -30,7 +30,11 @@ func (m *model) connectionText(s client.Status) string {
 	text := m.text.Lookup(textConnectionUnset)
 	switch s.Phase {
 	case client.Connected:
-		return m.text.Lookup(textConnectionConnected, s.Relay) + "\n" + m.text.Lookup(textConnectionAddress, s.Address) + m.personText(s)
+		text = m.text.Lookup(textConnectionConnected, s.Relay) + "\n" + m.text.Lookup(textConnectionAddress, s.Address) + m.personText(s)
+		if s.HistoryDays > 0 {
+			text += "\n\n" + m.daysText(textMemberHistory, textMemberHistoryDay, int(s.HistoryDays))
+		}
+		return text
 	case client.Connecting:
 		text = m.text.Lookup(textConnectionConnecting, s.Address)
 	case client.Waiting, client.Removed:

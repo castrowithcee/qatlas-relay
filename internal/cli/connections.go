@@ -22,7 +22,8 @@ func newServerConnectionsCommand(program *cobracli.Program) *cobra.Command {
 connections to services run through it now: from whom to whom, since when, and
 how much data each direction carried. "sent" goes to the service and "received"
 comes from it. The server counts the encrypted bytes and sees nothing of what
-they say. Nothing of this is stored.
+they say. Past connections are stored only while the history is on, see
+"qrelay server history".
 
 In JSON and the other formats for programs each row is a machine or a
 connection, told apart by the column type. A connection starts at person and

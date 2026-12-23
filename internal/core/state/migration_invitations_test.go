@@ -1,12 +1,16 @@
 package state
 
-import "testing"
+import (
+	"maps"
+	"testing"
+	"testing/fstest"
+)
 
 func TestInvitationsFromBeforeTheirRequestsStay(t *testing.T) {
 	useRoot(t)
 	dir := t.TempDir()
 	before := roleMigrations(t, RoleServer)
-	delete(before, "0010_invitation_requests.sql")
+	maps.DeleteFunc(before, func(name string, _ *fstest.MapFile) bool { return name >= "0010_invitation_requests.sql" })
 	s, err := open(dir, RoleServer, before)
 	if err != nil {
 		t.Fatal(err)

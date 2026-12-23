@@ -34,7 +34,8 @@ type Server struct {
 	KeepFrom protocol.Version
 	// Local allows invitations to a server that has no domain and that only this machine reaches.
 	Local bool
-	// Now is the clock of the access requests, of the brake and of the speed limits; only tests replace it, before Serve.
+	// Now is the clock of the access requests, the brake, the speed limits and the history; only tests replace it,
+	// before Serve.
 	Now func() time.Time
 	// Gate counts the streams that run through the server, if it is not nil.
 	Gate mux.Gate
@@ -54,13 +55,14 @@ type Server struct {
 	flows    map[*flow]bool               // the running connections to services
 	meters   map[protocol.MemberID]*meter // of the persons who have one
 	stopping bool                         // no connection joins served any more
+	history  historian
 	served   sync.WaitGroup
 }
 
 // New returns the server whose admitted machines are in store. release is the version of this program.
 func New(settings Settings, store *state.Store, release string) *Server {
 	s := &Server{Now: time.Now, settings: settings, store: store, release: release, brake: newBrake(), peers: map[protocol.MachineID]*peer{}, open: map[*peer]bool{}, flows: map[*flow]bool{},
-		meters: map[protocol.MemberID]*meter{}, after: time.After}
+		meters: map[protocol.MemberID]*meter{}, after: time.After, history: newHistorian()}
 	s.brake.now = func() time.Time { return s.Now() }
 	return s
 }
@@ -70,6 +72,15 @@ func New(settings Settings, store *state.Store, release string) *Server {
 func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	stopHistory, err := s.keepHistory(ctx)
+	if err != nil {
+		return errors.Join(err, l.Close())
+	}
+	// Runs once the connections have ended, so that their records are written.
+	defer func() {
+		cancel()
+		stopHistory()
+	}()
 	// The upgrade to WebSocket exists only in HTTP/1.1.
 	var protocols http.Protocols
 	protocols.SetHTTP1(true)
@@ -80,7 +91,6 @@ func (s *Server) Serve(ctx context.Context, l net.Listener, config *tls.Config) 
 	defer context.AfterFunc(ctx, func() { _ = srv.Close() })()
 	s.served.Go(func() { s.sweepAccess(ctx) })
 	go s.measure(ctx)
-	var err error
 	if config == nil {
 		err = srv.Serve(l)
 	} else {

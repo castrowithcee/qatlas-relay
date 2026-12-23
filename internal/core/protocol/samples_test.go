@@ -75,6 +75,8 @@ func samples(t testing.TB) map[string]Message {
 			MemberName: "Anna", MachineName: "laptop", MaxStreams: 256, OperatorMember: second.Public().Member()},
 		"welcome-needed": &Welcome{Relay: "Example relay", Operator: "Anna", Release: "0.3.0", Member: first.Public().Member(),
 			MemberName: "Anna", MachineName: "laptop", MaxStreams: 256, NeededRelease: "0.2.0"},
+		"welcome-history": &Welcome{Relay: "Example relay", Operator: "Anna", Release: "0.3.0", Member: first.Public().Member(),
+			MemberName: "Anna", MachineName: "laptop", MaxStreams: 256, HistoryDays: 30},
 		"join":         &Join{Request: 1, Secret: filled(10), MachineName: "laptop"},
 		"joined":       &Joined{Request: 1, Member: first.Public().Member(), Waiting: true},
 		"synced":       &Synced{},

@@ -12,6 +12,7 @@ ssh: relay
 ports: relay
 shares-release: ports
 release-mix: ports
+history-release: ports
 leave: shares
 join: harness
 move: connect
@@ -24,6 +25,7 @@ update-service: update
 auto-update: update
 user-client:
 switch:
+history: harness
 install:
 '
 
