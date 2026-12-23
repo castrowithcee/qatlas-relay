@@ -21,7 +21,7 @@ section_switch() {
 		chmod +x "$d/no-rights/sudo"
 		out=$(account_run env "PATH=$d/no-rights:$PATH" "$own" service switch system --yes 2>&1) && fail "a switch without administrator rights succeeded"
 		case $out in *"administrator rights"*) ;; *) fail "the refused switch said: $out" ;; esac
-		wait_for 30 "the client to go on after the refused switch" user_client_is '"service":"running","start":"sign-in"' '"connection":"connected"'
+		wait_for 30 "the client to go on after the refused switch" user_client_is '"service":"running","start":"'"$user_start"'"' '"connection":"connected"'
 		[ ! -e "$system_qrelay" ] || fail "the refused switch changed the system"
 	fi
 
@@ -40,7 +40,7 @@ section_switch() {
 	fi
 
 	account_run "$own" service switch user --yes || fail "the service did not become the client of the user"
-	wait_for 30 "the client of the user to connect" user_client_is '"service":"running","start":"sign-in"' '"connection":"connected"' '"person":"Ada"'
+	wait_for 30 "the client of the user to connect" user_client_is '"service":"running","start":"'"$user_start"'"' '"connection":"connected"' '"person":"Ada"'
 	if admin test -e "$(system_state qrelay)/state.db"; then fail "the key stayed with the removed service"; fi
 	case $user_client in *'"mode":"system"'*) fail "the service is still there: $user_client" ;; esac
 	if updater_exists; then fail "the job for updates is left"; fi

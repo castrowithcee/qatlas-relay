@@ -63,8 +63,14 @@ type model struct {
 	mode          modeSwitch
 	leave         leaving
 	settings      settingsPage
-	message       *kit.Message
-	mouse         *kit.MouseMap
+	// toast is what just happened; ticking says that a redraw of it is on its way.
+	toast   kit.Toast
+	ticking bool
+	// clock is the time toasts are measured against; it is not now, which tests keep still.
+	clock func() time.Time
+	mouse *kit.MouseMap
+	// clicks lasts over the drawn frames, so that a double click is told from two single ones.
+	clicks kit.Clicks
 	// now is the clock of the times that the pages show.
 	now  func() time.Time
 	view string
@@ -88,7 +94,8 @@ func newModel(dir string, infos []service.RoleInfo, profile kit.ColorProfile, ch
 	schema := uiprefs.Schema{Themes: themes.Names(), Areas: pageIDs(pages), DefaultArea: string(startPage), ReleaseCheck: true}
 	prefs, warnings := uiprefs.LoadWarnings(uiprefs.Path(dir), schema)
 	m := &model{dir: dir, prefs: prefs, schema: schema, themes: themes, icons: icons, keys: keys, profile: profile, charset: charset,
-		shown: pagesOf(rolesOf(infos)), infos: infos, mouse: kit.NewMouseMap(nil, false), now: time.Now}
+		shown: pagesOf(rolesOf(infos)), infos: infos, now: time.Now, clock: time.Now}
+	m.mouse = kit.NewMouseMap(nil, false, &m.clicks)
 	if err := kit.CheckAreas(areasOf(m.shown)); err != nil {
 		return nil, err
 	}
@@ -100,7 +107,7 @@ func newModel(dir string, infos []service.RoleInfo, profile kit.ColorProfile, ch
 		return nil, err
 	}
 	if len(warnings) > 0 {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: warnings[0].Format(m.text)}
+		m.tell(kit.MessageWarning, warnings[0].Format(m.text))
 	}
 	m.restyle()
 	return m, nil
@@ -129,7 +136,7 @@ func (m *model) restyle() {
 }
 
 func (m *model) Init() tea.Cmd {
-	return tea.Batch(m.askColors(), m.nextStatus(), m.checkRelease(), m.loadPage())
+	return tea.Batch(m.askColors(), m.nextStatus(), m.checkRelease(), m.loadPage(), m.tickToast())
 }
 
 // askColors asks the terminal for its colors where the theme in force needs them.
@@ -142,7 +149,7 @@ func (m *model) askColors() tea.Cmd {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.loadPage())
+	cmd = tea.Batch(cmd, m.loadPage(), m.tickToast())
 	m.refresh()
 	return m, cmd
 }
@@ -178,9 +185,12 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 	case tea.PasteMsg:
 		m.paste(msg.Content)
 	case tea.MouseMsg:
-		if res := m.mouse.Handle(msg); res.Handled {
+		// Every event goes to the map, motion and release included, so that a scroll bar can be dragged.
+		if res := m.mouse.Handle(msg); !m.toast.Click(res) && res.Handled {
 			return m.pointer(res)
 		}
+	case toastTickMsg:
+		m.ticking = false
 	default:
 		return m.handleAnswer(msg)
 	}
@@ -257,6 +267,8 @@ func (m *model) window() (part kit.Modal, input kit.InputFocus, answer func(kit.
 		return m.join.form, m.join.form.Input(), m.answerJoin
 	case m.join.ask != nil:
 		return m.join.ask, m.join.ask.Input(), m.answerMachine
+	case m.own.note != nil:
+		return m.own.note, m.own.note.Input(), m.answerLingerNote
 	case m.own.ask != nil:
 		return m.own.ask, m.own.ask.Input(), m.answerUserClient
 	case m.leave.ask != nil:
@@ -311,7 +323,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return answer(part.Update(msg))
 	}
 	if m.settingsFocused() {
-		m.message = nil
+		m.toast = kit.Toast{}
 		if cmd, done := m.settingsDone(m.settings.form.Update(msg)); done {
 			return cmd
 		}
@@ -361,7 +373,7 @@ func (m *model) pointer(res kit.MouseResult) tea.Cmd {
 
 // run does one action, for its key and for a click.
 func (m *model) run(action kit.ActionID) tea.Cmd {
-	m.message = nil
+	m.toast = kit.Toast{}
 	if m.settingsFocused() {
 		if cmd, done := m.settingsDone(m.settings.form.Act(action)); done {
 			return cmd
@@ -410,8 +422,8 @@ func (m *model) begin(action kit.ActionID) {
 		m.openJoinForm()
 	case actCheck:
 		m.askMachine()
-	case actStop:
-		m.askUserClientEnd()
+	case actStop, actBoot:
+		m.askUserClient(action)
 	case actSwitch:
 		m.askSwitch()
 	case actLeave:
@@ -423,8 +435,7 @@ func (m *model) begin(action kit.ActionID) {
 	case actOperator, actLimit, actLimitAll:
 		m.personAction(action)
 	case actBack:
-		m.members.showRights = false
-		m.live.history.close()
+		m.back()
 	case actShowClient, actShowServer, actShowRestart, actShowRequests:
 		m.open(m.statePage(action))
 	case actDown, actNext:
@@ -433,6 +444,15 @@ func (m *model) begin(action kit.ActionID) {
 			return
 		}
 		m.focusSettings(m.page == pageSettings)
+	}
+}
+
+// back leads out of the rights between members and the history, and on the settings discards what the save bar offers to.
+func (m *model) back() {
+	m.members.showRights = false
+	m.live.history.close()
+	if m.page == pageSettings && m.settings.form.Changed() {
+		m.discardSettings()
 	}
 }
 
@@ -462,5 +482,5 @@ func (m *model) listAction(action kit.ActionID) tea.Cmd {
 }
 
 func (m *model) fail(err error) {
-	m.message = &kit.Message{Kind: kit.MessageError, Text: err.Error()}
+	m.tell(kit.MessageError, err.Error())
 }

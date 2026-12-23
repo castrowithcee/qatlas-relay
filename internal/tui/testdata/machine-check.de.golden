@@ -12,13 +12,13 @@ Qatlas Relay                                      ● neuer Rechner wartet  v0.1
   FFFFF-║ neue Rechner selbst zeigt:                                   ║        
   Vergle║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║n mit   
   N.    ║                                                              ║        
-        ║ [ Gleicher Code, er gehört mir ]  [ Ablehnen ]  [ Später ]   ║        
-  System║ y Gleicher Code, er gehört mir  x Ablehnen  esc Später       ║        
+        ║ [ y Gleicher Code, er gehört mir ]  [!x Ablehnen ]           ║        
+  System║ [ esc Später ]                                               ║        
   Du dar╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-N Neuen Rechner prüfen  L Relay verlassen  k Aktionen  ? Hilfe  q Beenden       
+────────────────────────────────────────────────────────────────────────────────
+[ N Neuen Rechner prüfen ] [ L Relay verlassen ] [ m Menü ] [ : Befehle ]       
+[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        

@@ -102,7 +102,7 @@ func TestInviteSomebody(t *testing.T) {
 	wantScreen(t, m, "A member has this name already.")
 	typed(m, tea.KeyEscape)
 	press(m, "n")
-	typed(m, "Bob", tea.KeyTab, tea.KeyRight, tea.KeyF2)
+	typed(m, "Bob", tea.KeyTab, nextValue, tea.KeyF2)
 	wantScreen(t, m, "No member has this name.")
 	typed(m, tea.KeyEscape)
 	press(m, "n")
@@ -137,7 +137,7 @@ func TestInviteWithRequests(t *testing.T) {
 	press(m, "n")
 	typed(m, "Bob", tea.KeyTab, tea.KeyTab, "ssh, web", tea.KeyTab, "Backups", tea.KeyF2)
 	wantScreen(t, m, "No member is the operator yet.")
-	typed(m, tea.KeyRight, tea.KeyF2)
+	typed(m, nextValue, tea.KeyF2)
 	wantScreen(t, m, "Send one of these commands to Bob.")
 	want := []server.InvitationRequest{{For: "Ada", Service: "ssh", Reason: "Backups"}, {For: "Ada", Service: "web", Reason: "Backups"}}
 	if !slices.Equal(src.asked, want) {

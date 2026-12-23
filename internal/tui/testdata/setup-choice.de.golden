@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Auf diesem Rechner ist noch keine Rolle eingerichtet.                         
-        ╔═ Server ═════════════════════════════════════════════════════╗        
-  Client║ ⚠ Port 443 dieses Rechners bedient kein Reverse Proxy. Einen ║i, die  
-  du aus║   installieren?                                              ║        
+                                                                                
+  Client╔═ Server ═════════════════════════════════════════════════════╗i, die  
+  du aus║ ⚠ Port 443 dieses Rechners bedient kein Reverse Proxy. Einen ║        
+        ║   installieren?                                              ║        
+  Server║                                                              ║        
+  verbin║ Er kommt von seinem Hersteller, auch andere Dienste können   ║        
+        ║ ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Gib ║        
+  Die me║ dem Relay Port 443 nur, wenn ihn sonst nichts braucht.       ║du      
+  eine E║ Vorher siehst du jede Änderung.                              ║        
         ║                                                              ║        
-  Server║ Er kommt von seinem Hersteller, auch andere Dienste können   ║        
-  verbin║ ihn nutzen, und er bleibt, wenn das Relay entfernt wird. Gib ║        
-        ║ dem Relay Port 443 nur, wenn ihn sonst nichts braucht.       ║        
-  Die me║ Vorher siehst du jede Änderung.                              ║du      
-  eine E║                                                              ║        
-        ║ [ Caddy installieren ]  [ Traefik installieren ]             ║        
-        ║ [ Port 443 für das Relay ]  [ Abbrechen ]                    ║        
-        ║ a Caddy inst…  t Traefik ins…  P Port 443 fü…  esc Abbrechen ║        
+        ║ [ a Caddy installieren ]  [ t Traefik installieren ]         ║        
+        ║ [ P Port 443 für das Relay ]  [ esc Abbrechen ]              ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-j Relay beitreten  u Server einrichten  k Aktionen  ? Hilfe  q Beenden          
+────────────────────────────────────────────────────────────────────────────────
+[ j Relay beitreten ] [ u Server einrichten ] [ M Server umziehen ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

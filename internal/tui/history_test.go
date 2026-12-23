@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	kit "github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/client"
@@ -113,6 +114,7 @@ func TestHistoryAsksBeforeItDeletes(t *testing.T) {
 		t.Fatal("deleted without a yes")
 	}
 	press(m, "d")
+	m.clicks = kit.Clicks{} // a click as quick as this one after the last is none on a new window
 	settle(m, clickText(t, m, "enter delete all"))
 	wantScreen(t, m, "Entries deleted: 1.", "No connection has ended yet.")
 }

@@ -9,7 +9,7 @@ A shared service has a name that others see and a target on this machine, such a
 Sharing a service lets nobody in yet. Only someone you give a right to can reach it.
 
 - Share a service with {new}.
-- Mark a service with {up} and {down} or a click, and change its target with {enter} or a second click.
+- Mark a service with {up} and {down} or a click, and change its target with {enter} or a double click.
 - Stop sharing the marked service with {delete}.
 - Check with {test} whether the marked service takes connections. The result shows above the list with its time.
 - Read the list again with {reload}.

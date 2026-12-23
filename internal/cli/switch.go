@@ -65,17 +65,23 @@ func writeMoved(w io.Writer, format output.Format, done service.Moved) error {
 			left = done.Left.Error()
 		}
 		return output.Encode(w, format, output.Object{Fields: []output.Field{{Name: "mode", Value: string(done.Mode)},
-			{Name: "program", Value: done.Program}, {Name: "left", Value: left}}})
+			{Name: "program", Value: done.Program}, {Name: "left", Value: left}, {Name: "disable_linger", Value: done.DisableLinger}}})
 	}
 	text := "The client is a service of the system now and starts with the machine.\n"
 	if done.Mode == state.ModeUser {
 		text = "The client runs for you now and starts whenever you sign in.\n"
+		if done.AtBoot {
+			text = "The client runs for you now and starts whenever the machine boots.\n"
+		}
 		if done.Another {
 			text += "Manage it with the program that it runs: " + done.Program + "\n"
 		}
 	}
 	if done.Left != nil {
 		text += "Its state in the old place could not be deleted and is not used any more: " + done.Left.Error() + "\n"
+	}
+	if done.DisableLinger != "" {
+		text += lingerStays(done.DisableLinger) + "\n"
 	}
 	_, err := io.WriteString(w, text)
 	return err

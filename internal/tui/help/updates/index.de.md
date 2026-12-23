@@ -4,7 +4,7 @@ keywords: [Update, Version, Release, installieren, automatisch]
 ---
 Die Seite zeigt die installierte Version und die Versionen, die du installieren kannst.
 
-- Markiere eine Version mit {up} und {down} oder einem Klick und installiere sie mit {enter} oder einem zweiten Klick. Vor jeder Änderung wirst du gefragt.
+- Markiere eine Version mit {up} und {down} oder einem Klick und installiere sie mit {enter} oder einem Doppelklick. Vor jeder Änderung wirst du gefragt.
 - Lies die Versionen mit {reload} neu ein.
 - Eine ältere Version oder eine Vorabversion wird nur installiert, wenn du sie auswählst.
 

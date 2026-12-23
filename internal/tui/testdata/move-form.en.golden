@@ -1,24 +1,24 @@
 Qatlas Relay                                                              v0.1.0
   [▤ Server]  ✲ Settings                                                        
->  Membe╔═ Move the server ════════════════════════════════════════════╗        
-────────║            ╭───────────────────────────────────────────────╮ ║────────
-        ║   Do       │ export to a new file                        ▾ │ ║        
-  Here y║            ╰───────────────────────────────────────────────╯ ║r       
-  direct║            ╭───────────────────────────────────────────────╮ ║        
-        ║   File     │ /root/relay.export                            │ ║        
-  System║            ╰───────────────────────────────────────────────╯ ║        
-  You ma║            ╔═══════════════════════════════════════════════╗ ║        
-        ║ > Password ║ ••••••••••••••_                               ║ ║        
-        ║            ╚═══════════════════════════════════════════════╝ ║        
-        ║            It encrypts the file. Whoever has both can pose   ║        
-        ║            as this server, so keep them apart.               ║        
-        ║            ╭───────────────────────────────────────────────╮ ║        
-        ║   Again    │ empty                                         │ ║        
-        ║            ╰───────────────────────────────────────────────╯ ║        
+>  Members   Invitations   Groups   Connections  (Operation)  Updates           
+────────╔═ Move the server ════════════════════════════════════════════╗────────
+        ║             ╭──────────────────────────────────────────────╮ ║        
+  Here y║    Do       │ export to a new file                       ▾ │ ║r       
+  direct║             ╰──────────────────────────────────────────────╯ ║        
+        ║             ╭──────────────────────────────────────────────╮ ║        
+  System║ ●  File     │ /root/relay.export                was: empty │ ║        
+  You ma║             ╰──────────────────────────────────────────────╯ ║        
+        ║             ╔══════════════════════════════════════════════╗ ║        
+        ║ ●> Password ║ ••••••••••••••_                              ║ ║        
+        ║             ╚══════════════════════════════════════════════╝ ║        
+        ║             It encrypts the file. Whoever has both can pose  ║        
+        ║             as this server, so keep them apart.              ║        
+        ║             ╭──────────────────────────────────────────────╮ ║        
+        ║    Again    │ empty                                        │ ║        
+        ║             ╰──────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 continue ]  [ esc cancel ]                              ║        
-        ║                                                              ║        
-        ║ F2 save             tab next field  shift+tab previous field ║        
         ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-u set up server  M move server  m menu  : commands  k actions  ? help  q quit   
+────────────────────────────────────────────────────────────────────────────────
+[ u set up server ] [ M move server ] [ m menu ] [ : commands ] [ k actions ]   
+[ ? help ] [ q quit ]                                                           

@@ -5,20 +5,20 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Dienste dieses Rechners, die andere erreichen, sobald du ihnen das Recht      
   gibst.                                                                        
-        ╔═ Freigabe beenden ═══════════════════════════════════════════╗        
-    NAME║ ⚠ Freigabe ssh beenden?                                      ║        
-    ────║                                                              ║        
-  > ssh ║ Niemand kann sich mehr damit verbinden. Offene Verbindungen  ║        
-    web ║ laufen weiter.                                               ║        
+                                                                                
+    NAME╔═ Freigabe beenden ═══════════════════════════════════════════╗        
+    ────║ ⚠ Freigabe ssh beenden?                                      ║        
+  > ssh ║                                                              ║        
+    web ║ Niemand kann sich mehr damit verbinden. Offene Verbindungen  ║        
+        ║ laufen weiter.                                               ║        
         ║                                                              ║        
-        ║ [ enter Freigabe beenden ]  [ Abbrechen ]                    ║        
-        ║ enter Freigabe beenden  esc Abbrechen                        ║        
+        ║ [ enter Freigabe beenden ]  [ esc Abbrechen ]                ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n Freigeben  enter Bearbeiten  k Aktionen  ? Hilfe  q Beenden                   
+────────────────────────────────────────────────────────────────────────────────
+[ n Freigeben ] [ enter Bearbeiten ] [ d Freigabe beenden ] [ t prüfen ]        
+[ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]             

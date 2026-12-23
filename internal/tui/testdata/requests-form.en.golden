@@ -1,24 +1,24 @@
 Qatlas Relay                                      ● access request waits  v0.1.0
   [▢ Client]  ✲ Settings                                                        
    Status   Shared services   Rights  (Requests)  Ports   Updates               
-────────╔═ Confirm a request ══════════════════════════════════════════╗────────
-        ║           ╔════════════════════════════════════════════════╗ ║        
-  Ask ot║ > Service ║ choose a service                             ▾ ║ ║        
-        ║           ╚════════════════════════════════════════════════╝ ║        
-    REQU║           A service that this machine shares, or a new one   ║        
-    ────║           with the name and target below.                    ║──────  
-  > asks║           ╭────────────────────────────────────────────────╮ ║g wis…  
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Confirm a request ══════════════════════════════════════════╗        
+  Ask ot║           ╔════════════════════════════════════════════════╗ ║        
+        ║ > Service ║ choose a service                             ▾ ║ ║        
+    REQU║           ╚════════════════════════════════════════════════╝ ║        
+    ────║           A service that this machine shares, or a new one   ║──────  
+  > asks║           with the name and target below.                    ║g wis…  
+    you ║           ╭────────────────────────────────────────────────╮ ║        
     you ║   Name    │ empty                                          │ ║        
-    you ║           ╰────────────────────────────────────────────────╯ ║        
+        ║           ╰────────────────────────────────────────────────╯ ║        
         ║           ╭────────────────────────────────────────────────╮ ║        
         ║   Target  │ empty                                          │ ║        
         ║           ╰────────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 continue ]  [ esc cancel ]                              ║        
-        ║                                                              ║        
-        ║ enter choose  F2 save                         tab next field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-n ask  enter answer  d decline  R reload  m menu  k actions  ? help  q quit     
+────────────────────────────────────────────────────────────────────────────────
+[ n ask ] [ enter answer ] [ d decline ] [ R reload ] [ m menu ] [ : commands ] 
+[ k actions ] [ ? help ] [ q quit ]                                             

@@ -53,6 +53,7 @@ const (
 	actSwitch   kit.ActionID = "set.mode"
 	actJoin     kit.ActionID = "relay.join"
 	actLeave    kit.ActionID = "relay.leave"
+	actBoot     kit.ActionID = "client.boot"
 	actCheck    kit.ActionID = "machine.check"
 	actConfirm  kit.ActionID = "machine.confirm"
 	actOperator kit.ActionID = "member.operator"
@@ -84,7 +85,7 @@ func actionPages() map[kit.ActionID][]string {
 		actJoin: role, actServer: role, actMove: role,
 		actTest:  {string(pageShares), string(pageRights), string(pagePorts)},
 		actStart: {string(pageStatus)}, actStop: {string(pageStatus)}, actSwitch: {string(pageStatus)}, actLeave: {string(pageStatus)},
-		actCheck: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
+		actCheck: {string(pageStatus)}, actBoot: {string(pageStatus)}, actOperator: {string(pageMembers)}, actAuto: updates,
 		actLimit: {string(pageMembers)}, actLimitAll: {string(pageMembers)},
 
 		actHistory: {string(pageConnections)}, actHistorySwitch: {string(pageConnections)},
@@ -158,6 +159,7 @@ func keyTable() []kit.Action {
 		act(actJoin, kit.LevelLetter, textKeyJoin, textExplainJoin, "j"),
 		act(actLeave, kit.LevelLetter, textKeyLeave, textExplainLeave, "L"),
 		act(actCheck, kit.LevelLetter, textKeyCheck, textExplainCheck, "N"),
+		act(actBoot, kit.LevelLetter, textKeyClientBoot, textExplainBoot, "a"),
 		act(actConfirm, kit.LevelLetter, textCheckConfirm, textExplainConfirm, "y"),
 		act(actMove, kit.LevelLetter, textMoveTitle, textExplainMove, "M"),
 		act(actOperator, kit.LevelLetter, textOperatorTitle, textExplainOperator, "o"),

@@ -166,7 +166,7 @@ func (m *model) handlePorts(msg tea.Msg) {
 		case msg.err == nil:
 			p.form = nil
 			p.items = append(p.items, msg.port)
-			m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textPortOpened, msg.port.Address(), msg.port.Service)}
+			m.tell(kit.MessageResult, m.text.Lookup(textPortOpened, msg.port.Address(), msg.port.Service))
 		case p.form != nil:
 			p.form.SetProblems([]kit.FormProblem{problemOf(msg.err)})
 		default:
@@ -223,7 +223,7 @@ func (m *model) openPortForm() {
 	p := &m.ports
 	mode, manages, _ := m.portsClient()
 	if p.src.Unavailable(mode) != nil {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textPortsUnavailable)}
+		m.tell(kit.MessageWarning, m.text.Lookup(textPortsUnavailable))
 		return
 	}
 	p.offered = slices.DeleteFunc(slices.Clone(p.rights), func(r client.Right) bool { return r.Machine == nil })
@@ -234,7 +234,7 @@ func (m *model) openPortForm() {
 			{ID: fieldPerson, Kind: kit.FieldText, Label: textMemberPerson, Hint: textPortPersonHint},
 			{ID: fieldMachine, Kind: kit.FieldText, Label: textMemberMachine, Hint: textPortMachineHint}}
 	case len(p.offered) == 0:
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textPortsNoRight)}
+		m.tell(kit.MessageWarning, m.text.Lookup(textPortsNoRight))
 		return
 	default:
 		var choices []kit.Choice
@@ -244,7 +244,7 @@ func (m *model) openPortForm() {
 		fields = []kit.FormField{{ID: fieldRight, Kind: kit.FieldChoice, Label: textRightService, Hint: textPortRightHint, Choices: choices,
 			Value: kit.FormValue{Choice: choices[0].ID}}}
 	}
-	form, err := m.newForm(winPort, kit.FormSpec{Title: textPortNew, Keys: formKeys(),
+	form, err := m.newForm(winPort, kit.FormSpec{Title: textPortNew, Creates: true, Keys: formKeys(),
 		Fields:  append(fields, kit.FormField{ID: fieldPort, Kind: kit.FieldText, Label: textPort, Hint: textPortHint}),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textPortAdd, Primary: true}, {Action: actBack, Label: textCancel}},
 	})

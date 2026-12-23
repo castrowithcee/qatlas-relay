@@ -2,23 +2,23 @@ Qatlas Relay                                                              v0.1.0
   [▤ Server]  ✲ Einstellungen                                                   
    Mitglieder  (Einladungen)  Gruppen   Verbindungen   Betriebsart   Updates    
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Einladung ══════════════════════════════════════════════════╗        
-  Offene║ Schicke Bob einen dieser Befehle.                            ║echner  
-  Mitgli║                                                              ║        
-        ║ Er installiert qrelay und tritt bei. Er gilt einmal, bis     ║        
-    PERS║ 2030-01-02 03:04, und steht nur jetzt hier. Hinein kommt,    ║        
-    ────║ wer ihn zuerst ausführt.                                     ║        
-  > Ada ║ Linux, macOS und WSL:                                        ║        
-    Eve ║   sh -c 'qrelay join qrelay1.example'                        ║        
-    Bob ║ Windows, in PowerShell:                                      ║        
+                                                                                
+  Offene╔═ Einladung ══════════════════════════════════════════════════╗echner  
+  Mitgli║ Schicke Bob einen dieser Befehle.                            ║        
+        ║                                                              ║        
+    PERS║ Er installiert qrelay und tritt bei. Er gilt einmal, bis     ║        
+    ────║ 2030-01-02 03:04, und steht nur jetzt hier. Hinein kommt,    ║        
+  > Ada ║ wer ihn zuerst ausführt.                                     ║        
+    Eve ║ Linux, macOS und WSL:                                        ║        
+    Bob ║   sh -c 'qrelay join qrelay1.example'                        ║        
+        ║ Windows, in PowerShell:                                      ║        
         ║   irm x | iex; qrelay join qrelay1.example                   ║        
         ║                                                              ║        
-        ║ [ Für Linux, macOS kopieren ]  [ Für Windows kopieren ]      ║        
-        ║ [ Schließen ]                                                ║        
-        ║ c Für Linux, macOS k…  w Für Windows kopieren  esc Schließen ║        
+        ║ [ c Für Linux, macOS kopieren ]  [ w Für Windows kopieren ]  ║        
+        ║ [ esc Schließen ]                                            ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n Einladen  d Zurückziehen  R Neu laden  m Menü  k Aktionen  ? Hilfe  q Beenden 
+────────────────────────────────────────────────────────────────────────────────
+[ n Einladen ] [ d Zurückziehen ] [ R Neu laden ] [ m Menü ] [ : Befehle ]      
+[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        

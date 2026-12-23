@@ -4,21 +4,21 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Hier siehst du künftig, ob dieser Rechner mit seinem Relay verbunden ist.     
-        ╔═ Nur für mich betreiben ═════════════════════════════════════╗        
-  System║ ⚠ Den Systemdienst entfernen und den Client nur betreiben,   ║        
-  Du dar║   während du angemeldet bist?                                ║        
+                                                                                
+  System╔═ Nur für mich betreiben ═════════════════════════════════════╗        
+  Du dar║ ⚠ Den Systemdienst entfernen und den Client nur betreiben,   ║        
+        ║   während du angemeldet bist?                                ║        
         ║                                                              ║        
         ║ Das braucht Adminrechte, deshalb fragt das System nach einem ║        
         ║ Passwort oder einer Erlaubnis. Der Rechner bleibt in seinem  ║        
         ║ Relay derselbe.                                              ║        
         ║                                                              ║        
-        ║ [ Wechseln ]  [ enter Abbrechen ]                            ║        
-        ║ y Wechseln  esc/enter Abbrechen                              ║        
+        ║ [ y Wechseln ]  [ esc/enter Abbrechen ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-w Nur für mich betreiben  m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden     
+────────────────────────────────────────────────────────────────────────────────
+[ w Nur für mich betreiben ] [ m Menü ] [ : Befehle ] [ k Aktionen ] [ ? Hilfe ]
+[ q Beenden ]                                                                   

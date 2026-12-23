@@ -11,14 +11,14 @@ Qatlas Relay                                                              v0.1.0
         ║                                                              ║        
     ADDR║ Its connections end, and it does not open again.             ║        
     ────║                                                              ║        
-  > 127.║ [ enter close port ]  [ cancel ]                             ║        
-    127.║ enter close port  esc cancel                                 ║        
+  > 127.║ [ enter close port ]  [ esc cancel ]                         ║        
     127.╚══════════════════════════════════════════════════════════════╝        
+    127.0.0.1:9000  bob   open             web · Ada · laptop                   
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n open port  d close port  t check  R reload  m menu  k actions  ? help  q quit 
+────────────────────────────────────────────────────────────────────────────────
+[ n open port ] [ d close port ] [ t check ] [ R reload ] [ m menu ]            
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

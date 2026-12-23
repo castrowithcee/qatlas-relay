@@ -1,24 +1,24 @@
 Qatlas Relay                                            ● Anfrage wartet  v0.1.0
   [▢ Client]  ✲ Einstellungen                                                   
    Status   Freigaben   Rechte  (Anfragen)  Ports   Updates                     
-────────╔═ Anfrage bestätigen ═════════════════════════════════════════╗────────
-        ║ ⚠ Bob den Dienst ssh öffnen?                                 ║        
-  Frage ║                                                              ║agt.    
-        ║ Das Recht gilt für alle Rechner der Person und sofort.       ║        
-    ANFR║ Angefragt von: Bob                                           ║        
-    ────║ Recht für: Bob, nicht verglichen                             ║──────  
-  > frag║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║ long…  
+────────────────────────────────────────────────────────────────────────────────
+        ╔═ Anfrage bestätigen ═════════════════════════════════════════╗        
+  Frage ║ ⚠ Bob den Dienst ssh öffnen?                                 ║agt.    
+        ║                                                              ║        
+    ANFR║ Das Recht gilt für alle Rechner der Person und sofort.       ║        
+    ────║ Angefragt von: Bob                                           ║──────  
+  > frag║ Recht für: Bob, nicht verglichen                             ║ long…  
+    gest║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
     gest║ Dienst: ssh auf 127.0.0.1:22                                 ║        
-    gest║ Auf diesem Rechner: tower                                    ║        
+        ║ Auf diesem Rechner: tower                                    ║        
         ║   AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                              ║        
         ║ Gewünscht: „a very long wish for a service that goes on and  ║        
         ║ on and on“                                                   ║        
         ║ Grund: „to look at it“                                       ║        
         ║                                                              ║        
-        ║ [ Recht geben ]  [ enter Abbrechen ]                         ║        
-        ║ y Recht geben  esc/enter Abbrechen                           ║        
+        ║ [ y Recht geben ]  [ esc/enter Abbrechen ]                   ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-                                                                                
-                                                                                
-n Anfragen  enter Beantworten  d Ablehnen  k Aktionen  ? Hilfe  q Beenden       
+────────────────────────────────────────────────────────────────────────────────
+[ n Anfragen ] [ enter Beantworten ] [ d Ablehnen ] [ R Neu laden ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

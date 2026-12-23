@@ -181,7 +181,7 @@ func (m *model) updateEnded(err error) tea.Cmd {
 	case err == nil || unfinished:
 		u.done, u.doneErr = true, err
 		if !showsUpdates(m.page) {
-			m.message = m.restartMessage()
+			m.report(m.restartMessage())
 		}
 	case !errors.Is(err, context.Canceled):
 		m.fail(err)
@@ -219,7 +219,7 @@ func (m *model) chooseRelease(id kit.ItemID) tea.Cmd {
 	if i < 0 || u.entries[i].Current {
 		return nil
 	}
-	u.loading, m.message = true, nil
+	u.loading, m.toast = true, kit.Toast{}
 	src := u.src
 	return func() tea.Msg {
 		target, err := src.Find(context.Background(), string(id))
@@ -331,7 +331,7 @@ func (m *model) listPage(text string, room kit.Rect) (string, []kit.Target) {
 	if list == nil || room.Height-top < 3 {
 		return text, nil
 	}
-	rows, targets := list.View(m.styles, room.Width-4, room.Height-top)
+	rows, targets := list.View(m.styles, room.Width-3, room.Height-top) // its last column is for the scroll bar
 	rows = "  " + strings.ReplaceAll(rows, "\n", "\n  ")
 	return text + "\n\n" + rows, kit.OffsetTargets(targets, room.X+2, room.Y+top)
 }

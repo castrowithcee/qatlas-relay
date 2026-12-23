@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Status   Freigaben   Rechte   Anfragen  (Ports)  Updates                     
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Ports ╔═ Port öffnen ════════════════════════════════════════════════╗kommt   
-  nur de║          ╔═════════════════════════════════════════════════╗ ║net     
-  ist.  ║ > Dienst ║ web · Ada · tower                             ▾ ║ ║        
-        ║          ╚═════════════════════════════════════════════════╝ ║        
-  127.0.║          Wähle einen der Dienste, an denen du ein Recht      ║Der     
-  Benutz║          hast.                                               ║        
-        ║          ╭─────────────────────────────────────────────────╮ ║        
-    ADRE║   Port   │ leer                                            │ ║        
-    ────║          ╰─────────────────────────────────────────────────╯ ║─       
-  > 127.║                                                              ║r       
-    127.║ [ F2 Port öffnen ]  [ esc Abbrechen ]                        ║        
+  Ports dieses Rechners, die zu Diensten anderer Rechner führen. Hinein kommt   
+  nur de╔═ Port öffnen ════════════════════════════════════════════════╗net     
+  ist.  ║          ╔═════════════════════════════════════════════════╗ ║        
+        ║ > Dienst ║ web · Ada · tower                             ▾ ║ ║        
+  127.0.║          ╚═════════════════════════════════════════════════╝ ║Der     
+  Benutz║          Wähle einen der Dienste, an denen du ein Recht      ║        
+        ║          hast.                                               ║        
+    ADRE║          ╭─────────────────────────────────────────────────╮ ║        
+    ────║   Port   │ leer                                            │ ║─       
+  > 127.║          ╰─────────────────────────────────────────────────╯ ║r       
     127.║                                                              ║        
-        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
+    127.║ [ F2 Port öffnen ]  [ esc Abbrechen ]                        ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Port öffnen  d Port schließen  t prüfen  k Aktionen  ? Hilfe  q Beenden       
+────────────────────────────────────────────────────────────────────────────────
+[ n Port öffnen ] [ d Port schließen ] [ t prüfen ] [ R Neu laden ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

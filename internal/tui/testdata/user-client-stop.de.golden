@@ -4,21 +4,21 @@ Qatlas Relay                                                              v0.1.0
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Verbunden mit Home.                                                           
-  Adress╔═ Client anhalten ════════════════════════════════════════════╗        
-        ║ ⚠ Den Client anhalten und bei der Anmeldung nicht mehr       ║        
-  Client║   starten?                                                   ║        
+  Adresse: https://relay.example                                                
+        ╔═ Client anhalten ════════════════════════════════════════════╗        
+  Client║ ⚠ Den Client anhalten und nicht mehr von selbst starten?     ║        
   Er sta║                                                              ║        
-        ║ Dieser Rechner ist dann nicht mehr mit seinem Relay          ║        
+  Ab dem║ Dieser Rechner ist dann nicht mehr mit seinem Relay          ║        
         ║ verbunden, bis du den Client wieder startest. Schlüssel und  ║        
         ║ Mitgliedschaft bleiben.                                      ║        
         ║                                                              ║        
-        ║ [ Anhalten ]  [ enter Abbrechen ]                            ║        
-        ║ y Anhalten  esc/enter Abbrechen                              ║        
+        ║ [ y Anhalten ]  [ esc/enter Abbrechen ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-S Client anhalten  L Relay verlassen  m Menü  k Aktionen  ? Hilfe  q Beenden    
+────────────────────────────────────────────────────────────────────────────────
+[ S Client anhalten ] [ L Relay verlassen ] [ a Ab dem Hochfahren starten ]     
+[ m Menü ] [ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]               

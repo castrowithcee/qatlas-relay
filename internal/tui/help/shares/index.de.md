@@ -7,7 +7,7 @@ Eine Freigabe hat einen Namen, den andere sehen, und ein Ziel auf diesem Rechner
 Eine Freigabe allein lässt noch niemanden hinein. Erreichen kann sie nur, wem du ein Recht gibst.
 
 - Gib einen Dienst mit {new} frei.
-- Markiere eine Freigabe mit {up} und {down} oder einem Klick und ändere ihr Ziel mit {enter} oder einem zweiten Klick.
+- Markiere eine Freigabe mit {up} und {down} oder einem Klick und ändere ihr Ziel mit {enter} oder einem Doppelklick.
 - Beende die markierte Freigabe mit {delete}.
 - Prüfe mit {test}, ob der markierte Dienst Verbindungen annimmt. Das Ergebnis steht mit Uhrzeit über der Liste.
 - Lies die Liste mit {reload} neu ein.

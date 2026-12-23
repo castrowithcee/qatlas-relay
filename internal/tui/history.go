@@ -147,7 +147,7 @@ func (m *model) handleHistory(msg tea.Msg) {
 		if msg.err != nil {
 			m.fail(msg.err)
 		} else {
-			m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textHistoryDeleted, msg.n)}
+			m.tell(kit.MessageResult, m.text.Lookup(textHistoryDeleted, msg.n))
 		}
 	}
 	if err := m.rebuildHistory(); err != nil {
@@ -285,7 +285,7 @@ func (m *model) historyView(room kit.Rect) (string, []kit.Target) {
 	text += "\n\n  " + m.text.Lookup(textHistoryList) + "\n"
 	top += 2
 	p.list.SetFocused(true)
-	rows, inside := p.list.View(m.styles, room.Width-4, free)
+	rows, inside := p.list.View(m.styles, room.Width-3, free) // its last column is for the scroll bar
 	return text + "  " + strings.ReplaceAll(rows, "\n", "\n  "), kit.OffsetTargets(inside, room.X+2, room.Y+top)
 }
 

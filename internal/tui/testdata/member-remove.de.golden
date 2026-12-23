@@ -12,13 +12,13 @@ Qatlas Relay                                                              v0.1.0
   > Ada ║ Rechte verfallen, und der Schlüssel kommt nie wieder hinein. ║        
     Ada ║ Ohne den letzten bestätigten Rechner geht auch die Person.   ║        
         ║                                                              ║        
-        ║ [ Den Rechner ]  [ Die Person ]  [ enter Abbrechen ]         ║        
-        ║ y Den Rechner  d Die Person  esc/enter Abbrechen             ║        
+        ║ [ y Den Rechner ]  [ d Die Person ]  [ esc/enter Abbrechen ] ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Einladen  enter Rechte  d Entfernen  k Aktionen  ? Hilfe  q Beenden           
+────────────────────────────────────────────────────────────────────────────────
+[ n Einladen ] [ enter Rechte ] [ d Entfernen ] [ o Betreiber ] [ l Grenze ]    
+[ L Grenze für alle ] [ R Neu laden ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]  

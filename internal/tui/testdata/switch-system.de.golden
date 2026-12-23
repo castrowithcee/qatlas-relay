@@ -8,17 +8,17 @@ Qatlas Relay                                                              v0.1.0
         ║ ⚠ Den Client zum Systemdienst machen, der mit dem Rechner    ║        
   Client║   startet?                                                   ║        
   Er sta║                                                              ║        
-        ║ Er arbeitet dann auch, während niemand angemeldet ist. Das   ║        
+  Ab dem║ Er arbeitet dann auch, während niemand angemeldet ist. Das   ║        
         ║ braucht Adminrechte, deshalb fragt das System nach einem     ║        
         ║ Passwort oder einer Erlaubnis. Der Rechner bleibt in seinem  ║        
         ║ Relay derselbe.                                              ║        
         ║                                                              ║        
-        ║ [ Wechseln ]  [ enter Abbrechen ]                            ║        
-        ║ y Wechseln  esc/enter Abbrechen                              ║        
+        ║ [ y Wechseln ]  [ esc/enter Abbrechen ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-S Client anhalten  w Ohne Anmeldung betreiben  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ S Client anhalten ] [ w Ohne Anmeldung betreiben ] [ L Relay verlassen ]      
+[ a Ab dem Hochfahren starten ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]        

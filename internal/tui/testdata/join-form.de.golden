@@ -2,11 +2,12 @@ Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Einstellungen                                                   
 > (Status)  Freigaben   Rechte   Anfragen   Ports   Updates                     
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Einem Relay beitreten ══════════════════════════════════════╗        
-  Dieser║ Die Einladung schickt dir der Betreiber des Relays.          ║        
-        ║                                                              ║        
-  System║             ╭──────────────────────────────────────────────╮ ║        
-  Du dar║   Einladung │ (eingegeben, verborgen)                      │ ║        
+                                                                                
+  Dieser╔═ Einem Relay beitreten ══════════════════════════════════════╗        
+        ║ Die Einladung schickt dir der Betreiber des Relays.          ║        
+  System║                                                              ║        
+  Du dar║             ╭──────────────────────────────────────────────╮ ║        
+        ║   Einladung │ (eingegeben, verborgen)                      │ ║        
         ║             ╰──────────────────────────────────────────────╯ ║        
         ║             ╔══════════════════════════════════════════════╗ ║        
         ║ > Name      ║ laptop_                                      ║ ║        
@@ -14,11 +15,10 @@ Qatlas Relay                                                              v0.1.0
         ║             Name, den andere für diesen Rechner sehen.       ║        
         ║                                                              ║        
         ║ [ F2 Relay beitreten ]  [ esc Abbrechen ]                    ║        
-        ║                                                              ║        
-        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-j Relay beitreten  m Menü  : Befehle  k Aktionen  ? Hilfe  q Beenden            
+────────────────────────────────────────────────────────────────────────────────
+[ j Relay beitreten ] [ m Menü ] [ : Befehle ] [ k Aktionen ] [ ? Hilfe ]       
+[ q Beenden ]                                                                   

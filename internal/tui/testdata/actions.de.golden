@@ -1,24 +1,24 @@
 Qa╔═ Aktionen ═══════════════════════════════════════════════════════════════╗.0
   ║ / suchen…                                                                ║  
 > ║                                                                          ║  
-──║ Dieser Bildschirm                                                        ║──
-  ║ > u     Server einrichten  Richtet diesen Rechner als Server eines       ║  
-  ║ >                          Relays ein oder ändert, wie er erreichbar     ║  
-  ║ >                          ist.                                          ║  
-  ║   M     Server umziehen    Exportiert den Server in eine Datei oder      ║  
-  ║                            übernimmt ihn aus einer.                      ║  
+──║ Dieser Bildschirm                                                       ▐║──
+  ║ > u     Server einrichten  Richtet diesen Rechner als Server eines      ▐║  
+  ║ >                          Relays ein oder ändert, wie er erreichbar    ▐║  
+  ║ >                          ist.                                         ▐║  
+  ║   M     Server umziehen    Exportiert den Server in eine Datei oder     ▐║  
+  ║                            übernimmt ihn aus einer.                     ▐║  
+  ║                                                                         ▐║  
+  ║ Überall                                                                 ▐║  
+  ║   ←     Vorige Seite       Geht zur vorigen Seite oder zum vorigen Wert ▐║  
+  ║                            eines Felds.                                 ▐║  
+  ║   →     Nächste Seite      Geht zur nächsten Seite oder zum nächsten    ▐║  
+  ║                            Wert eines Felds.                            ▐║  
+  ║   m     Menü               Zeigt alle Seiten, um eine davon zu öffnen.  ▐║  
+  ║   :     Befehle            Öffnet eine Seite oder führt eine Aktion aus,▐║  
+  ║                            jeweils über den Namen.                      ▐║  
+  ║   U     Aktualisieren      Sucht nach einer neuen Version und           ▐║  
+  ║                            installiert sie.                             ▕║  
+  ║   ?/F9  Hilfe              Öffnet die Hilfe mit Themen und den Tasten   ▕║  
   ║                                                                          ║  
-  ║ Überall                                                                  ║  
-  ║   ←     Vorige Seite       Geht zur vorigen Seite oder zum vorigen Wert  ║  
-  ║                            eines Felds.                                  ║  
-  ║   →     Nächste Seite      Geht zur nächsten Seite oder zum nächsten     ║  
-  ║                            Wert eines Felds.                             ║  
-  ║   m     Menü               Zeigt alle Seiten, um eine davon zu öffnen.   ║  
-  ║   :     Befehle            Öffnet die Befehlszeile, um einen Befehl über ║  
-  ║                            seinen Namen auszuführen.                     ║  
-  ║   U     Aktualisieren      Sucht nach einer neuen Version und            ║  
-  ║                            installiert sie.                              ║  
-  ║ 1-7 von 9                                                                ║  
-  ║                                                                          ║  
-  ║ enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter ║  
-m ╚══════════════════════════════════════════════════════════════════════════╝ln
+──║ enter ausführen  / Suchen  esc/k Schließen                               ║──
+[ ╚══════════════════════════════════════════════════════════════════════════╝  

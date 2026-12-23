@@ -2,23 +2,23 @@ Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Einstellungen                                                   
    Status  (Freigaben)  Rechte   Anfragen   Ports   Updates                     
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Dienst freigeben ═══════════════════════════════════════════╗        
-  Dienst║        ╔═══════════════════════════════════════════════════╗ ║ht      
-  gibst.║ > Name ║ ssh 2_                                            ║ ║        
-        ║        ╚═══════════════════════════════════════════════════╝ ║        
-    NAME║        Nutze Kleinbuchstaben, Ziffern und einzelne           ║        
-    ────║        Bindestriche, etwa ssh oder web-2.                    ║        
-  > ssh ║        [!] Das ist kein Name für eine Freigabe.              ║        
-    web ║        ╭───────────────────────────────────────────────────╮ ║        
+                                                                                
+  Dienst╔═ Dienst freigeben ═══════════════════════════════════════════╗ht      
+  gibst.║        ╔═══════════════════════════════════════════════════╗ ║        
+        ║ > Name ║ ssh 2_                                            ║ ║        
+    NAME║        ╚═══════════════════════════════════════════════════╝ ║        
+    ────║        Nutze Kleinbuchstaben, Ziffern und einzelne           ║        
+  > ssh ║        Bindestriche, etwa ssh oder web-2.                    ║        
+    web ║        [!] Das ist kein Name für eine Freigabe.              ║        
+        ║        ╭───────────────────────────────────────────────────╮ ║        
         ║   Ziel │ 22                                                │ ║        
         ║        ╰───────────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
-        ║                                                              ║        
-        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n Freigeben  enter Bearbeiten  k Aktionen  ? Hilfe  q Beenden                   
+────────────────────────────────────────────────────────────────────────────────
+[ n Freigeben ] [ enter Bearbeiten ] [ d Freigabe beenden ] [ t prüfen ]        
+[ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]             

@@ -16,9 +16,9 @@ Qatlas Relay                                      ● access request waits  v0.1
         ║ on and on"                                                   ║        
         ║ Reason: "to look at it"                                      ║        
         ║                                                              ║        
-        ║ [ give a right ]  [ enter cancel ]                           ║        
-        ║ y give a right  esc/enter cancel                             ║        
+        ║ [ y give a right ]  [ esc/enter cancel ]                     ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-                                                                                
-n ask  enter answer  d decline  R reload  m menu  k actions  ? help  q quit     
+────────────────────────────────────────────────────────────────────────────────
+[ n ask ] [ enter answer ] [ d decline ] [ R reload ] [ m menu ] [ : commands ] 
+[ k actions ] [ ? help ] [ q quit ]                                             

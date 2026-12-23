@@ -191,7 +191,7 @@ func (m *model) liveView(room kit.Rect) (string, []kit.Target) {
 		list.SetFocused(focused)
 		text += "\n\n  " + m.text.Lookup(label) + "\n"
 		top += 2
-		rows, inside := list.View(m.styles, room.Width-4, height)
+		rows, inside := list.View(m.styles, room.Width-3, height) // its last column is for the scroll bar
 		text += "  " + strings.ReplaceAll(rows, "\n", "\n  ")
 		targets = append(targets, kit.OffsetTargets(inside, room.X+2, room.Y+top)...)
 		top += strings.Count(rows, "\n") + 1

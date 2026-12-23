@@ -77,6 +77,14 @@ the program with administrator rights. It is left out where others than
 administrators can change the program, a file that comes with it or their
 folders.
 
+With --at-boot under Linux your own client also starts when the machine boots
+and keeps running after you sign out. This enables lingering for your user,
+which applies to all your services, so it asks first. Where the system leaves
+that to an administrator, the client keeps starting when you sign in and the
+command for one is shown. A home folder that is encrypted and opened only when
+you sign in keeps the client from starting before that. macOS and Windows have
+no such option, use --mode system there.
+
 What is already set up is renewed and restarted. The server asks for a confirmation, because it relays the connections of all
 members. "qrelay server setup" does this and also gives it a route in the
 reverse proxy of this machine.`
@@ -84,6 +92,7 @@ reverse proxy of this machine.`
 func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
 	var gate *cobracli.Gate
 	var modeName string
+	var atBoot bool
 	cmd := &cobra.Command{
 		Use:   "install client|server",
 		Short: "Set up and start a role",
@@ -102,7 +111,11 @@ func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
 				return failure(err)
 			}
 			if mode == state.ModeUser {
-				return installForUser(c, program)
+				return installForUser(c, program, gate, atBoot)
+			}
+			if atBoot {
+				return failure(&core.Error{Code: output.CodeUsage, Message: "--at-boot is for your own client, a service of the system starts with the machine anyway",
+					NextStep: "Leave out --at-boot, or set up your own client with --mode user."})
 			}
 			if modeName == "" && role == state.RoleClient {
 				return keepSystemClient(c.OutOrStdout(), program.Format())
@@ -121,6 +134,7 @@ func newServiceInstallCommand(program *cobracli.Program) *cobra.Command {
 		},
 	}
 	serviceModeFlag(cmd, &modeName)
+	cmd.Flags().BoolVar(&atBoot, "at-boot", false, "Under Linux, start your own client when the machine boots and keep it after you sign out; enables lingering")
 	gate = program.AddGate(cmd, cobracli.Gates{Question: true})
 	return cmd
 }
@@ -143,12 +157,42 @@ func serviceMode(ctx context.Context, role state.Role, name string) (state.Mode,
 	return service.ParseMode(name)
 }
 
-func installForUser(c *cobra.Command, program *cobracli.Program) error {
-	done, err := service.InstallForUser(c.Context())
-	if err != nil {
-		return failure(err)
+// ownSetup sets up the client of the signed-in user; tests replace it without changing a machine.
+var ownSetup = struct {
+	check   func(context.Context) (bool, error)
+	install func(context.Context) (service.Installed, error)
+	atBoot  func(context.Context) (string, error)
+}{service.CheckAtBoot, service.InstallForUser, service.StartAtBoot}
+
+const lingerQuestion = "Enable lingering for your user, so your client starts when the machine boots? " +
+	"It applies to all your services: they start at boot and keep running after you sign out."
+
+func installForUser(c *cobra.Command, program *cobracli.Program, gate *cobracli.Gate, atBoot bool) error {
+	var question string
+	if atBoot {
+		lingering, err := ownSetup.check(c.Context())
+		if err != nil {
+			return failure(err)
+		}
+		if !lingering {
+			question = lingerQuestion
+		}
 	}
-	return writeInstalled(c.OutOrStdout(), program.Format(), done)
+	return gate.Run(cobracli.Request{Question: question}, func() error {
+		done, err := ownSetup.install(c.Context())
+		if err != nil {
+			return failure(err)
+		}
+		if atBoot && done.Start != service.AtBoot {
+			if done.AdminCommand, err = ownSetup.atBoot(c.Context()); err != nil {
+				return failure(err)
+			}
+			if done.AdminCommand == "" {
+				done.Start = service.AtBoot
+			}
+		}
+		return writeInstalled(c.OutOrStdout(), program.Format(), done)
+	})
 }
 
 // keepSystemClient tells why nothing was set up on a machine whose client is a service of the system.
@@ -166,14 +210,17 @@ func keepSystemClient(w io.Writer, format output.Format) error {
 // writeInstalled tells about a service after its setup.
 func writeInstalled(w io.Writer, format output.Format, done service.Installed) error {
 	if format != output.FormatTable {
-		return output.Encode(w, format, output.Object{Fields: []output.Field{
+		fields := []output.Field{
 			{Name: "service", Value: done.Name}, {Name: "mode", Value: string(done.Mode)}, {Name: "program", Value: done.Program}, {Name: "unit", Value: done.Unit},
 			{Name: "state", Value: done.State}, {Name: "shadowed", Value: done.Shadowed},
-			{Name: "updater", Value: done.Updater}, {Name: "no_updater", Value: done.NoUpdater}}})
+			{Name: "updater", Value: done.Updater}, {Name: "no_updater", Value: done.NoUpdater}}
+		if done.Mode == state.ModeUser {
+			fields = append(fields, output.Field{Name: "start", Value: string(done.Start)}, output.Field{Name: "admin_command", Value: done.AdminCommand})
+		}
+		return output.Encode(w, format, output.Object{Fields: fields})
 	}
 	if done.Mode == state.ModeUser {
-		_, err := fmt.Fprintln(w, "The client runs for you and starts whenever you sign in.")
-		return err
+		return writeInstalledForUser(w, done)
 	}
 	fmt.Fprintf(w, "The service %s is set up and runs.\n", done.Name)
 	if done.Copied {
@@ -198,13 +245,32 @@ func writeInstalled(w io.Writer, format output.Format, done service.Installed) e
 	return nil
 }
 
+func writeInstalledForUser(w io.Writer, done service.Installed) error {
+	text := "The client runs for you and starts whenever you sign in."
+	if done.Start == service.AtBoot {
+		text = "The client runs for you, starts whenever the machine boots and keeps running after you sign out."
+	}
+	if done.AdminCommand != "" {
+		text += "\nThe system did not let you enable lingering, which starting at boot needs. An administrator can enable it with:\n  " + done.AdminCommand
+	}
+	_, err := fmt.Fprintln(w, text)
+	return err
+}
+
+// lingerStays tells that removing the client left lingering on.
+func lingerStays(disable string) string {
+	return "Lingering stays enabled for your user, because other services of yours may need it. Switch it off with:\n  " + disable
+}
+
 func newServiceRemoveCommand(program *cobracli.Program) *cobra.Command {
 	var modeName string
 	cmd := &cobra.Command{
 		Use:   "remove client|server",
 		Short: "Stop a role and do not start it any more",
 		Long: `Stop a role and do not start it any more. For the client that runs for you this
-needs no administrator rights, for a service of the system it does.
+needs no administrator rights, for a service of the system it does. Lingering
+of your user stays enabled, because other services of yours may need it, and the
+command that switches it off is shown.
 
 The state folder with the keys of this machine stays, closed to everyone but you
 or, for a service of the system, administrators. A later install continues with it. For the server this also removes
@@ -230,20 +296,32 @@ its route from the reverse proxy and turns off the SELinux switch that its setup
 			if err != nil {
 				return failure(err)
 			}
-			if program.Format() != output.FormatTable {
-				return output.Encode(c.OutOrStdout(), program.Format(), output.Object{Fields: []output.Field{
-					{Name: "service", Value: service.Name(role)}, {Name: "mode", Value: string(mode)}, {Name: "state", Value: dir}}})
-			}
+			var disable string
 			if mode == state.ModeUser {
-				fmt.Fprintf(c.OutOrStdout(), "Your client is stopped and does not start any more. Its state stays in %s.\n", dir)
-				return nil
+				disable = service.DisableLingerCommand(c.Context())
 			}
-			fmt.Fprintf(c.OutOrStdout(), "The service %s is removed. Its state stays in %s.\n", service.Name(role), dir)
-			return nil
+			return writeServiceRemoved(c.OutOrStdout(), program.Format(), role, mode, dir, disable)
 		},
 	}
 	serviceModeFlag(cmd, &modeName)
 	return cmd
+}
+
+func writeServiceRemoved(w io.Writer, format output.Format, role state.Role, mode state.Mode, dir, disable string) error {
+	if format != output.FormatTable {
+		return output.Encode(w, format, output.Object{Fields: []output.Field{
+			{Name: "service", Value: service.Name(role)}, {Name: "mode", Value: string(mode)}, {Name: "state", Value: dir},
+			{Name: "disable_linger", Value: disable}}})
+	}
+	text := fmt.Sprintf("The service %s is removed. Its state stays in %s.", service.Name(role), dir)
+	if mode == state.ModeUser {
+		text = fmt.Sprintf("Your client is stopped and does not start any more. Its state stays in %s.", dir)
+	}
+	if disable != "" {
+		text += "\n" + lingerStays(disable)
+	}
+	_, err := fmt.Fprintln(w, text)
+	return err
 }
 
 func newServiceRunCommand() *cobra.Command {

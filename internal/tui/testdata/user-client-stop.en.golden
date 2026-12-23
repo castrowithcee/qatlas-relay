@@ -5,20 +5,20 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Connected to Home.                                                            
   Address: https://relay.example                                                
-        ╔═ Stop the client ════════════════════════════════════════════╗        
-  Client║ ⚠ Stop the client and no longer start it when you sign in?   ║        
-  It sta║                                                              ║        
+                                                                                
+  Client╔═ Stop the client ════════════════════════════════════════════╗        
+  It sta║ ⚠ Stop the client and no longer start it by itself?          ║        
+  Start ║                                                              ║        
         ║ This machine is not connected to its relay until you start   ║        
         ║ the client again. Its key and its membership stay.           ║        
         ║                                                              ║        
-        ║ [ Stop ]  [ enter cancel ]                                   ║        
-        ║ y Stop  esc/enter cancel                                     ║        
+        ║ [ y Stop ]  [ esc/enter cancel ]                             ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-S stop the client  L leave the relay  m menu  k actions  ? help  q quit         
+────────────────────────────────────────────────────────────────────────────────
+[ S stop the client ] [ L leave the relay ] [ a start at boot ] [ m menu ]      
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

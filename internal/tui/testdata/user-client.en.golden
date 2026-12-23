@@ -8,6 +8,7 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Client for you: running                                                       
   It starts when you sign in.                                                   
+  Start it when the machine boots with a.                                       
                                                                                 
                                                                                 
                                                                                 
@@ -18,7 +19,6 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-S stop the client  L leave the relay  m menu  k actions  ? help  q quit         
+────────────────────────────────────────────────────────────────────────────────
+[ S stop the client ] [ L leave the relay ] [ a start at boot ] [ m menu ]      
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

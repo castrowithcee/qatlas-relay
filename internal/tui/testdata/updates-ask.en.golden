@@ -11,8 +11,7 @@ Qatlas Relay                                            v0.2.0 available  v0.1.0
     ────║                                                              ║        
     v0.3║ It replaces version v0.1.0.                                  ║        
   > v0.2║                                                              ║        
-    v0.1║ [ enter install ]  [ cancel ]                                ║        
-        ║ enter install  esc cancel                                    ║        
+    v0.1║ [ enter install ]  [ esc cancel ]                            ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -20,5 +19,6 @@ Qatlas Relay                                            v0.2.0 available  v0.1.0
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-enter install  R reload  a automatic on/off  m menu  k actions  ? help  q quit  
+────────────────────────────────────────────────────────────────────────────────
+[ enter install ] [ R reload ] [ a automatic on/off ] [ m menu ] [ : commands ] 
+[ k actions ] [ ? help ] [ q quit ]                                             

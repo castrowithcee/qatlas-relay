@@ -12,13 +12,13 @@ Qatlas Relay                                         ● new machine waits  v0.1
   FFFFF-║ key and the list of its shared services. You come back only  ║        
   Compar║ with a new invitation.                                       ║        
         ║                                                              ║        
-  System║ [ this machine ]  [ all my machines ]  [ enter cancel ]      ║        
-  You ma║ y this machine  d all my machines  esc/enter cancel          ║        
+  System║ [ y this machine ]  [ d all my machines ]                    ║        
+  You ma║ [ esc/enter cancel ]                                         ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-N check the new machine  L leave the relay  m menu  k actions  ? help  q quit   
+────────────────────────────────────────────────────────────────────────────────
+[ N check the new machine ] [ L leave the relay ] [ m menu ] [ : commands ]     
+[ k actions ] [ ? help ] [ q quit ]                                             

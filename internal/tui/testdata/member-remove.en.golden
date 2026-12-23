@@ -12,13 +12,13 @@ Qatlas Relay                                                              v0.1.0
     Ada ║ are gone, and the key never comes in again. Without the last ║        
         ║ confirmed machine the person goes as well.                   ║        
         ║                                                              ║        
-        ║ [ the machine ]  [ the person ]  [ enter cancel ]            ║        
-        ║ y the machine  d the person  esc/enter cancel                ║        
+        ║ [ y the machine ]  [ d the person ]  [ esc/enter cancel ]    ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n invite  enter Rights  d remove  o operator  l limit  k actions  ? help  q quit
+────────────────────────────────────────────────────────────────────────────────
+[ n invite ] [ enter Rights ] [ d remove ] [ o operator ] [ l limit ]           
+[ L limit for all ] [ R reload ] [ m menu ] [ k actions ] [ ? help ] [ q quit ] 

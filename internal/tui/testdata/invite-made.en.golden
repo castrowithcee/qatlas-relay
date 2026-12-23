@@ -14,11 +14,11 @@ Qatlas Relay                                                              v0.1.0
         ║ Windows, in PowerShell:                                      ║        
         ║   irm x | iex; qrelay join qrelay1.example                   ║        
         ║                                                              ║        
-        ║ [ copy for Linux, macOS ]  [ copy for Windows ]  [ close ]   ║        
-        ║ c copy for Linux, macOS  w copy for Windows  esc close       ║        
+        ║ [ c copy for Linux, macOS ]  [ w copy for Windows ]          ║        
+        ║ [ esc close ]                                                ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n invite  d withdraw  R reload  m menu  : commands  k actions  ? help  q quit   
+────────────────────────────────────────────────────────────────────────────────
+[ n invite ] [ d withdraw ] [ R reload ] [ m menu ] [ : commands ] [ k actions ]
+[ ? help ] [ q quit ]                                                           

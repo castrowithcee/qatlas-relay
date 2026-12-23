@@ -206,7 +206,7 @@ func (m *model) openShareForm(s shares.Share) {
 		name = kit.FormField{ID: fieldName, Kind: kit.FieldReadOnly, Label: textShareName, Value: kit.FormValue{Text: s.Name}}
 	}
 	form, err := m.newForm(winShare, kit.FormSpec{
-		Title: title,
+		Title: title, Creates: s.Name == "",
 		Fields: []kit.FormField{name, {ID: fieldTarget, Kind: kit.FieldText, Label: textShareTarget, Hint: textShareTargetHint,
 			Value: kit.FormValue{Text: s.Target}}},
 		Keys:    formKeys(),

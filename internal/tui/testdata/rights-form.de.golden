@@ -1,24 +1,24 @@
 Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Einstellungen                                                   
-   Statu╔═ Recht geben ════════════════════════════════════════════════╗        
-────────║           ╔════════════════════════════════════════════════╗ ║────────
-        ║ > Dienst  ║ ssh                                          ▾ ║ ║        
-  Wer we║           ╚════════════════════════════════════════════════╝ ║er bei  
-  andere║           Die Freigabe, die die Person erreichen darf.       ║        
-        ║           ╭────────────────────────────────────────────────╮ ║        
-    RECH║   Person  │ leer                                           │ ║        
-    ────║           ╰────────────────────────────────────────────────╯ ║──      
-    verg║           ╭────────────────────────────────────────────────╮ ║        
-  > verg║   Für     │ alle Rechner                                 ▾ │ ║n!      
-    erha║           ╰────────────────────────────────────────────────╯ ║        
+   Status   Freigaben  (Rechte)  Anfragen   Ports   Updates                     
+────────╔═ Recht geben ════════════════════════════════════════════════╗────────
+        ║           ╔════════════════════════════════════════════════╗ ║        
+  Wer we║ > Dienst  ║ ssh                                          ▾ ║ ║er bei  
+  andere║           ╚════════════════════════════════════════════════╝ ║        
+        ║           Die Freigabe, die die Person erreichen darf.       ║        
+    RECH║           ╭────────────────────────────────────────────────╮ ║        
+    ────║   Person  │ leer                                           │ ║──      
+    verg║           ╰────────────────────────────────────────────────╯ ║        
+  > verg║           ╭────────────────────────────────────────────────╮ ║n!      
+    erha║   Für     │ alle Rechner                                 ▾ │ ║        
+        ║           ╰────────────────────────────────────────────────╯ ║        
         ║           ╭────────────────────────────────────────────────╮ ║        
         ║   Rechner │ leer                                           │ ║        
         ║           ╰────────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 Recht geben ]  [ esc Abbrechen ]                        ║        
-        ║                                                              ║        
-        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-                                                                                
-n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ n Recht geben ] [ c Mein Kontakttext ] [ enter Code ] [ d Entziehen ]         
+[ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]             

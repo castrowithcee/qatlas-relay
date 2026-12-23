@@ -11,8 +11,7 @@ Qatlas Relay                                            v0.2.0 verfügbar  v0.1.
     ────║                                                              ║        
     v0.3║ Sie ersetzt Version v0.1.0.                                  ║        
   > v0.2║                                                              ║        
-    v0.1║ [ enter Installieren ]  [ Abbrechen ]                        ║        
-        ║ enter Installieren  esc Abbrechen                            ║        
+    v0.1║ [ enter Installieren ]  [ esc Abbrechen ]                    ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
@@ -20,5 +19,6 @@ Qatlas Relay                                            v0.2.0 verfügbar  v0.1.
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-enter Installieren  R Neu laden  k Aktionen  ? Hilfe  q Beenden                 
+────────────────────────────────────────────────────────────────────────────────
+[ enter Installieren ] [ R Neu laden ] [ a Automatik an/aus ] [ m Menü ]        
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

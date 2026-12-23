@@ -26,6 +26,10 @@ type Moved struct {
 	Another bool
 	// Left is why the state in the old place could not be deleted. It is not used any more.
 	Left error
+	// DisableLinger is the command that ends lingering, where the removed client of the user leaves it on.
+	DisableLinger string
+	// AtBoot says that the client of the user starts when the machine boots.
+	AtBoot bool
 }
 
 // Step is a part of a switch that needs administrator rights. The switch runs as the signed-in user, who owns one side,
@@ -138,7 +142,17 @@ func (w switching) toSystem(ctx context.Context) (Moved, error) {
 	if err != nil {
 		return Moved{}, also(err, w.resume(after))
 	}
-	return Moved{Program: w.manager().program(), Left: state.Erase(w.dir)}, nil
+	done := Moved{Program: w.manager().program(), Left: state.Erase(w.dir)}
+	done.DisableLinger = w.lingerLeft(after)
+	return done, nil
+}
+
+// lingerLeft is the command that ends lingering, where the switch removed a client of the user and left it on.
+func (w switching) lingerLeft(ctx context.Context) string {
+	if !w.before.Installed && !w.before.Running {
+		return ""
+	}
+	return disableLinger(ctx, w.m)
 }
 
 // handIn sets the service up with the state of the user, which is marked before the service can start.
@@ -205,7 +219,7 @@ func (w switching) toUser(ctx context.Context) (Moved, error) {
 		// The state of the service is still in its place.
 		return Moved{}, also(err, w.asAdmin(system, stepBack, ""))
 	}
-	return Moved{Program: own, Left: w.asAdmin(system, stepEnd, "")}, nil
+	return Moved{Program: own, Left: w.asAdmin(system, stepEnd, ""), AtBoot: lingers(after, w.m)}, nil
 }
 
 // takeOver starts the client of the user with the state that the service handed out, or leaves neither of them. After a

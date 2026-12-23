@@ -42,10 +42,12 @@ func startScreen(t testing.TB, env tuitest.Env, roles []state.Role, page kit.Tab
 	if env.Language == i18n.German {
 		m.prefs.Language = uiprefs.LanguageGerman
 	}
-	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{}
+	m.updates.src, m.setup.src, m.join.src, m.own.src = newFakeUpdater(), &fakeSetup{}, &fakeJoiner{}, &fakeUserClient{linger: "loginctl disable-linger 1000"}
 	m.shares.src, m.members.src, m.rights.src, m.ports.src = twoShares(), screenServer(), screenRights(), somePorts()
 	m.live.src, m.live.history.src, m.requests.src = someLive(), someHistory(true), someRequests()
 	m.now = func() time.Time { return time.Date(2026, 5, 4, 10, 20, 30, 0, time.Local) }
+	// A toast stands still and asks for no drawing, so two pictures of one screen are alike.
+	m.clock, m.ticking = m.now, true
 	m.mode.run = func(state.Mode) tea.Cmd { return func() tea.Msg { return switchedMsg{} } }
 	if err := m.rebuildText(); err != nil {
 		t.Fatal(err)
@@ -160,15 +162,16 @@ func openWindows() []openWindow {
 		{winSetupDomain, server, pageOperation, []string{"u"}}, {winSetupWay, server, pageOperation, []string{"u", "enter"}},
 		{winSetupPlan, server, pageOperation, []string{"u", "enter", "p"}}, {winMove, server, pageOperation, []string{"M"}},
 		{winJoin, nil, startPage, []string{"j"}}, {winMachine, client, pageStatus, []string{"N"}}, {winClientStop, client, pageStatus, []string{"S"}},
+		{winClientBoot, client, pageStatus, []string{"a"}}, {winClientLinger, client, pageStatus, []string{"S", "y"}},
 		{winMode, client, pageStatus, []string{"w"}}, {winLeave, client, pageStatus, []string{"L"}},
 		{winUpdate, client, pageClientUpdates, []string{"enter"}},
 		{winShare, client, pageShares, []string{"n"}}, {winShareRemove, client, pageShares, []string{"d"}},
 		{winShareConfirm, client, pageShares, []string{"n"}},
-		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "right", "f2"}},
+		{winRightGive, client, pageRights, []string{"n"}}, {winRightGroup, client, pageRights, []string{"n", "tab", "enter", "down", "enter", "f2"}},
 		{winRightRevoke, client, pageRights, []string{"d"}}, {winRightCode, client, pageRights, []string{"enter"}}, {winContact, client, pageRights, []string{"c"}},
 		{winRightUsers, client, pageRights, []string{"down", "e"}}, {winRightUsersJoin, client, pageRights, []string{"down", "e", "b", "o", "b", "f2"}},
 		{winRequestAsk, client, pageRequests, []string{"n"}}, {winRequestConfirm, client, pageRequests, []string{"enter"}},
-		{winRequestGrant, client, pageRequests, []string{"enter", "right", "f2"}}, {winRequestPowerful, client, pageRequests, []string{"enter"}},
+		{winRequestGrant, client, pageRequests, []string{"enter", "enter", "down", "enter", "f2"}}, {winRequestPowerful, client, pageRequests, []string{"enter"}},
 		{winRequestEnd, client, pageRequests, []string{"d"}}, {winRequestShow, client, pageRequests, []string{"down", "enter"}},
 		{winPort, client, pagePorts, []string{"n"}}, {winPortClose, client, pagePorts, []string{"d"}},
 		{winInvite, server, pageInvites, []string{"n"}}, {winInviteCommands, server, pageInvites, []string{"n", "E", "v", "e", "f2"}},

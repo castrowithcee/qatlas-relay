@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Status   Shared services  (Rights)  Requests   Ports   Updates               
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Who ma╔═ Contact text ═══════════════════════════════════════════════╗ reach  
-  on oth║ Send this to whoever wants to give you a right.              ║        
-        ║                                                              ║        
-    RIGH║ It only says who you are. It holds no secret and opens       ║        
-    ────║ nothing.                                                     ║        
-  > give║ qrelayperson1.AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAA ║        
-    give║ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP9VyXk                ║        
-    got ║ Your security code, to compare over another channel:         ║        
+  Who may reach which service of this machine, and what this machine may reach  
+  on oth╔═ Contact text ═══════════════════════════════════════════════╗        
+        ║ Send this to whoever wants to give you a right.              ║        
+    RIGH║                                                              ║        
+    ────║ It only says who you are. It holds no secret and opens       ║        
+  > give║ nothing.                                                     ║        
+    give║ qrelayperson1.AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAA ║        
+    got ║ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP9VyXk                ║        
+        ║ Your security code, to compare over another channel:         ║        
         ║   AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                              ║        
         ║                                                              ║        
-        ║ [ copy ]  [ close ]                                          ║        
-        ║ c copy  esc close                                            ║        
+        ║ [ c copy ]  [ esc close ]                                    ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n give a right  c my contact text  enter code  k actions  ? help  q quit        
+────────────────────────────────────────────────────────────────────────────────
+[ n give a right ] [ c my contact text ] [ enter code ] [ d take back ]         
+[ R reload ] [ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]      

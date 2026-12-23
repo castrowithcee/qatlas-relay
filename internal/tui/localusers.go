@@ -100,7 +100,7 @@ func (m *model) usersSet(msg usersMsg) {
 		}
 	}
 	if len(commands) == 0 {
-		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textUsersSet, len(msg.users), m.rights.marked.Service)}
+		m.tell(kit.MessageResult, m.text.Lookup(textUsersSet, len(msg.users), m.rights.marked.Service))
 		return
 	}
 	dialog, err := m.newDialog(winRightUsersJoin, kit.DialogSpec{Title: textUsersTitle, Notice: true, Question: m.text.Lookup(textUsersJoin),

@@ -2,23 +2,23 @@ Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Settings                                                        
    Status   Shared services  (Rights)  Requests   Ports   Updates               
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Security code ══════════════════════════════════════════════╗        
-  Who ma║ ⚠ Does Bob see this code too?                                ║ reach  
-  on oth║                                                              ║        
-        ║ Compare it over another channel, such as a call, to be sure  ║        
-    RIGH║ whom you deal with. The right holds either way. The code of  ║        
-    ────║ the person:                                                  ║        
-    give║   AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                              ║        
-  > give║ Code of the machine phone:                                   ║        
-    got ║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
+                                                                                
+  Who ma╔═ Security code ══════════════════════════════════════════════╗ reach  
+  on oth║ ⚠ Does Bob see this code too?                                ║        
+        ║                                                              ║        
+    RIGH║ Compare it over another channel, such as a call, to be sure  ║        
+    ────║ whom you deal with. The right holds either way. The code of  ║        
+    give║ the person:                                                  ║        
+  > give║   AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                              ║        
+    got ║ Code of the machine phone:                                   ║        
+        ║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
         ║ Somebody else, or another machine, was known by this name    ║        
         ║ before. Compare the code before you go on.                   ║        
         ║                                                              ║        
-        ║ [ same code ]  [ later ]                                     ║        
-        ║ y same code  esc later                                       ║        
+        ║ [ y same code ]  [ esc later ]                               ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n give a right  c my contact text  enter code  k actions  ? help  q quit        
+────────────────────────────────────────────────────────────────────────────────
+[ n give a right ] [ c my contact text ] [ enter code ] [ d take back ]         
+[ R reload ] [ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]      

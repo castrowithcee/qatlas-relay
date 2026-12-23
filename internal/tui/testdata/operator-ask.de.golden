@@ -5,20 +5,20 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Die Mitglieder dieses Relays und ihre Rechner. Am Code erkennen Menschen      
   sicher, mit wem sie es zu tun haben. Wer was erreichen darf, siehst du mit    
-  enter.╔═ Betreiber ══════════════════════════════════════════════════╗        
-        ║ ⚠ Ist Ada nicht mehr der Betreiber?                          ║        
-    PERS║                                                              ║        
-    ────║ Dann sieht die Person nur noch, wen jedes andere Mitglied    ║        
-  > Ada ║ sähe, und wird ebenso gesehen. Rechte bleiben.               ║        
-    Ada ║                                                              ║        
-    Bob ║ [ enter Nicht mehr ]  [ Abbrechen ]                          ║        
-        ║ enter Nicht mehr  esc Abbrechen                              ║        
+  enter.                                                                        
+        ╔═ Betreiber ══════════════════════════════════════════════════╗        
+    PERS║ ⚠ Ist Ada nicht mehr der Betreiber?                          ║        
+    ────║                                                              ║        
+  > Ada ║ Dann sieht die Person nur noch, wen jedes andere Mitglied    ║        
+    Ada ║ sähe, und wird ebenso gesehen. Rechte bleiben.               ║        
+    Bob ║                                                              ║        
+        ║ [ enter Nicht mehr ]  [ esc Abbrechen ]                      ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n Einladen  enter Rechte  d Entfernen  k Aktionen  ? Hilfe  q Beenden           
+────────────────────────────────────────────────────────────────────────────────
+[ n Einladen ] [ enter Rechte ] [ d Entfernen ] [ o Betreiber ] [ l Grenze ]    
+[ L Grenze für alle ] [ R Neu laden ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]  

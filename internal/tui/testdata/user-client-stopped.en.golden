@@ -7,6 +7,7 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
   Client for you: stopped                                                       
   It does not start by itself.                                                  
+  Start it when the machine boots with a.                                       
                                                                                 
                                                                                 
                                                                                 
@@ -18,7 +19,6 @@ Qatlas Relay                                                              v0.1.0
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-s start at sign-in  m menu  : commands  k actions  ? help  q quit               
+────────────────────────────────────────────────────────────────────────────────
+[ s start at sign-in ] [ a start at boot ] [ m menu ] [ : commands ]            
+[ k actions ] [ ? help ] [ q quit ]                                             

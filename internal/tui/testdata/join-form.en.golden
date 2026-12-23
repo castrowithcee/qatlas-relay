@@ -2,11 +2,12 @@ Qatlas Relay                                                              v0.1.0
   [▢ Client]  ✲ Settings                                                        
 > (Status)  Shared services   Rights   Requests   Ports   Updates               
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Join a relay ═══════════════════════════════════════════════╗        
-  This c║ The operator of the relay sends you the invitation.          ║        
-        ║                                                              ║        
-  System║              ╭─────────────────────────────────────────────╮ ║        
-  You ma║   Invitation │ (entered, hidden)                           │ ║        
+                                                                                
+  This c╔═ Join a relay ═══════════════════════════════════════════════╗        
+        ║ The operator of the relay sends you the invitation.          ║        
+  System║                                                              ║        
+  You ma║              ╭─────────────────────────────────────────────╮ ║        
+        ║   Invitation │ (entered, hidden)                           │ ║        
         ║              ╰─────────────────────────────────────────────╯ ║        
         ║              ╔═════════════════════════════════════════════╗ ║        
         ║ > Name       ║ laptop_                                     ║ ║        
@@ -14,11 +15,10 @@ Qatlas Relay                                                              v0.1.0
         ║              Name that others see for this machine.          ║        
         ║                                                              ║        
         ║ [ F2 join a relay ]  [ esc cancel ]                          ║        
-        ║                                                              ║        
-        ║ F2 save             tab next field  shift+tab previous field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-j join a relay  m menu  : commands  k actions  ? help  q quit    ←/→ change page
+────────────────────────────────────────────────────────────────────────────────
+[ j join a relay ] [ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]

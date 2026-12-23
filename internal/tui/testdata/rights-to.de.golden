@@ -1,15 +1,16 @@
-Qatlas R╔═ Recht geben ════════════════════════════════════════════════╗  v0.1.0
-  [▢ Cli║           ╭────────────────────────────────────────────────╮ ║        
-   Statu║   Dienst  │ ssh                                          ▾ │ ║        
-────────║           ╰────────────────────────────────────────────────╯ ║────────
-        ║           ╔════════════════════════════════════════════════╗ ║        
-  Wer we║ > An      ║ alle in Family (2)                           ▾ ║ ║er bei  
-  andere║           ╚════════════════════════════════════════════════╝ ║        
-        ║           Jemand, den du siehst, eine ganze Gruppe oder      ║        
-    RECH║           jeder andere mit seinem Kontakttext.               ║        
-    ────║           ╭────────────────────────────────────────────────╮ ║        
-  > verg║   Person  │ leer                                           │ ║        
-    erha║           ╰────────────────────────────────────────────────╯ ║        
+Qatlas Relay                                                              v0.1.0
+  [▢ Cli╔═ Recht geben ════════════════════════════════════════════════╗        
+   Statu║           ╭────────────────────────────────────────────────╮ ║        
+────────║   Dienst  │ ssh                                          ▾ │ ║────────
+        ║           ╰────────────────────────────────────────────────╯ ║        
+  Wer we║           ╔════════════════════════════════════════════════╗ ║er bei  
+  andere║ > An      ║ alle in Family (2)                           ▾ ║ ║        
+        ║           ╚════════════════════════════════════════════════╝ ║        
+    RECH║           Jemand, den du siehst, eine ganze Gruppe oder      ║        
+    ────║           jeder andere mit seinem Kontakttext.               ║        
+  > verg║           ╭────────────────────────────────────────────────╮ ║        
+    erha║   Person  │ leer                                           │ ║        
+        ║           ╰────────────────────────────────────────────────╯ ║        
         ║           ╭────────────────────────────────────────────────╮ ║        
         ║   Für     │ alle Rechner                                 ▾ │ ║        
         ║           ╰────────────────────────────────────────────────╯ ║        
@@ -18,7 +19,6 @@ Qatlas R╔═ Recht geben ═════════════════�
         ║           ╰────────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 Recht geben ]  [ esc Abbrechen ]                        ║        
-        ║                                                              ║        
-        ║ enter Auswählen  F2 Speichern              tab Nächstes Feld ║        
-        ╚══════════════════════════════════════════════════════════════╝        
-n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   
+────────╚══════════════════════════════════════════════════════════════╝────────
+[ n Recht geben ] [ c Mein Kontakttext ] [ enter Code ] [ d Entziehen ]         
+[ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]             

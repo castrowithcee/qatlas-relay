@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Status   Shared services   Rights   Requests  (Ports)  Updates               
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Ports ╔═ Open a port ════════════════════════════════════════════════╗ho      
-  opened║           ╔════════════════════════════════════════════════╗ ║        
-        ║ > Service ║ web · Ada · tower                            ▾ ║ ║        
-  127.0.║           ╚════════════════════════════════════════════════╝ ║er eve  
-  may no║           Choose one of the services that you have a right   ║        
-        ║           to.                                                ║        
-    ADDR║           ╭────────────────────────────────────────────────╮ ║        
-    ────║   Port    │ empty                                          │ ║        
-  > 127.║           ╰────────────────────────────────────────────────╯ ║        
+  Ports of this machine that lead to services of others. Only the user who      
+  opened╔═ Open a port ════════════════════════════════════════════════╗        
+        ║           ╔════════════════════════════════════════════════╗ ║        
+  127.0.║ > Service ║ web · Ada · tower                            ▾ ║ ║er eve  
+  may no║           ╚════════════════════════════════════════════════╝ ║        
+        ║           Choose one of the services that you have a right   ║        
+    ADDR║           to.                                                ║        
+    ────║           ╭────────────────────────────────────────────────╮ ║        
+  > 127.║   Port    │ empty                                          │ ║        
+    127.║           ╰────────────────────────────────────────────────╯ ║        
     127.║                                                              ║        
-    127.║ [ F2 open port ]  [ esc cancel ]                             ║        
-        ║                                                              ║        
-        ║ enter choose  F2 save                         tab next field ║        
+        ║ [ F2 open port ]  [ esc cancel ]                             ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-n open port  d close port  t check  R reload  m menu  k actions  ? help  q quit 
+────────────────────────────────────────────────────────────────────────────────
+[ n open port ] [ d close port ] [ t check ] [ R reload ] [ m menu ]            
+[ : commands ] [ k actions ] [ ? help ] [ q quit ]                              

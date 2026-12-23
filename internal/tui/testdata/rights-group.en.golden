@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Status   Shared services  (Rights)  Requests   Ports   Updates               
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Who ma╔═ Give a right ═══════════════════════════════════════════════╗ reach  
-  on oth║ ⚠ Give each of these 2 persons the right to reach ssh?       ║        
-        ║                                                              ║        
-    RIGH║ They are in the group Family now. Each gets a right of their ║        
-    ────║ own. Whoever joins the group later has none.                 ║        
-  > give║   Bob, compared                                              ║        
-    got ║     FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                            ║        
+  Who may reach which service of this machine, and what this machine may reach  
+  on oth╔═ Give a right ═══════════════════════════════════════════════╗        
+        ║ ⚠ Give each of these 2 persons the right to reach ssh?       ║        
+    RIGH║                                                              ║        
+    ────║ They are in the group Family now. Each gets a right of their ║        
+  > give║ own. Whoever joins the group later has none.                 ║        
+    got ║   Bob, compared                                              ║        
+        ║     FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                            ║        
         ║   Eve, new under a known name!                               ║        
         ║     AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                            ║        
         ║                                                              ║        
-        ║ [ enter give a right ]  [ cancel ]                           ║        
-        ║ enter give a right  esc cancel                               ║        
+        ║ [ enter give a right ]  [ esc cancel ]                       ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n give a right  c my contact text  enter code  k actions  ? help  q quit        
+────────────────────────────────────────────────────────────────────────────────
+[ n give a right ] [ c my contact text ] [ enter code ] [ d take back ]         
+[ R reload ] [ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]      

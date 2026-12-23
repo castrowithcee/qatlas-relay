@@ -32,11 +32,11 @@ func (m *model) openAskForm() {
 		people = append(people, kit.Choice{ID: kit.ChoiceID(o.Code), Text: name})
 	}
 	if len(people) == 0 {
-		m.message = &kit.Message{Kind: kit.MessageWarning, Text: m.text.Lookup(textRequestNobody)}
+		m.tell(kit.MessageWarning, m.text.Lookup(textRequestNobody))
 		return
 	}
 	form, err := m.newForm(winRequestAsk, kit.FormSpec{
-		Title: textRequestAskTitle,
+		Title: textRequestAskTitle, Creates: true,
 		Fields: []kit.FormField{
 			{ID: fieldPerson, Kind: kit.FieldChoice, Label: textMemberPerson, Hint: textRequestPersonHint, Choices: people,
 				Value: kit.FormValue{Choice: people[0].ID}},

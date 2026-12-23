@@ -26,6 +26,7 @@ var deeds = []deed{
 	{"check service", actTest, textExplainService, textIdleService},
 	{"start client", actStart, textExplainStart, textIdleStart},
 	{"stop client", actStop, textExplainStop, textIdleStop},
+	{"start client at boot", actBoot, textExplainBoot, textIdleBoot},
 	{"switch mode", actSwitch, textExplainSwitch, textIdleSwitch},
 	{"set up server", actServer, textExplainServer, textIdleServer},
 	{"move server", actMove, textExplainMove, textIdleServer},

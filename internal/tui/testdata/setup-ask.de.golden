@@ -14,11 +14,11 @@ Qatlas Relay                                                              v0.1.0
   eine E║     reverse_proxy 127.0.0.1:4480                             ║        
         ║   }                                                          ║        
         ║                                                              ║        
-        ║ [ enter Server einrichten ]  [ Abbrechen ]                   ║        
-        ║ enter Server einrichten  esc Abbrechen                       ║        
+        ║ [ enter Server einrichten ]  [ esc Abbrechen ]               ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-j Relay beitreten  u Server einrichten  k Aktionen  ? Hilfe  q Beenden          
+────────────────────────────────────────────────────────────────────────────────
+[ j Relay beitreten ] [ u Server einrichten ] [ M Server umziehen ] [ m Menü ]  
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

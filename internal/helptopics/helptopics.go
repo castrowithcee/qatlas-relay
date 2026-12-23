@@ -48,6 +48,9 @@ Windows, in PowerShell:
 
 This installs qrelay for your user only and needs no administrator rights. Then
 it starts the client, now and whenever you sign in. The command can be repeated.
+Under Linux "qrelay service install client --at-boot" lets the client start when
+the machine boots, unless your home folder is encrypted and opened only when you
+sign in.
 An invitation to a relay is a command that does the same and joins. The
 installer checks the signature and the checksum of the release before it changes
 anything; for that it needs ssh-keygen, which is part of OpenSSH.

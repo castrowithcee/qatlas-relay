@@ -109,8 +109,9 @@ func TestSwitchThereAndBack(t *testing.T) {
 	if err := errors.Join(s.own.Install(ctx), s.own.Restart(ctx)); err != nil {
 		t.Fatal(err)
 	}
+	s.own.lingering = true
 	done, err := s.switchClient(ctx, state.ModeSystem)
-	if err != nil || done.Left != nil || done.Program != s.program() {
+	if err != nil || done.Left != nil || done.Program != s.program() || done.DisableLinger == "" || !s.own.lingering {
 		t.Fatalf("got %+v, err %v", done, err)
 	}
 	s.wantOnly(state.ModeSystem, key)

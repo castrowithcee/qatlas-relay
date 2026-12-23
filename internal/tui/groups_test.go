@@ -60,7 +60,7 @@ func TestManageGroups(t *testing.T) {
 	press(m, "n")
 	typed(m, tea.KeyF2)
 	wantScreen(t, m, "This is no name for a group.")
-	typed(m, "Family", tea.KeyTab, tea.KeyRight, tea.KeyTab, tea.KeySpace, tea.KeyF2)
+	typed(m, "Family", tea.KeyTab, tea.KeyEnter, tea.KeyDown, tea.KeyEnter, tea.KeyTab, tea.KeySpace, tea.KeyF2)
 	if fmt.Sprint(src.groups) != "[{Family true [Ada]}]" {
 		t.Fatalf("got %v", src.groups)
 	}
@@ -126,13 +126,13 @@ func TestGiveAGroupRights(t *testing.T) {
 	src := withGroup()
 	m := rightsModel(t, src)
 	press(m, "n")
-	typed(m, tea.KeyTab, tea.KeyRight)
+	typed(m, tea.KeyTab, nextValue)
 	wantScreen(t, m, "everybody in Family (2)")
 	typed(m, tea.KeyTab, "Zoe", tea.KeyF2)
 	wantScreen(t, m, "Leave this empty")
-	typed(m, tea.KeyBackspace, tea.KeyBackspace, tea.KeyBackspace, tea.KeyTab, tea.KeyRight, tea.KeyF2)
+	typed(m, tea.KeyBackspace, tea.KeyBackspace, tea.KeyBackspace, tea.KeyTab, nextValue, tea.KeyF2)
 	wantScreen(t, m, "for all machines of each person")
-	typed(m, tea.KeyLeft, tea.KeyF2)
+	typed(m, prevValue, tea.KeyF2)
 	// Nobody has a right before the person saw who gets one.
 	wantScreen(t, m, "Give each of these 2 persons the right to reach", "Bob, compared", "Eve, new under a known name!", newCode)
 	typed(m, tea.KeyEscape)
@@ -147,12 +147,12 @@ func TestGiveAGroupRights(t *testing.T) {
 
 	src.err = errors.New("no answer")
 	press(m, "n")
-	typed(m, tea.KeyTab, tea.KeyRight, tea.KeyF2, tea.KeyEnter)
+	typed(m, tea.KeyTab, nextValue, tea.KeyF2, tea.KeyEnter)
 	wantScreen(t, m, "Only 1 of 2 persons got the right.", "no answer")
 	src.rights.Groups[1].People[0].Name = "gone"
 	settle(m, press(m, "R"))
 	press(m, "n")
-	typed(m, tea.KeyTab, tea.KeyRight, tea.KeyF2, tea.KeyEnter)
+	typed(m, tea.KeyTab, nextValue, tea.KeyF2, tea.KeyEnter)
 	wantScreen(t, m, "Give a right", "no answer")
 }
 
@@ -160,7 +160,7 @@ func TestGiveSomebodySeenARight(t *testing.T) {
 	src := withGroup()
 	m := rightsModel(t, src)
 	press(m, "n")
-	typed(m, tea.KeyTab, tea.KeyRight, tea.KeyRight)
+	typed(m, tea.KeyTab, nextValue, nextValue)
 	wantScreen(t, m, "Bob (operator)")
 	typed(m, tea.KeyF2)
 	if want := []client.GiveRequest{{Service: "ssh", Person: newCode}}; !slices.Equal(src.asked, want) {
@@ -193,7 +193,7 @@ func TestGoldenGroups(t *testing.T) {
 		m = rightsModel(t, withGroup())
 		speak(m)
 		press(m, "n")
-		typed(m, tea.KeyTab, tea.KeyRight)
+		typed(m, tea.KeyTab, nextValue)
 		checkGolden(t, "rights-to."+code, m)
 		typed(m, tea.KeyF2)
 		checkGolden(t, "rights-group."+code, m)

@@ -1,24 +1,24 @@
 Qatlas Relay                                                              v0.1.0
   [▤ Server]  ✲ Settings                                                        
-  (Membe╔═ Limit for all ══════════════════════════════════════════════╗        
-────────║               ╔════════════════════════════════════════════╗ ║────────
-        ║ > Speed       ║ a value                                  ▾ ║ ║        
-  The me║               ╚════════════════════════════════════════════╝ ║ to be  
-  sure w║               On all machines together, in both directions.  ║        
-        ║               ╭────────────────────────────────────────────╮ ║        
-    PERS║   Per second  │ 2.0 MiB/s                                  │ ║        
-    ────║               ╰────────────────────────────────────────────╯ ║────    
-  > Ada ║               ╭────────────────────────────────────────────╮ ║EEEE    
-    Ada ║   Connections │ no limit                                 ▾ │ ║JJJJ    
-    Bob ║               ╰────────────────────────────────────────────╯ ║OOOO    
-        ║               ╭────────────────────────────────────────────╮ ║        
-        ║   At most     │ empty                                      │ ║        
-        ║               ╰────────────────────────────────────────────╯ ║        
+  (Members)  Invitations   Groups   Connections   Operation   Updates           
+────────╔═ Limit for all ══════════════════════════════════════════════╗────────
+        ║                ╔═══════════════════════════════════════════╗ ║        
+  The me║  > Speed       ║ a value                                 ▾ ║ ║ to be  
+  sure w║                ╚═══════════════════════════════════════════╝ ║        
+        ║                On all machines together, in both directions. ║        
+    PERS║                ╭───────────────────────────────────────────╮ ║        
+    ────║    Per second  │ 2.0 MiB/s                                 │ ║────    
+  > Ada ║                ╰───────────────────────────────────────────╯ ║EEEE    
+    Ada ║                ╭───────────────────────────────────────────╮ ║JJJJ    
+    Bob ║    Connections │ no limit                                ▾ │ ║OOOO    
+        ║                ╰───────────────────────────────────────────╯ ║        
+        ║                ╭───────────────────────────────────────────╮ ║        
+        ║    At most     │ empty                                     │ ║        
+        ║                ╰───────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 save ]  [ esc cancel ]                                  ║        
-        ║                                                              ║        
-        ║ enter choose  F2 save                         tab next field ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
-                                                                                
-n invite  enter Rights  d remove  o operator  l limit  k actions  ? help  q quit
+────────────────────────────────────────────────────────────────────────────────
+[ n invite ] [ enter Rights ] [ d remove ] [ o operator ] [ l limit ]           
+[ L limit for all ] [ R reload ] [ m menu ] [ k actions ] [ ? help ] [ q quit ] 

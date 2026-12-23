@@ -3,22 +3,22 @@ Qatlas Relay                                                              v0.1.0
    Status   Freigaben  (Rechte)  Anfragen   Ports   Updates                     
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
-  Wer we╔═ Recht geben ════════════════════════════════════════════════╗er bei  
-  andere║ ⚠ Jeder dieser 2 Personen das Recht auf ssh geben?           ║        
-        ║                                                              ║        
-    RECH║ Sie sind jetzt in der Gruppe Family. Jede erhält ein eigenes ║        
-    ────║ Recht. Wer später in die Gruppe kommt, hat keines.           ║        
-  > verg║   Bob, verglichen                                            ║        
-    erha║     FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                            ║        
+  Wer welchen Dienst dieses Rechners erreichen darf und was dieser Rechner bei  
+  andere╔═ Recht geben ════════════════════════════════════════════════╗        
+        ║ ⚠ Jeder dieser 2 Personen das Recht auf ssh geben?           ║        
+    RECH║                                                              ║        
+    ────║ Sie sind jetzt in der Gruppe Family. Jede erhält ein eigenes ║        
+  > verg║ Recht. Wer später in die Gruppe kommt, hat keines.           ║        
+    erha║   Bob, verglichen                                            ║        
+        ║     FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                            ║        
         ║   Eve, neu unter bekanntem Namen!                            ║        
         ║     AAAAA-BBBBB-CCCCC-DDDDD-EEEEE                            ║        
         ║                                                              ║        
-        ║ [ enter Recht geben ]  [ Abbrechen ]                         ║        
-        ║ enter Recht geben  esc Abbrechen                             ║        
+        ║ [ enter Recht geben ]  [ esc Abbrechen ]                     ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-n Recht geben  c Mein Kontakttext  enter Code  k Aktionen  ? Hilfe  q Beenden   
+────────────────────────────────────────────────────────────────────────────────
+[ n Recht geben ] [ c Mein Kontakttext ] [ enter Code ] [ d Entziehen ]         
+[ R Neu laden ] [ m Menü ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]             

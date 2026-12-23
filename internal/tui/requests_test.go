@@ -139,7 +139,7 @@ func TestConfirmWithASharedService(t *testing.T) {
 	typed(m, tea.KeyEnter)
 	typed(m, tea.KeyF2)
 	wantScreen(t, m, "Choose a service.")
-	typed(m, tea.KeyRight, tea.KeyF2)
+	typed(m, nextValue, tea.KeyF2)
 	wantScreen(t, m, "Right for: Bob, not compared", newCode, "Service: ssh at", "On this machine", "Let Bob reach ssh?")
 	// Another person under the same entry after a reload must not be the one who gets the right.
 	src.data.requests[0].For.Code = ownCode
@@ -165,12 +165,12 @@ func TestConfirmWithASharedService(t *testing.T) {
 func TestConfirmSharingAPowerfulSocket(t *testing.T) {
 	src := someRequests()
 	m := requestsModel(t, src)
-	typed(m, tea.KeyEnter, tea.KeyRight, tea.KeyRight, tea.KeyRight, tea.KeyF2) // new, under the name of a share
+	typed(m, tea.KeyEnter, nextValue, nextValue, nextValue, tea.KeyF2) // new, under the name of a share
 	wantScreen(t, m, "This is no target.")
 	src.data.services = src.data.services[:1]
 	typed(m, tea.KeyEscape)
 	settle(m, press(m, "R"))
-	typed(m, tea.KeyEnter, tea.KeyRight, tea.KeyRight, tea.KeyTab, tea.KeyTab, powerfulTarget, tea.KeyF2)
+	typed(m, tea.KeyEnter, nextValue, nextValue, tea.KeyTab, tea.KeyTab, powerfulTarget, tea.KeyF2)
 	wantScreen(t, m, "Service: web, shared now", powerfulTarget)
 	settle(m, press(m, "y"))
 	if m.requests.powerful == nil || src.shared[0].Confirmed {
@@ -236,7 +236,7 @@ func TestGoldenRequests(t *testing.T) {
 		checkGolden(t, "requests-ask."+code, m)
 		typed(m, tea.KeyEscape, tea.KeyEnter)
 		checkGolden(t, "requests-form."+code, m)
-		typed(m, tea.KeyRight, tea.KeyF2)
+		typed(m, nextValue, tea.KeyF2)
 		checkGolden(t, "requests-confirm."+code, m)
 	}
 }

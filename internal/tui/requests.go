@@ -216,7 +216,7 @@ func (m *model) handleRequests(msg tea.Msg) {
 		switch {
 		case msg.err == nil:
 			p.ask = nil
-			m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textRequestAsked)}
+			m.tell(kit.MessageResult, m.text.Lookup(textRequestAsked))
 		case p.ask != nil:
 			p.ask.SetProblems([]kit.FormProblem{m.requestProblem(msg.err)})
 		default:
@@ -227,7 +227,7 @@ func (m *model) handleRequests(msg tea.Msg) {
 	case endedMsg:
 		p.busy, p.read = false, false
 		if msg.err != nil {
-			m.message = &kit.Message{Kind: kit.MessageError, Text: m.requestProblem(msg.err).Cause}
+			m.tell(kit.MessageError, m.requestProblem(msg.err).Cause)
 		}
 	}
 }

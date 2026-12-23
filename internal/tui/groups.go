@@ -143,7 +143,7 @@ func (m *model) openGroupForm(old server.Group) {
 	if len(people.Choices) > 0 {
 		fields = append(fields, people)
 	}
-	form, err := m.newForm(winGroup, kit.FormSpec{Title: title, Fields: fields, Keys: formKeys(),
+	form, err := m.newForm(winGroup, kit.FormSpec{Title: title, Creates: old.Name == "", Fields: fields, Keys: formKeys(),
 		Buttons: []kit.FormButton{{Action: actSave, Label: textGroupSave, Primary: true}, {Action: actBack, Label: textCancel}}})
 	if err != nil {
 		m.fail(err)

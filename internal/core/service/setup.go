@@ -31,6 +31,10 @@ type Installed struct {
 	// Updater is the job that keeps the program up to date. It is empty where NoUpdater says why there is none.
 	Updater   string
 	NoUpdater string
+	// Start says what starts the client of the signed-in user, and AdminCommand the command that lets it start at
+	// boot, where the system did not let the user do that.
+	Start        Start
+	AdminCommand string
 }
 
 // Install sets up the service of a role, or brings an existing one up to the files of this program, and starts

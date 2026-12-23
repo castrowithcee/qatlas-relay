@@ -14,6 +14,8 @@ type Left struct {
 	Mode state.Mode
 	// Stays says that a client without a relay still runs, because this process did not start it and may not end it.
 	Stays bool
+	// DisableLinger is the command that ends lingering, where the removed client of the user leaves it on.
+	DisableLinger string
 	// Problem is why the client could not be removed from this machine, though it left.
 	Problem error
 }
@@ -45,6 +47,11 @@ func (h host) leave(ctx context.Context, mode state.Mode, person bool) (Left, er
 		err = state.Erase(dir)
 	}
 	done.Problem = err
+	if err == nil && mode == state.ModeUser {
+		if m, err := h.user(); err == nil {
+			done.DisableLinger = disableLinger(context.WithoutCancel(ctx), m)
+		}
+	}
 	return done, nil
 }
 

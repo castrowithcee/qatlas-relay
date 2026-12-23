@@ -35,7 +35,7 @@ func (m *model) openAnswerForm(r client.AccessRequest) {
 		name = ""
 	}
 	form, err := m.newForm(winRequestConfirm, kit.FormSpec{
-		Title: textRequestAnswerTitle,
+		Title: textRequestAnswerTitle, Creates: true,
 		Fields: []kit.FormField{
 			{ID: fieldService, Kind: kit.FieldChoice, Label: textRightService, Hint: textRequestShareHint, Choices: choices,
 				Value: kit.FormValue{Choice: chooseNone}},
@@ -178,7 +178,7 @@ func (m *model) answered(err error) {
 		m.askPowerfulGrant()
 	case err == nil:
 		p.answer = nil
-		m.message = &kit.Message{Kind: kit.MessageResult, Text: m.text.Lookup(textRequestGiven)}
+		m.tell(kit.MessageResult, m.text.Lookup(textRequestGiven))
 	case p.answer != nil:
 		problem := m.shareProblem(err)
 		if refused != nil && requestErrors[refused.Message] != "" {

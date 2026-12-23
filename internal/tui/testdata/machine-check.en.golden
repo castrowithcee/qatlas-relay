@@ -4,21 +4,21 @@ Qatlas Relay                                         ● new machine waits  v0.1
 ────────────────────────────────────────────────────────────────────────────────
                                                                                 
   Connected to Home.                                                            
-  Addres╔═ New machine ════════════════════════════════════════════════╗        
-  Person║ ⚠ Does the machine phone belong to you?                      ║        
-  Code o║                                                              ║        
-        ║ Once confirmed it uses your rights. Only the code tells it   ║        
-  The ne║ from a foreign one, so compare it with the one the new       ║        
-  FFFFF-║ machine shows itself:                                        ║        
-  Compar║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
+  Address: https://relay.example                                                
+  Person╔═ New machine ════════════════════════════════════════════════╗        
+  Code o║ ⚠ Does the machine phone belong to you?                      ║        
         ║                                                              ║        
-  System║ [ same code, it is mine ]  [ reject ]  [ later ]             ║        
-  You ma║ y same code, it is mine  x reject  esc later                 ║        
+  The ne║ Once confirmed it uses your rights. Only the code tells it   ║        
+  FFFFF-║ from a foreign one, so compare it with the one the new       ║        
+  Compar║ machine shows itself:                                        ║        
+        ║   FFFFF-GGGGG-HHHHH-IIIII-JJJJJ                              ║        
+  System║                                                              ║        
+  You ma║ [ y same code, it is mine ]  [!x reject ]  [ esc later ]     ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-                                                                                
-                                                                                
-N check the new machine  L leave the relay  m menu  k actions  ? help  q quit   
+────────────────────────────────────────────────────────────────────────────────
+[ N check the new machine ] [ L leave the relay ] [ m menu ] [ : commands ]     
+[ k actions ] [ ? help ] [ q quit ]                                             

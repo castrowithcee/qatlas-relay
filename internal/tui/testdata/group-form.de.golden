@@ -2,23 +2,23 @@ Qatlas Relay                                                              v0.1.0
   [▤ Server]  ✲ Einstellungen                                                   
    Mitglieder   Einladungen  (Gruppen)  Verbindungen   Betriebsart   Updates    
 ────────────────────────────────────────────────────────────────────────────────
-        ╔═ Gruppe ändern ══════════════════════════════════════════════╗        
-  Gruppe║            ╔═══════════════════════════════════════════════╗ ║        
-  Recht.║ > Gruppe   ║ Family_                                       ║ ║        
-        ║            ╚═══════════════════════════════════════════════╝ ║        
-    GRUP║            Etwa Kunden, Familie oder Freunde.                ║        
-    ────║            ╭───────────────────────────────────────────────╮ ║        
-    Cust║   Einander │ sichtbar                                    ▾ │ ║        
-  > Fami║            ╰───────────────────────────────────────────────╯ ║        
-        ║            ╭───────────────────────────────────────────────╮ ║        
-        ║   Personen │  [x] Ada  [x] Bob                             │ ║        
-        ║            ╰───────────────────────────────────────────────╯ ║        
+                                                                                
+  Gruppe╔═ Gruppe ändern ══════════════════════════════════════════════╗        
+  Recht.║             ╔══════════════════════════════════════════════╗ ║        
+        ║  > Gruppe   ║ Family_                                      ║ ║        
+    GRUP║             ╚══════════════════════════════════════════════╝ ║        
+    ────║             Etwa Kunden, Familie oder Freunde.               ║        
+    Cust║             ╭──────────────────────────────────────────────╮ ║        
+  > Fami║    Einander │ sichtbar                                   ▾ │ ║        
+        ║             ╰──────────────────────────────────────────────╯ ║        
+        ║             ╭──────────────────────────────────────────────╮ ║        
+        ║    Personen │  [x] Ada  [x] Bob                            │ ║        
+        ║             ╰──────────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 Speichern ]  [ esc Abbrechen ]                          ║        
-        ║                                                              ║        
-        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
                                                                                 
                                                                                 
-                                                                                
-n Neue Gruppe  enter Ändern  d Entfernen  k Aktionen  ? Hilfe  q Beenden        
+────────────────────────────────────────────────────────────────────────────────
+[ n Neue Gruppe ] [ enter Ändern ] [ d Entfernen ] [ R Neu laden ] [ m Menü ]   
+[ : Befehle ] [ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                          

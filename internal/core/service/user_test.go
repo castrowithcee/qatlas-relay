@@ -17,15 +17,18 @@ import (
 
 // fakeUser stands in for the service manager of the signed-in user and runs the client in this process.
 type fakeUser struct {
-	t         *testing.T
-	paths     userservice.Paths
-	installed bool
-	stop      func() // nil while the client does not run
-	starts    int
-	fail      error
-	onRemove  func()
-	stuck     error // why Remove fails
-	silent    bool  // the client runs, but does not answer this program
+	t          *testing.T
+	paths      userservice.Paths
+	installed  bool
+	stop       func() // nil while the client does not run
+	starts     int
+	fail       error
+	onRemove   func()
+	stuck      error // why Remove fails
+	silent     bool  // the client runs, but does not answer this program
+	lingering  bool
+	refuses    error // why EnableLinger fails
+	unreadable error // why Linger fails
 }
 
 func (f *fakeUser) Paths() userservice.Paths { return f.paths }

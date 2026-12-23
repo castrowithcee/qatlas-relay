@@ -1,24 +1,24 @@
 Qatlas Relay                                                              v0.1.0
-  [▤ Ser╔═ Server umziehen ════════════════════════════════════════════╗        
->  Mitgl║               ╭────────────────────────────────────────────╮ ║ates    
-────────║   Aktion      │ in eine neue Datei exportieren           ▾ │ ║────────
-        ║               ╰────────────────────────────────────────────╯ ║        
-  Hier s║               ╭────────────────────────────────────────────╮ ║        
-  Revers║   Datei       │ /root/relay.export                         │ ║        
-        ║               ╰────────────────────────────────────────────╯ ║        
-  System║               ╔════════════════════════════════════════════╗ ║        
-  Du dar║ > Passwort    ║ ••••••••••••••_                            ║ ║        
-        ║               ╚════════════════════════════════════════════╝ ║        
-        ║               Es verschlüsselt die Datei. Wer beides hat,    ║        
-        ║               kann sich als dieser Server ausgeben. Bewahre  ║        
-        ║               es getrennt auf.                               ║        
-        ║               ╭────────────────────────────────────────────╮ ║        
-        ║   Noch einmal │ leer                                       │ ║        
-        ║               ╰────────────────────────────────────────────╯ ║        
+  [▤ Server]  ✲ Einstellungen                                                   
+>  Mitgl╔═ Server umziehen ════════════════════════════════════════════╗ates    
+────────║                ╭───────────────────────────────────────────╮ ║────────
+        ║    Aktion      │ in eine neue Datei exportieren          ▾ │ ║        
+  Hier s║                ╰───────────────────────────────────────────╯ ║        
+  Revers║                ╭───────────────────────────────────────────╮ ║        
+        ║ ●  Datei       │ /root/relay.export           vorher: leer │ ║        
+  System║                ╰───────────────────────────────────────────╯ ║        
+  Du dar║                ╔═══════════════════════════════════════════╗ ║        
+        ║ ●> Passwort    ║ ••••••••••••••_                           ║ ║        
+        ║                ╚═══════════════════════════════════════════╝ ║        
+        ║                Es verschlüsselt die Datei. Wer beides hat,   ║        
+        ║                kann sich als dieser Server ausgeben. Bewahre ║        
+        ║                es getrennt auf.                              ║        
+        ║                ╭───────────────────────────────────────────╮ ║        
+        ║    Noch einmal │ leer                                      │ ║        
+        ║                ╰───────────────────────────────────────────╯ ║        
         ║                                                              ║        
         ║ [ F2 weiter ]  [ esc Abbrechen ]                             ║        
-        ║                                                              ║        
-        ║ F2 Speichern       tab Nächstes Feld  shift+tab Voriges Feld ║        
         ╚══════════════════════════════════════════════════════════════╝        
-                                                                                
-u Server einrichten  M Server umziehen  m Menü  k Aktionen  ? Hilfe  q Beenden  
+────────────────────────────────────────────────────────────────────────────────
+[ u Server einrichten ] [ M Server umziehen ] [ m Menü ] [ : Befehle ]          
+[ k Aktionen ] [ ? Hilfe ] [ q Beenden ]                                        
