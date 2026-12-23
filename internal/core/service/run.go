@@ -84,7 +84,7 @@ func serveRelay(ctx context.Context, store *state.Store, mode state.Mode, local 
 	if err != nil {
 		return err
 	}
-	l, err := listenRelay(settings.Config)
+	l, err := listenRelay(ctx, settings.Config)
 	if err != nil {
 		return err
 	}
