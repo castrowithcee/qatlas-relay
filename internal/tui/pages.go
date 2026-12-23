@@ -116,6 +116,7 @@ func (m *model) open(id kit.TabID) {
 		m.shares.read, m.members.read, m.rights.read, m.ports.read = false, false, false, false
 		m.requests.read = false
 		m.live.read, m.live.known = false, false
+		m.live.history.close()
 		m.members.showRights = false
 		m.settings.focused = false
 	}

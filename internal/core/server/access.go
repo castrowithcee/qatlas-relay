@@ -154,15 +154,15 @@ func (s *Server) refreshAccess(ctx context.Context) error {
 // accessFor returns the persons and the news that access requests add for p. A client whose protocol version has none
 // does not see the persons either: it could not tell why somebody appears, and would take the MemberGone after the end
 // for the word that the person left the relay.
-func (s *Server) accessFor(ctx context.Context, p *peer) (persons []person, out []news, err error) {
+func (s *Server) accessFor(ctx context.Context, db querier, p *peer) (persons []person, out []news, err error) {
 	if p.version < accessVersion {
 		return nil, nil, nil
 	}
 	now := s.Now()
-	if persons, err = loadAsking(ctx, s.store.SQL(), p.member, now); err != nil {
+	if persons, err = loadAsking(ctx, db, p.member, now); err != nil {
 		return nil, nil, err
 	}
-	out, err = accessNews(ctx, s.store.SQL(), p.member, now)
+	out, err = accessNews(ctx, db, p.member, now)
 	return persons, out, err
 }
 

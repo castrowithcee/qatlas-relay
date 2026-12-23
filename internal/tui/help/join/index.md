@@ -8,6 +8,8 @@ screens: [client-status]
 
 The page tells whether this machine is connected to its relay and, if not, why. Below stand the person it belongs to and the code of this machine. A machine belongs to one relay.
 
+If the page says that the server keeps a history of connections, the operator can read who reached which service of whom, when and how much. No content and no IP address is in it. The page says for how long an entry stays. This is the word of the server: you cannot check it. A client of an older release does not show it before its update.
+
 # What you can do
 
 - Join a relay with {relay.join}, as long as this machine belongs to none.

@@ -32,8 +32,11 @@ type Status struct {
 	Relay         string `json:"relay,omitempty"`
 	ServerRelease string `json:"server_release,omitempty"`
 	// NeededRelease is what this machine needs soon: the server announced that it will drop the running version.
-	NeededRelease string     `json:"needed_release,omitempty"`
-	Retry         *time.Time `json:"retry,omitempty"`
+	NeededRelease string `json:"needed_release,omitempty"`
+	// HistoryDays says that the server keeps a history of connections, for this many days, and is 0 without one. It
+	// is the word of the server, known while the client is connected.
+	HistoryDays uint32     `json:"history_days,omitempty"`
+	Retry       *time.Time `json:"retry,omitempty"`
 	// Person is the name of the member this machine belongs to, and Code the security code of this machine.
 	Person string `json:"person,omitempty"`
 	Code   string `json:"code,omitempty"`

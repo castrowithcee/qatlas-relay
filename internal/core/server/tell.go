@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"slices"
 
 	"github.com/castrowithcee/qatlas-relay/internal/core/protocol"
@@ -95,12 +96,18 @@ func (s *Server) tell(ctx context.Context, p *peer) error {
 // before their machines and groups and all of them before the rights and requests. A client that waits for the
 // confirmation of its person learns only about the relay.
 func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
-	db := s.store.SQL()
+	// One snapshot, or a right given between two reads could arrive without the machines it is good for.
+	db, err := s.store.SQL().BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = db.Rollback() }()
 	own, err := loadPerson(ctx, db, p.id)
 	if err != nil {
 		return nil, err
 	}
 	welcome := p.welcome
+	welcome.HistoryDays = s.announcedHistory()
 	out := []news{{subject{kind: theRelay}, &welcome}}
 	if self := own.machine(p.id); self == nil || !self.confirmed {
 		return out, nil
@@ -116,7 +123,7 @@ func (s *Server) newsFor(ctx context.Context, p *peer) ([]news, error) {
 	if err != nil {
 		return nil, err
 	}
-	asking, requests, err := s.accessFor(ctx, p)
+	asking, requests, err := s.accessFor(ctx, db, p)
 	if err != nil {
 		return nil, err
 	}

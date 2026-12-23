@@ -1,0 +1,24 @@
+Qatlas Relay                                                              v0.1.0
+  [▤ Server]  ✲ Settings                                                        
+   Members   Invitations   Groups  (Connections)  Operation   Updates           
+────────────────────────────────────────────────────────────────────────────────
+                                                                                
+  The history is on and keeps each entry for 30 days.                           
+                                                                                
+  Past connections                                                              
+    FROM        TO         SERVICE  STARTED      ENDED  SENT     RECEIVED       
+    ─────────────────────────────────────────────────────────────────────       
+  > Ada/laptop  Bob/tower  ssh      01-02 03:04  03:09  2.0 KiB  3.0 MiB        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+────────────────────────────────────────────────────────────────────────────────
+[ esc back ] [ w turn off ] [ K keep ] [ f filter ] [ d delete all ]            
+[ R reload ] [ m menu ] [ : commands ] [ k actions ] [ ? help ] [ q quit ]      

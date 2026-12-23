@@ -290,6 +290,7 @@ func TestRequestUnderAKnownName(t *testing.T) {
 	r, s := inviting(t)
 	ada, bob := partner(t, s, "Ada", "tower", false), partner(t, s, "Bob", "laptop", false)
 	ada.give(client.GiveRequest{Person: bob.rights().Contact})
+	ada.waitName(bob, "Bob")
 	if _, err := r.store.SQL().Exec("UPDATE members SET name = 'Robert' WHERE name = 'Bob'"); err != nil {
 		t.Fatal(err)
 	}

@@ -61,7 +61,13 @@ type Welcome struct {
 	// NeededRelease is the release the client needs soon, because a coming release of the server drops the version in
 	// use. It is empty while nothing is planned, and older clients pass over it.
 	NeededRelease string
+	// HistoryDays says that the server keeps a history of connections and for how many days it keeps an entry. It is 0
+	// without a history, and older clients pass over it.
+	HistoryDays uint32
 }
+
+// MaxHistoryDays bounds how long a server can keep its history.
+const MaxHistoryDays = 3650
 
 // Type implements Message.
 func (*Welcome) Type() Type { return TypeWelcome }
@@ -76,6 +82,10 @@ func (m *Welcome) fields(c *codec) {
 	c.uint32(7, &m.MaxStreams, true)
 	c.array(8, m.OperatorMember[:], false)
 	c.text(optionalTag, &m.NeededRelease, false)
+	c.uint32(optionalTag+1, &m.HistoryDays, false)
+	if c.err == nil && m.HistoryDays > MaxHistoryDays {
+		c.fail(optionalTag+1, "%d days", m.HistoryDays)
+	}
 }
 
 // Join redeems an invitation for the key that the handshake just proved.
